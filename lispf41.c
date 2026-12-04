@@ -2632,21 +2632,30 @@ L12205:
 	}
 	iqr = fmod(iqa, iqb);
 	iqa = (iqa - iqr) / iqb;
+/*   P4: THE QUOTIENT WAS HELD IN A C LOCAL WHILE THE REMAINDER WAS MADE.   */
+/*   BOTH CAN BE FLOATS, AND THE SECOND MKREAL CAN RUN GARB(2): THE FIRST    */
+/*   FLOAT, UNMARKED, WAS LEFT BELOW THE NEW NUMBP IN FREE SPACE, AND THE    */
+/*   PAIR POINTED AT IT -- RIGHT UNTIL FLOAT SPACE FILLED DOWN TO THAT SLOT  */
+/*   AGAIN, THEN WHATEVER WAS ALLOCATED THERE ((3.3333332E9 . R) BECAME      */
+/*   (1.5 . R)).  KEEP IT IN TEMP1, A GC ROOT; A FLOAT OR SMALL INTEGER      */
+/*   THERE IS RELOCATED CORRECTLY.  CONS PROTECTS ITS OWN TWO ARGUMENTS.     */
 	if (abs(iqa) < a_1.bigmax) {
 	    i__3 = (integer) iqa;
-	    i__2 = mknum_(&i__3);
+	    b_1.temp1 = mknum_(&i__3);
 	} else {
 	    r__ = (real) iqa;
-	    i__2 = mkreal_(&r__);
+	    b_1.temp1 = mkreal_(&r__);
 	}
 	if (abs(iqr) < a_1.bigmax) {
 	    i__5 = (integer) iqr;
-	    i__4 = mknum_(&i__5);
+	    b_1.temp2 = mknum_(&i__5);
 	} else {
 	    r__ = (real) iqr;
-	    i__4 = mkreal_(&r__);
+	    b_1.temp2 = mkreal_(&r__);
 	}
-	*ires = cons_(&i__2, &i__4);
+	*ires = cons_(&b_1.temp1, &b_1.temp2);
+	b_1.temp1 = b_1.nil;
+	b_1.temp2 = b_1.nil;
 	goto L998;
     }
     j = getnum_(&b_1.arg2);

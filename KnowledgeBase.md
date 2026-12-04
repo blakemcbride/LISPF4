@@ -1278,6 +1278,11 @@ Highs and three Mediums (P2, P3, P4, P5, P21).
   `(APPLY closure (QUOTE (A)))` and `(MAPCAR list closure)` only worked for
   self-evaluating arguments.  The assignment is gone: from `EVAL` the flag is already
   false, from `APPLY` it has to stay true.  `tests/cases/p3-funarg-apply.lsp`.
+- **`IQUOREM` left its quotient dangling (P4, a regression of N45).** The large-operand
+  path made the quotient, held it in a C local, and made the remainder; the second
+  `mkreal_` can run `garb_(2)`, which left the first float unmarked in free space with the
+  result pointing at it.  Both now wait in `TEMP1`/`TEMP2`.  An instance of "The other
+  half" under Garbage Collection.  `tests/cases/p4-iquorem-gc.sh`.
 
 ## File Structure
 
