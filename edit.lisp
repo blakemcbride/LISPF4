@@ -106,7 +106,7 @@
                                 EDCOM))
                         (GO NEXT))
                       (T (SELECTQ X
-                           (R (DSUBST (CADR L) (CAR L) CL))
+                           (R (EDSUBST (CADR L) (CAR L) CL))
                            (N (NCONC CL L))
                            [US (COND ((SETQ TEMP
                                             (COPY
@@ -171,6 +171,9 @@
                            (LESSP (CAR L) 1))
                         (GO ILLG)))
                 (OR (SETQ TEMP (NTH CL (CAR L))) (GO EMPTY))
+                (AND (MEMB X '(LO BO RO RI))
+                     (NLISTP (CAR TEMP))
+                     (GO ILLG))
                 (SELECTQ X
                   (LO (EDSMASH TEMP (CAAR TEMP) (CDAR TEMP)))
                   (LI (EDSMASH TEMP
@@ -186,12 +189,14 @@
                   [BO (EDSMASH TEMP
                         (CAAR TEMP)
                         (NCONC (CDAR TEMP) (CDR TEMP]
-                  (BI [SETQ B
-                            (CDR (SETQ A
-                                       (COND ((NULL
-                                                (NUMBERP (CADR L)))
-                                               TEMP)
-                                             (T (NTH CL (CADR L]
+                  (BI (AND (NUMBERP (CADR L))
+                           (LESSP (CADR L) (CAR L))
+                           (GO ILLG))
+                      (SETQ A
+                            (COND ((NULL (NUMBERP (CADR L))) TEMP)
+                                  (T (NTH CL (CADR L)))))
+                      (OR (LISTP A) (GO EMPTY))
+                      (SETQ B (CDR A))
                       (RPLACD A NIL)
                       (EDSMASH TEMP (CONS (CAR TEMP) (CDR TEMP)) B))
                   (GO ILLG))
@@ -273,8 +278,13 @@
                                       (SETQ EDCOM (CONS 'UP EDCOM]
                            (! (GO B))
                            [NX (COND ((TAILP CL (CADR CTLS))
+                                       (OR (LISTP (CDR CL)) (GO EMPTY))
                                        (SETQ CL (CDR CL))
                                        (RPLACA CTLS CL))
+                                     ((NULL (CDR CTLS)) (GO TOP))
+                                     ((NLISTP
+                                        (CDR (MEMB CL (CADR CTLS))))
+                                       (GO EMPTY))
                                      (T (SETQ CTLS (CDR CTLS))
                                         [SETQ CL
                                           (CADR (MEMB CL (CAR CTLS]
@@ -329,10 +339,20 @@
 (EDSMASH
   (LAMBDA (X A B) (RPLACA X A) (RPLACD X B)))
   
+(EDSUBST
+  (LAMBDA (NEW OLD S)
+          (PROG ((P S))
+           LP   (COND ((NLISTP P) (RETURN S))
+                      ((EQUAL OLD (CAR P)) (RPLACA P NEW))
+                      ((LISTP (CAR P)) (EDSUBST NEW OLD (CAR P))))
+                (SETQ P (CDR P))
+                (GO LP))))
+  
 )
 (PRINT 'EDITFNS)
 (RPAQQ EDITFNS
-       (EDFIND1ST EDFIND1ST2 EDITF EDITP EDITPR EDITS EDITS-INT EDLOC EDMSG EDSMASH))
+       (EDFIND1ST EDFIND1ST2 EDITF EDITP EDITPR EDITS EDITS-INT EDLOC EDMSG EDSMASH
+         EDSUBST))
 (RPAQQ EDITCOMS EDIT-PACKAGE)
 (RPAQ EDITGENNR 7)
 STOP

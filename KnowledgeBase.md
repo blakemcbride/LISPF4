@@ -1388,6 +1388,15 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   place; when an `EDIT-SAVE` existed, that was what was edited and `FN-COPY` was a copy of
   it.  `SAVE` now leaves the definition alone in that case.
   `tests/cases/p12-editf-save.lsp`.
+- **Editor commands that did not check their operands (P13).** `(R x y)` was `DSUBST`,
+  which also replaces a matching *tail*; it is now `EDSUBST` (new, in `edit.lisp`), which
+  replaces elements only.  `LO`, `BO`, `RO` and `RI` refuse an element that is not a list
+  -- they used to take an atom's value and property list as "the list", and `BO`/`RO`
+  `NCONC`ed onto the property list.  `BI` refuses m < n and a second index past the end.
+  `NX` says `LIST EMPTY` instead of making `NIL` the current expression.  Not changed:
+  `NX` and `UP` find the current element with `MEMB`, so with the *same atom twice* in a
+  list they find the first one; the editor's chain records elements, not positions.
+  `tests/cases/p13-editor-checks.lsp`.
 
 ## File Structure
 

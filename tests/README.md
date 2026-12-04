@@ -501,6 +501,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p7-break-locals` | a broken `(F COM AL)` called with 1 and 2: `COM` typed at the break is `1`, `OK` returns `(1 2)`; a broken function reading globals `COM`/`AL` sees them, and `(SETQ AL ...)` at the break sets the global; `EVAL`, `!VALUE`, `BT`, `RETURN` as before | `COM` typed gave `COM`, `OK` returned `(OK 25)` -- the break loop's own command and environment |
 | `p10-concat-layout` | `NCHARS`, `CONCAT`, `PACK` and `UNPACK` of a 20-atom list give the same 107 characters at right margins 78 and 40, with one blank between elements; nested and dotted lists at margin 30 likewise | 114 characters at one margin and 111 at another, with `XI        OMICRON` inside the string |
 | `p12-editf-save` | `(EDITF F (3 Y) SAVE)` then `(EDITF F (3 Z) SAVE)`: `F` is still `(LAMBDA (X) X)` and the saved edit is `(LAMBDA (X) Z)`; `OK` then installs the edit and clears the save | the second `SAVE` installed `(LAMBDA (X) Y)`, an edit never accepted |
+| `p13-editor-checks` | `(R NIL T)` and `(R (B C) Z)` replace elements only; `LO`/`BO`/`RO`/`RI` on an atom element are `ILLEGAL COMMAND` and leave the atom's property list alone, on a list element work as before; `(BI 3 2)` is illegal, `(BI 2 5)` is `LIST EMPTY`; `NX` past the last element is `LIST EMPTY` | `(A T B (C T . T) . T)`, `(A . Z)`; `ZIP`'s property list became `(COLOR RED B C B C)`; `(BI 3 2)` deleted `C`; `(BI 2 5)` broke in `RPLACD` |
 
 ## Variance cases
 
