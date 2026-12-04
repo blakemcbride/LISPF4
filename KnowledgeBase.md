@@ -744,6 +744,15 @@ then the next ten Mediums (N5-N9, N12-N16).
   four truncate as they did before M2 (`(NCHARS array)` is 4 again, `(PACK (LIST array))`
   is `#nnn`).  Any new caller of `prin1_` other than `PRIN0` must either do the same or
   consume `f4_prfail` itself.
+- **`PRETTYPRINT` restores the left margin on every exit (N8).** It indents by moving
+  `IOTAB 7` two columns right and moved it back only on a normal return.  Since M2 a
+  function body holding a circular or over-deep constant, or an array, makes `MAKEFILE` fail
+  inside it, and the margin stayed at 3 for the session -- every value indented, the
+  prompts gone (they print at the margin).  It now runs its body in a `PROG` with an
+  `ERRORSET` label, restores the margin, and re-raises with `ERRORB` -- M3's shape -- so
+  `MAKEFILE` still reports `ABANDONED`.  A keyboard interrupt followed by a reset still
+  leaves the margin moved: the reset does not touch the margins (M4), and nothing in Lisp
+  runs on that path.
 
 ---
 

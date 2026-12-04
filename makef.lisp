@@ -209,17 +209,23 @@
   (NLAMBDA L (PRETTYPRINT L T)))
   
 (PRETTYPRINT
-  (LAMBDA (L OPT POS)
+  (LAMBDA (L OPT POS OK)
           [SETQ POS (IOTAB 7 (PLUS 2 (IOTAB 7]
-          (MAKEF-MAPC* L
-            '(LAMBDA (X)
-                     (PRIN1 "(")
-                     (PRINT X)
-                     (PRIN0 (VIRGINFN X) T OPT)
-                     (PRINTL ")")
-                     (TERPRI)
-                     (PRINTPOS POS)))
+          (SETQ OK
+                (PROG NIL
+                      (MAKEF-MAPC* L
+                        '(LAMBDA (X)
+                                 (PRIN1 "(")
+                                 (PRINT X)
+                                 (PRIN0 (VIRGINFN X) T OPT)
+                                 (PRINTL ")")
+                                 (TERPRI)
+                                 (PRINTPOS POS)))
+                      (RETURN T)
+                 ERRORSET
+                      (RETURN NIL)))
           (IOTAB 7 POS)
+          (OR OK (ERRORB))
           L))
   
 (SYSIN
