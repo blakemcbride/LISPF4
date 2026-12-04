@@ -2831,6 +2831,14 @@ L3000:
 	goto L3010;
     }
     xx = get_(&xx, &b_1.fncell);
+/*   P21: THE TEST IS "IS THIS FUNCTION DEFINED AS (FSUBR . QUOTE)", A       */
+/*   COMMENT.  BUT A FUNCTION CELL HOLDS WHATEVER PUTD WAS GIVEN, AND A      */
+/*   NUMBER THERE HAS NO CDR: (PUTD 'FOO 5) AND THEN PRETTY-PRINTING ANY     */
+/*   CALL OF FOO TOO LONG FOR ONE LINE INDEXED CDR WITH THE NUMBER -- A      */
+/*   SIGSEGV IN (PP FN).  A NUMBER IS NOT A COMMENT.                         */
+    if (xx > a_1.nfreet) {
+	goto L3010;
+    }
     if (carcdr_1.cdr[xx - 1] != b_1.quote) {
 	goto L3010;
     }

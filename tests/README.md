@@ -486,6 +486,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p19-longtoken` | on one line: a 300- and a 700-character string read back whole, a 160-character atom is an atom, a 161- and a 3000-character one come back as strings of that length, a `%`-continued 210-character token likewise; the session and the exit banner survive | SIGSEGV on the 3000-character atom; the 300-character string mangled and followed by `Unbound variable`; under UBSan `index 160 out of bounds` at `shift_` |
 | `p3-funarg-apply` | a `FUNARG` block applied with `APPLY`, `APPLY*`, `MAPCAR` and through a function cell gets its arguments as given (`(A . 7)`, `((CAR (QUOTE (Q))) . 7)`); called directly it still evaluates them once; a counter closure counts 1, 2 | `Unbound variable A` -- the arguments were evaluated a second time |
 | `p4-iquorem-gc` | `(IQUOREM 1.0E19 3.0E9)` made with 0 to 24 garbage floats short of a float collection, then looked at again after float space has refilled, is still `(3.3333332E9 . 2.5064479E9)` | at offset 13 the quotient had become `1.5` |
+| `p21-pp-number` | `(PP BAR)` where `BAR` calls `FOO` and `FOOF`, whose definitions are `5` and `2.5`, in forms too long for one line: printed in full, session survives | SIGSEGV (rc 139) in `prin1_`, also in the shipped build |
 
 ## Variance cases
 

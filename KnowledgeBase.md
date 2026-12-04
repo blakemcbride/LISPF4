@@ -1283,6 +1283,11 @@ Highs and three Mediums (P2, P3, P4, P5, P21).
   `mkreal_` can run `garb_(2)`, which left the first float unmarked in free space with the
   result pointing at it.  Both now wait in `TEMP1`/`TEMP2`.  An instance of "The other
   half" under Garbage Collection.  `tests/cases/p4-iquorem-gc.sh`.
+- **Pretty-printing a call of a function defined as a number crashed (P21).** `prin1_`'s
+  line-break entry (`L3000`) asks whether the head of a sublist is a comment function --
+  `get_(head, FNCELL)` with `CDR == QUOTE`, i.e. `(FSUBR . QUOTE)` -- and took the `CDR`
+  of whatever `get_` returned.  After `(PUTD (QUOTE FOO) 5)` that is a number.  It now
+  skips the test for anything above `NFREET`.  `tests/cases/p21-pp-number.lsp`.
 
 ## File Structure
 
