@@ -1397,6 +1397,11 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   `NX` and `UP` find the current element with `MEMB`, so with the *same atom twice* in a
   list they find the first one; the editor's chain records elements, not positions.
   `tests/cases/p13-editor-checks.lsp`.
+- **The editor's `E` evaluated inside the editor (P14).** `EDITS`, `EDITF` and `EDITP` now
+  bind `EDENV` to `(BINDENV <their first parameter>)`, the environment they were called
+  from, and `EDITS-INT` evaluates an `E` form with `(EVSTK form EDENV)`.  `EDENV` has a
+  global value of 0 (the top level) for a direct call of `EDITS-INT`; `edit.lisp` gained
+  an `EDITVARS` list for it.  `tests/cases/p14-editor-e.lsp`.
 
 ## File Structure
 

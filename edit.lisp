@@ -40,6 +40,7 @@
   (NLAMBDA (FN . L)
            (PROG ((ESF (GETPROP FN 'EDIT-SAVE))
                    (VF (VIRGINFN FN))
+                   (EDENV (BINDENV FN))
                    RESULT EXIT-TYPE FN-COPY)
                  (SETQ FN-COPY (COPY (OR ESF VF)))
                  (SETQ RESULT (EDITS-INT (OR ESF VF) FN-COPY L))
@@ -54,7 +55,7 @@
   
 (EDITP
   (NLAMBDA (A . L)
-           (PROG ((PL (GETPROPLIST A)) EXIT-TYPE VAL)
+           (PROG ((PL (GETPROPLIST A)) (EDENV (BINDENV A)) EXIT-TYPE VAL)
                  (SETQ VAL (EDITS-INT PL (COPY PL) L))
                  (SELECTQ EXIT-TYPE
                    ((OK SAVE STOP) (SETPROPLIST A VAL))
@@ -80,7 +81,7 @@
   
 (EDITS
   (LAMBDA (S EDCOM)
-          (PROG (EXIT-TYPE)
+          (PROG (EXIT-TYPE (EDENV (BINDENV S)))
                 (RETURN (EDITS-INT S (COPY S) EDCOM)))))
 
 (EDITS-INT
@@ -265,7 +266,7 @@
                                           (MEMB CL (CAR CTLS)))
                                         (OR (EQ CL (CAR CTLS))
                                             (SETQ CTLS (CONS CL CTLS]
-                           (E (SETQ X (EVAL (COM-READ EDCOM *)))
+                           (E (SETQ X (EVSTK (COM-READ EDCOM *) EDENV))
                               (OR EDCOM (PRINT X)))
                            [F (SETQ TEMP
                                     (EDFIND1ST
@@ -355,4 +356,7 @@
          EDSUBST))
 (RPAQQ EDITCOMS EDIT-PACKAGE)
 (RPAQ EDITGENNR 7)
+(PRINT 'EDITVARS)
+(RPAQQ EDITVARS (EDENV))
+(RPAQQ EDENV 0)
 STOP
