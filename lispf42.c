@@ -195,6 +195,33 @@ static integer rd_lineend = 0;
 static logical rd_linecut = FALSE_;
 static logical rd_eolsent = FALSE_;
 
+/*  N15: END-OF-FILE ON A FILE UNIT USED TO BE INVISIBLE TO READ -- SHIFT
+    SWITCHED TO THE TERMINAL AND THE READ CARRIED ON FROM THERE -- SO LOAD
+    AND READFILE, WHICH STOP ONLY AT STOP, EVALUATED WHATEVER WAS TYPED NEXT
+    AS THE REST OF A FILE THAT HAD NO STOP, AND A FILE CUT OFF INSIDE A FORM
+    OR A STRING HAD IT FINISHED FROM THE KEYBOARD.  THE TOP-LEVEL REDIRECT
+    (IOTAB 1 N) RELIES ON THAT SWITCH, SO THE NEW RULE IS OPT-IN, PER UNIT:
+    (XCALL 3 N) NAMES THE UNIT WHOSE END-OF-FILE ENDS THE READ IN PROGRESS
+    (0 = NONE) AND RETURNS THE PREVIOUS ONE.  SHIFT STILL SWITCHES TO THE
+    TERMINAL, BUT SETS RD_EOFHIT, AND RATOM THEN READS NOTHING MORE: BETWEEN
+    DATA IT RETURNS THE ATOM STOP; INSIDE A FORM IT RAISES ERRTYP
+    MAXMES+1 ("--- END OF FILE INSIDE A FORM") AND CLOSES THE OPEN LEVELS
+    ITSELF; INSIDE A STRING IT ENDS THE STRING WITH THE SAME ERROR.  IREAD
+    CLEARS THE FLAG WHEN THE DATUM IS DONE.  */
+
+static integer rd_eofunit = 0;
+static logical rd_eofhit = FALSE_;
+
+/*  THE MESSAGE TABLE IS PART OF THE IMAGE AND HOLDS EXACTLY MAXMES LINES,
+    SO A NEW MESSAGE CANNOT GO THERE WITHOUT CHANGING THE IMAGE FORMAT.
+    MESSAGES PAST MAXMES ARE KEPT HERE INSTEAD; MESS AND ERRORMESS TAKE
+    MAXMES+1 .. MAXMES+NXMESS.  */
+
+#define NXMESS 1
+static const char *const xmess[NXMESS] = {
+    "--- End of file inside a form"
+};
+
 /*  M2: WHY THE LAST PRIN1 GAVE UP, WHEN SYSFLAG 6 IS NIL AND IT DID.
     0 = IT DID NOT; 1 = THE DEPTH LIMIT (F4_PRFVAL = THE LEVEL IN FORCE,
     WHICH IS THE SMALLER OF PRINTLEVEL AND WHAT THE A-STACK ALLOWS);
@@ -243,6 +270,16 @@ integer rdpend_(void)
 void rdseek_(void)
 {
     rd_eolsent = FALSE_;
+}
+
+/*  N15: A RESET ABANDONS EVERY LOAD AND READFILE IN PROGRESS WITHOUT ITS
+    CLEANUP, AND PUTS LUNIN BACK TO THE TERMINAL; NO UNIT'S END-OF-FILE
+    SHOULD END A READ AFTER THAT.  */
+
+void rdreset_(void)
+{
+    rd_eofunit = 0;
+    rd_eofhit = FALSE_;
 }
 
 /* ******FLOSOR      (AUX ROUTINES FOR INTERPRETER) */
@@ -3555,6 +3592,8 @@ integer iread_(integer *n)
 /* --R1 */
 /*                                      NORMAL RETURN FROM IREAD */
 L100:
+/*                                      ! N15: THE DATUM IS COMPLETE */
+    rd_eofhit = FALSE_;
     ret_val = *x;
     return ret_val;
 
@@ -3686,6 +3725,7 @@ L9000:
     b_1.brlev = a_1.numadd;
     *brstk = b_1.nil;
     b_1.brflg = b_1.nil;
+    rd_eofhit = FALSE_;
 /*   REPORT IT THE WAY EVERY OTHER STACK OVERFLOW IS REPORTED.  THE CALLERS  */
 /*   IN LISPF4 TEST FOR THIS EXACTLY AS THEY TEST SUBPR'S INTERRUPT.         */
     b_1.errtyp = 12;
@@ -3717,7 +3757,7 @@ integer ratom_(integer *x, integer *iop)
     static real s1;
     static integer isign3, ie, irflag, chtsav;
     static integer ndigm, ndige, nsgn3;
-    extern integer mkreal_(real *);
+    extern integer mkreal_(real *), cname_(const char *);
     static integer new__;
     static doublereal sum[3];
     static real div2;
@@ -3757,6 +3797,9 @@ integer ratom_(integer *x, integer *iop)
 L1000:
     shift_(&c__2);
 L1010:
+    if (rd_eofhit) {
+	goto L7000;
+    }
     if (b_1.cht <= 1) {
 	goto L1000;
     }
@@ -3857,6 +3900,11 @@ L3000:
 	if (b_1.cht <= 0) {
 	    k = 3;
 	}
+/*                                      ! N15: THE FILE ENDED INSIDE THE */
+/*                                      ! STRING */
+	if (b_1.cht == -1 && rd_eofhit) {
+	    goto L3150;
+	}
 /* L3090: */
 	shift_(&k);
     }
@@ -3865,6 +3913,11 @@ L3100:
     shift_(&c__3);
     *x = b_1.i1cons;
     return ret_val;
+L3150:
+    b_1.errtyp = a_1.maxmes + 1;
+    b_1.ibreak = TRUE_;
+    *x = b_1.i1cons;
+    goto L6000;
 /* '                                    JUST SET-UP RETURN VALUE */
 L3200:
     ret_val = 4;
@@ -4081,6 +4134,22 @@ L5100:
 L6000:
     b_1.abup1 = 0;
     return ret_val;
+/*                                      ! N15: END OF THE FILE LOAD OR */
+/*                                      ! READFILE IS READING.  INSIDE A */
+/*                                      ! FORM (OR AFTER A QUOTE), SAY SO AND */
+/*                                      ! CLOSE ONE LEVEL PER CALL UNTIL */
+/*                                      ! IREAD HAS ITS DATUM; BETWEEN DATA, */
+/*                                      ! RETURN THE ATOM STOP. */
+L7000:
+    if (*iop != 0 && b_1.brlev > a_1.numadd) {
+	b_1.errtyp = a_1.maxmes + 1;
+	b_1.ibreak = TRUE_;
+	ret_val = 3;
+	goto L2040;
+    }
+    rd_eofhit = FALSE_;
+    *x = cname_("STOP");
+    goto L6000;
 } /* ratom_ */
 
 #undef brstk
@@ -4245,6 +4314,22 @@ L1300:
 /*                                      ... BUT NOT ON LUNINS */
 /*                                       SWITCH BACK TO LUNINS */
 L1350:
+/*                                      ! N15: THE FILE LOAD OR READFILE IS */
+/*                                      ! READING HAS ENDED.  RATOM READS NO */
+/*                                      ! MORE FOR THIS DATUM, AND THE UNIT */
+/*                                      ! STAYS SELECTED -- NOT REWOUND -- SO */
+/*                                      ! A FORM IN THE FILE THAT READ PAST  */
+/*                                      ! ITS END STILL LEAVES LOAD'S NEXT   */
+/*                                      ! READ AT THE END, NOT AT THE        */
+/*                                      ! TERMINAL.  A SECOND END-OF-FILE    */
+/*                                      ! THAT NO READ HAS TAKEN (READC IN A */
+/*                                      ! LOOP) FALLS THROUGH TO THE OLD     */
+/*                                      ! SWITCH, SO IT CANNOT SPIN.         */
+    if (rd_eofunit != 0 && b_1.lunin == rd_eofunit && ! rd_eofhit) {
+	rd_eofhit = TRUE_;
+	b_1.cht = -1;
+	return 0;
+    }
     if (b_1.lunin != b_1.lunins) {
 	rew_(&b_1.lunin);
     }
@@ -5746,6 +5831,15 @@ L4:
     if (m == 0) {
 	goto L10;
     }
+/*             N15: A MESSAGE KEPT IN C, PAST THE IMAGE'S TABLE */
+    if (m > a_1.maxmes && m <= a_1.maxmes + NXMESS) {
+	const char *xp;
+	for (xp = xmess[m - a_1.maxmes - 1]; *xp; ++xp) {
+	    f4_write(b_1.lunuts, (char *) xp, 1);
+	}
+	f4_write_lf(b_1.lunuts);
+	return 0;
+    }
 /*             CLAMP A LOCAL COPY.  WRITING BACK THROUGH I WOULD CORRUPT THE */
 /*             CALLER'S CONSTANT, AND A NEGATIVE M WOULD INDEX OUTSIDE IMESS. */
     if (m < 1 || m > a_1.maxmes) {
@@ -6427,6 +6521,7 @@ integer xcall_(integer *fn, integer *x)
     switch (*fn) {
 	case 1:  goto L1000;
 	case 2:  goto L2000;
+	case 3:  goto L3000;
     }
     goto L10000;
 L1000:
@@ -6550,7 +6645,25 @@ L2000:
     if (i__1 != 0) {
 	goto L10000;
     }
+/*                                      ! N15: A CLOSED UNIT CANNOT END A READ */
+    if (a1 == rd_eofunit) {
+	rd_eofunit = 0;
+    }
     ret_val = *x;
+    return ret_val;
+/*   N15: (XCALL 3 N) -- END-OF-FILE ON UNIT N ENDS THE READ IN PROGRESS   */
+/*   INSTEAD OF CONTINUING FROM THE TERMINAL (0 = NO SUCH UNIT).  RETURNS  */
+/*   THE PREVIOUS SETTING, SO LOAD AND READFILE CAN NEST.  SEE RD_EOFUNIT. */
+L3000:
+    if (*x <= a_1.nfreet || *x > a_1.maxint) {
+	goto L10000;
+    }
+    a1 = getnum_(x);
+    if (a1 < 0 || a1 > b_1.maxlun) {
+	goto L10000;
+    }
+    ret_val = rd_eofunit + a_1.numadd;
+    rd_eofunit = a1;
     return ret_val;
 L10000:
     ret_val = b_1.nil;

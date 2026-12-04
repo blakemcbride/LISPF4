@@ -21,13 +21,15 @@
   
 (LOAD
   [LAMBDA (FILE LDFLG PRINTFLG)
-          (PROG ([AL (SUBST LDFLG '* '((LDFLG . *] FILENR UNIT X)
+          (PROG ([AL (SUBST LDFLG '* '((LDFLG . *] FILENR UNIT X EOFU)
                 (OR (SETQ FILENR (OPEN0 FILE T NIL))
                     (PROGN (PRINTL-SP "CAN NOT OPEN" FILE) (RETURN)))
                 (SETQ UNIT (INUNIT FILENR))
+                (SETQ EOFU (XCALL 3 FILENR))
                 (IOTAB 2 (IOTAB 4))
                 (SETQ X (ERRORSET '(LOAD-LOOP) NIL))
                 (INUNIT UNIT)
+                (XCALL 3 EOFU)
                 (CLOSE FILENR)
                 (COND (X (PRINTL-SP FILE '- 'LOADED) (RETURN FILE))
                       (T (PRINTL-SP FILE '- 'ABANDONED) (RETURN])
@@ -37,7 +39,7 @@
           (PROG (X)
            LOOP (SELECTQ
                   (SETQ X (READ))
-                  ((NIL STOP) (RETURN T))
+                  (STOP (RETURN T))
                   (COND (PRINTFLG (PRINT (EVALA X AL)) (GO LOOP))
                         (T (EVALA X AL) (GO LOOP])
   

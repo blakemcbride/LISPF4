@@ -798,6 +798,30 @@ then the next ten Mediums (N5-N9, N12-N16).
   before the exponent's digits, and `L4500` makes the token a literal atom unless there is a
   mantissa digit and, after an `E`, an exponent digit.  The reader now agrees with the
   printer; no printer change.  `PACK` goes through the same scanner.
+- **End-of-file on `LOAD`'s and `READFILE`'s unit ends the read (N15).** `shift_`'s L1350
+  used to make end-of-file on any unit but the terminal invisible: rewind it, switch `LUNIN`
+  to the terminal, carry on.  `LOAD`/`READFILE` stop only at `STOP`, so a file without one
+  went on with whatever was typed next -- under `LOAD`'s rules, printing no values -- and a
+  file cut off inside a form or string was finished from the keyboard.  The top-level
+  redirect `(IOTAB 1 n)` (`script.2` loads `basic1.lisp` that way) depends on that switch, so
+  the new rule is opt-in per unit: `(XCALL 3 n)` names the unit whose end-of-file ends a read
+  (0 = none) and returns the previous one; `LOAD` and `READFILE` set it around their loops and
+  put it back.  On that unit L1350 sets `rd_eofhit`, leaves the unit selected and not
+  rewound, and returns `CHT = -1`.  `ratom_` then reads nothing more: between data it
+  returns the atom `STOP` (via `cname_`); inside a form (`BRLEV > NUMADD`, which a pending
+  quote also raises) it sets `ERRTYP = MAXMES+1` and returns one `)` per call until `iread_`
+  has its datum; inside a string (L3000 loop) it ends the string with the same error.
+  `iread_` clears the flag on every return, and `READ` (L10100) surfaces `MAXMES+1` at once,
+  as it does `ERRTYP 12`, so the truncated datum is never evaluated.  Because the unit stays
+  selected, a form that `READ`s past its own file's end gets `STOP` and `LOAD`'s next `READ`
+  gets `STOP` again.  A second end-of-file that no `READ` has taken (a `READC` loop) falls
+  through to the old switch, so it cannot spin.  `XCALL 2` of the unit, and a reset
+  (`rdreset_()` beside `LUNIN = LUNINS` in `lispf4_`), clear the setting.  `LOAD-LOOP`'s key
+  is now `STOP` alone; `(NIL STOP)` ended a load at a `NIL` datum (or a stray `)`).
+- **Messages past `MAXMES` live in C (N15).** The message table is in the image and holds
+  exactly `MAXMES` = 40 lines, so a 41st cannot be added without changing the image format.
+  `mess_` and `ERRORMESS` now also accept `MAXMES+1 .. MAXMES+NXMESS`, printed from the
+  `xmess[]` table in `lispf42.c`.  The one so far is 41, `--- End of file inside a form`.
 
 ---
 
@@ -1342,7 +1366,7 @@ fail. `tests/cases/prolog2-gc.sh` runs one query 301 times under collection pres
 | `markl_()` | lispf42.c:4731 | Non-recursive (Schorr-Waite) marker, used when STEP 1 exhausts the A-stack. Needs the same `s <= T` leaf test the inline marker has, on both CAR and CDR (G1) |
 | `shift_()` | lispf42.c:3816 | Character input reader / tokenizer (EOF handling at L1300). Classifies with `getcht_` at L1150, folding a lowercase letter to its uppercase type when the upshift option is on -- which is what makes `1.5e3` a number (I7) |
 | `lspex_()` | lispf42.c:5365 | Clean exit routine (prints GC stats, calls `exit(0)`) |
-| `mess_()` | lispf42.c:5411 | Print system message by number (messages defined in SYSATOMS). Clamps the number, so a Lisp-supplied one cannot index outside `IMESS` |
+| `mess_()` | lispf42.c:5411 | Print system message by number (messages defined in SYSATOMS; `MAXMES+1..` from `xmess[]` in C, N15). Clamps the number, so a Lisp-supplied one cannot index outside `IMESS` |
 | `rda1_()` | lispf42.c:5724 | Low-level line reader; sets `ieof=2` on end-of-file |
 | `matom_()` | lispf42.c:4939 | Atom creation. `k > 0` interns a literal atom from the `k` bytes in `ABUFF`; `k <= 0` makes an unhashed string of length `-k`. **`ABUFF` is 160 bytes, so that is the hard ceiling on a literal atom.** |
 | `openf_()` | lispf42.c:5955 | `OPEN0`: open a file on the first free logical unit >= 10, skipping the reserved 4/5/6 |
@@ -1396,7 +1420,7 @@ The interpreter uses FORTRAN-style logical unit numbers for I/O:
 | 5 (`LUNIN`/`LUNINS`) | Standard input | `stdin` |
 | 6 (`LUNUT`/`LUNUTS`) | Standard output | `stdout` |
 | 4 (`LUNSYS`) | SYSATOMS file (only during init) | opened/closed by `init2_()` |
-| 10-30 | User files | opened via `(XCALL 1 ...)` / `(OPEN ...)` |
+| 10-30 | User files | opened via `(XCALL 1 ...)` / `(OPEN ...)`; `(XCALL 3 n)` makes unit n's end-of-file end a `READ` (N15) |
 
 `Logical_units[100]` array in auxillary.c maps unit numbers to `FILE*` pointers. Units 5 and 6 are
 set up by `setup()`. All access goes through `f4_fp()`, which range-checks the unit number and

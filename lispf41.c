@@ -157,7 +157,7 @@ static integer c__40 = 40;
 /*   K1: NON-ZERO WHILE AN UNREAD CHARACTER OF THE CURRENT INPUT LINE IS     */
 /*   STILL IN RDBUFF.  DEFINED BESIDE RDA1 IN LISPF42.                       */
     extern integer rdpend_(void);
-    extern void rdseek_(void);
+    extern void rdseek_(void), rdreset_(void);
     extern integer matom_(integer *);
     extern /* Subroutine */ int eject_(integer *), lspex_(void);
     extern integer mslft_(integer *);
@@ -279,6 +279,7 @@ L1:
     b_1.cht = 1;
     b_1.rdpos = 1000;
     b_1.lunin = b_1.lunins;
+    rdreset_();
     b_1.form = b_1.nil;
 /*   G4: MAIN now refuses a stack below 500, so HILL-150 is comfortably       */
 /*   positive.  Clamp anyway: a negative HILLW makes an empty parameter stack */
@@ -1758,7 +1759,10 @@ L10100:
 /*                                      ! DEEPER THAN THE A-STACK.  SURFACE IT */
 /*                                      ! HERE, THE WAY 15150 SURFACES SUBPR'S */
 /*                                      ! INTERRUPT, SO ERRORSET CAN CATCH IT. */
-    if (b_1.ibreak && b_1.errtyp == 12) {
+/*                                      ! N15: LIKEWISE MAXMES+1, A FILE THAT  */
+/*                                      ! ENDS INSIDE A FORM -- BEFORE THE     */
+/*                                      ! TRUNCATED DATUM CAN BE EVALUATED.    */
+    if (b_1.ibreak && (b_1.errtyp == 12 || b_1.errtyp == a_1.maxmes + 1)) {
 	goto L2400;
     }
     goto L998;
@@ -1832,7 +1836,8 @@ L11000:
 /* ERRORMESS */
 
 L11010:
-    if (*n < 1 || *n > a_1.maxmes) {
+/*                                      ! N15: MESS KEEPS ONE MORE IN C */
+    if (*n < 1 || *n > a_1.maxmes + 1) {
 	goto L25000;
     }
     mess_(n);
