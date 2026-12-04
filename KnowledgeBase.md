@@ -1203,6 +1203,16 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   one argument.  Both entries now test the room first and, short of it, go to `L25090` --
   the `Stack overflow` that `fpush_`'s label 16 leads to.  There is no regression case:
   nothing found can reach the test.
+- **Advice given after `UNADVISE` starts a fresh list (N46).** `ADVISED` is `(original .
+  advice-list)`; `UNADVISE1` (and `UNTRACE`) restores the definition and sets the `CAR` to
+  `NIL`, keeping the list for `READVISE`.  `ADVISE1` appended to whatever list it found, so
+  on a function no longer advised it `RPLACA`d the new original into the stale list and
+  `NCONC1`d the new advice after the old.  The function carried only the new advice, so
+  nothing showed until `UNADVISE` + `READVISE` replayed everything: `UNTRACE`, `TRACE`,
+  `UNADVISE`, `READVISE` traced every call twice, and advice that had been replaced came
+  back.  When it finds the `CAR` `NIL`, `ADVISE1` now also `RPLACD`s the list to `NIL`.
+  `TRACE`'s second and third `ADVISE1` calls find the `CAR` set and append, and
+  `READVISE` removes the property before replaying, so neither is affected.
 
 ---
 

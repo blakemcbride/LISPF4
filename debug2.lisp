@@ -41,6 +41,7 @@
                 [OR TMP (PUTPROP FN 'ADVISED (SETQ TMP (CONS]
                 [COND ((CAR TMP))
                       (T (RPLACA TMP NEW)
+                         (RPLACD TMP NIL)
                          (SETQ NEW (ADVISE-BODY NEW]
                 (NCONC1 TMP L)
                 (SETQ WHAT (CAR (LAST L)))
