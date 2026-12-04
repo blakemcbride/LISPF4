@@ -291,10 +291,14 @@
   
 (SYSOUT
   (LAMBDA (FILE)
-          (PROG (LFN)
+          (PROG (LFN RS OK)
                 (OR (SETQ LFN (OPEN 30 FILE 'NEW 'UNFORMATTED))
                     (PROGN (PRINTL-SP "CAN NOT OPEN" FILE) (RETURN)))
-                (ROLLOUT LFN)
+                (SETQ RS *RESETLST)
+                (SETQ *RESETLST NIL)
+                (SETQ OK (ERRORSET (LIST 'ROLLOUT LFN) T))
+                (SETQ *RESETLST RS)
+                (COND ((NULL OK) (CLOSE LFN) (ERRORB)))
                 (CLOSE LFN)
                 (PRINTL-SP FILE 'SAVED)
                 (RETURN FILE))))

@@ -1288,6 +1288,15 @@ Highs and three Mediums (P2, P3, P4, P5, P21).
   `get_(head, FNCELL)` with `CDR == QUOTE`, i.e. `(FSUBR . QUOTE)` -- and took the `CDR`
   of whatever `get_` returned.  After `(PUTD (QUOTE FOO) 5)` that is a number.  It now
   skips the test for anything above `NFREET`.  `tests/cases/p21-pp-number.lsp`.
+- **An image saved inside `LOAD` replayed the cleanup at every start (P5, a regression of
+  N24).** `SYSOUT` rolled out with the enclosing `LOAD`/`READFILE`/`MAKEFILE` cleanup
+  entry still on `*RESETLST`, and an image begins with a reset, which drains the list:
+  `file - ABANDONED` every time, or for `MAKEFILE` an `(XCALL 5 "<file>.tmp")` and that
+  run's print settings.  `SYSOUT` (`makef.lisp`) now sets `*RESETLST` to `NIL` around
+  `ROLLOUT` and puts it back; the `ROLLOUT` runs under `ERRORSET` so the list is restored
+  when the write fails too, and the failure is passed on with `ERRORB`.  **A saved image
+  has no file operation in progress** -- anything new that keeps unwind state in a global
+  has to be emptied the same way.  `tests/cases/p5-sysout-in-load.sh`.
 
 ## File Structure
 

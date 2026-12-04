@@ -487,6 +487,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p3-funarg-apply` | a `FUNARG` block applied with `APPLY`, `APPLY*`, `MAPCAR` and through a function cell gets its arguments as given (`(A . 7)`, `((CAR (QUOTE (Q))) . 7)`); called directly it still evaluates them once; a counter closure counts 1, 2 | `Unbound variable A` -- the arguments were evaluated a second time |
 | `p4-iquorem-gc` | `(IQUOREM 1.0E19 3.0E9)` made with 0 to 24 garbage floats short of a float collection, then looked at again after float space has refilled, is still `(3.3333332E9 . 2.5064479E9)` | at offset 13 the quotient had become `1.5` |
 | `p21-pp-number` | `(PP BAR)` where `BAR` calls `FOO` and `FOOF`, whose definitions are `5` and `2.5`, in forms too long for one line: printed in full, session survives | SIGSEGV (rc 139) in `prin1_`, also in the shipped build |
+| `p5-sysout-in-load` | an image saved by `SYSOUT` from inside a `LOAD`ed file, a `READFILE`d file and a `MAKEFILE` `E` command starts with an empty `*RESETLST` and no `ABANDONED` line, and leaves a `mk.lisp.tmp` in the directory alone; the saving session carries on with its own cleanup intact | `so.lisp - ABANDONED` at every start of the image; the `MAKEFILE` one deleted `mk.lisp.tmp` |
 
 ## Variance cases
 
