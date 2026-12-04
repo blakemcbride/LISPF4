@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 117   failed: 0   known failures: 0   unexpected passes: 0
+passed: 118   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -431,6 +431,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n3-evala-env` | `EVALA`, `APPLYA`, `EVSTK` and `APPLYSTK` each return to the right frame across a `(RECLAIM 3)` that moves atoms | `(IN 50 X300)`: `N` read from a frame 50 levels up (the shipped build says `Unbound variable N`) |
 | `n4-prin1-ip` | at `-s5000`, a `CONCAT` at the bottom of a 500-deep recursion that collects inside its own `MATOM` returns, and the 500-deep list is intact | `PRIN1` restores `IP` 100 slots short; `SETUP` returns `NIL` and walking it overflows the stack |
 | `n5-printfail-nchars` | with `SYSFLAG 6` off, `NCHARS`/`UNPACK`/`CONCAT`/`PACK` of an array (and `NCHARS` past `PRINTLEVEL`) return their display-rule values with no error, and the flag is left as set | each `ERRORSET` succeeds with a wrong value and the error fires at the next form (regression from M2 -- fails against the ninth-pass build) |
+| `n6-makefile-ecom` | an `E` command's terminal output is printed in the user's print state -- a traced function runs, an array prints -- a failing `E` form and a bad prettycom are reported, and `MAKEFILE` restores the print state | the traced function never runs, `(PRINT ARR)` prints nothing, the failure is silent (regression from M2 -- fails against the ninth-pass build) |
 | `n8-makefile-margin` | after `MAKEFILE` abandons a function with a circular constant, `(IOTAB 7)` is 1 and the prompt is back at column 1 | margin left at 3, prompts gone |
 | `n10-substring-gc` | 5000 `(SUBSTRING S 3501 3510)` calls on a 3600-character string, with collections landing inside, all return `"0123456789"` | `Bad substring. NIL printed` (the shipped build prints NUL bytes read from the wrong place) |
 | `n11-eltr-gc` | 4000 `(ELTR A 1)` calls across a `PNAME` compaction all return `3.25`, and a string filled with byte `0xFF` is untouched | `(BAD 1.9288173E31 2708)` -- another string's bytes -- and, with `0xFF`, characters 2143-2144 of `FILL` overwritten by `FLT_MAX` (same in the shipped build) |

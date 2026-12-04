@@ -41,6 +41,11 @@
                   (COND (PRINTFLG (PRINT (EVALA X AL)) (GO LOOP))
                         (T (EVALA X AL) (GO LOOP])
   
+(MAKEF-E
+  (LAMBDA (X)
+          (OR (APPLYSTK 'ERRORSET (LIST X T) AL)
+              (PRINTL-SP "E COMMAND FAILED:" X))))
+  
 (MAKEF-EVAL
   (LAMBDA (X) (CAR (APPLYSTK 'ERRORSET (LIST X) AL))))
   
@@ -98,6 +103,18 @@
                                  (MAKEF-OUT DEFLIST
                                    (LIST 'QUOTE (REVERSE RES))
                                    (LIST 'QUOTE P])
+  
+(MAKEF-TTY
+  (LAMBDA (&&L &&FN &&OU &&F6 &&PL &&PN)
+          (SETQ &&OU (OUTUNIT UNIT))
+          (SETQ &&F6 (SYSFLAG 6 TRUNC))
+          (SETQ &&PL (PRINTLEVEL DEPTH))
+          (SETQ &&PN (PRINTLENGTH LENGTH))
+          (MAKEF-MAPC* &&L &&FN)
+          (PRINTLENGTH &&PN)
+          (PRINTLEVEL &&PL)
+          (SYSFLAG 6 &&F6)
+          (OUTUNIT &&OU)))
   
 (MAKEF-VARSX
   [LAMBDA (L)
@@ -187,16 +204,14 @@
                                           (P (MAKEF-MAPC*
                                                (CDR X)
                                                'PRINT))
-                                          (E (OUTUNIT UNIT)
-                                             (MAKEF-MAPC*
-                                               (CDR X)
-                                               'MAKEF-EVAL)
-                                             (OUTUNIT FILENR))
-                                          (PROG1
-                                            (OUTUNIT UNIT)
-                                            (PRINTL "BAD PRETTYCOM:  " X
-                                              )
-                                            (OUTUNIT FILENR]
+                                          (E (MAKEF-TTY (CDR X)
+                                               'MAKEF-E))
+                                          (MAKEF-TTY
+                                            (LIST X)
+                                            '(LAMBDA (Y)
+                                               (PRINTL
+                                                 "BAD PRETTYCOM:  "
+                                                 Y]
           (PRINT 'STOP)
           T))
   
@@ -249,10 +264,10 @@
 )
 (PRINT 'MAKEFFNS)
 (RPAQQ MAKEFFNS
-       (CLOSE CURFILE FILECREATED FILEHEADER LOAD LOAD-LOOP MAKEF-EVAL 
-              MAKEF-FNSX MAKEF-GETPROPS MAKEF-MAPC* MAKEF-OUT MAKEF-PROPX 
-              MAKEF-VARSX MAKEFILE MAKEFILE-BODY OPEN PP PRETTYPRINT SYSIN 
-              SYSOUT))
+       (CLOSE CURFILE FILECREATED FILEHEADER LOAD LOAD-LOOP MAKEF-E 
+              MAKEF-EVAL MAKEF-FNSX MAKEF-GETPROPS MAKEF-MAPC* MAKEF-OUT 
+              MAKEF-PROPX MAKEF-TTY MAKEF-VARSX MAKEFILE MAKEFILE-BODY OPEN 
+              PP PRETTYPRINT SYSIN SYSOUT))
 (RPAQQ MAKEFCOMS (MAKE FILE PACKAGE MODIFIED BY BLAKE MCBRIDE))
 (RPAQ MAKEFGENNR 9)
 (PRINT 'MAKEFVARS)

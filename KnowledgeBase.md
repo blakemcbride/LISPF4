@@ -753,6 +753,19 @@ then the next ten Mediums (N5-N9, N12-N16).
   `MAKEFILE` still reports `ABANDONED`.  A keyboard interrupt followed by a reset still
   leaves the margin moved: the reset does not touch the margins (M4), and nothing in Lisp
   runs on that path.
+- **`MAKEFILE`'s read-back rule covers the file, not the terminal (N6, regression from
+  M2).** `MAKEFILE` turns `SYSFLAG 6` off for its whole run, and an `(E ...)` file command
+  evaluates arbitrary forms in the middle of it with output sent back to the terminal --
+  so every print there was held to the read-back rule.  `TRACE`'s entry line is truncated
+  on purpose (`PRINTLEVEL 3`), so a traced function called from an `E` form failed before it
+  ran; `(PRINT array)` failed; and `MAKEF-EVAL` (`ERRFLG NIL`) swallowed both, so
+  `MAKEFILE` said `COMPLETE`.  `MAKEF-TTY` now runs the `E` forms and the `BAD PRETTYCOM`
+  diagnostic in the user's print state -- `OUTUNIT`, `SYSFLAG 6`, `PRINTLEVEL` and
+  `PRINTLENGTH` as they were when `MAKEFILE` was called -- and puts `MAKEFILE`'s back after.
+  `MAKEF-E` evaluates each `E` form under `(ERRORSET form T)`, so an error is printed, and
+  names the form (`E COMMAND FAILED:`); the forms after it still run, as before.  The
+  `(PRINTLEVEL (PRINTLEVEL n) body)` idiom in `TRACE-PRINT`, `BREAK-BT` and `EDITPR` is
+  still not unwind-safe (Bugs-09 N6's secondary point, not taken).
 
 ---
 
