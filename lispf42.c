@@ -3081,6 +3081,13 @@ L5150:
     ++b_1.prtpos;
 /*                                      CALL PRINAT */
 L5160:
+/*   P20: GLNKW IS THE NUMBER OF QUOTE MARKS OWED TO THE ELEMENT ABOUT TO BE */
+/*   PRINTED.  UNKWOTE SETS IT FOR EACH ELEMENT, PRINT-L COUNTS IT DOWN, BUT */
+/*   PRINAT ONLY READS IT -- SO AFTER A QUOTED ATOM IT WAS STILL SET WHEN    */
+/*   THE DOTTED TAIL (OR THE --- TRUNCATION MARK) CAME THROUGH HERE WITHOUT  */
+/*   GOING THROUGH UNKWOTE: ('A . B) PRINTED AS ('A . 'B), WHICH READS BACK  */
+/*   AS SOMETHING ELSE.  A TAIL IS NEVER OWED A QUOTE.                       */
+    glnkw = 0;
     prinat_(&x, &glnkw, &jpold);
 /*                                      PRINT ) OR > */
 L5200:

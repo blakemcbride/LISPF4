@@ -1250,7 +1250,8 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
 ### Eleventh bug-fix pass (2026-12-04)
 
 `.blake/Bugs-10.md`, one commit per finding: the two Criticals (P1, P19), then the two
-Highs and three Mediums (P2, P3, P4, P5, P21).
+Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and four Lows
+(P6-P8, P20, P22, P23; P9, P11, P24, P26).
 
 - **`READ` lost the rest of a list when a collection ran inside it (P1).** See "The other
   half" under Garbage Collection.  `iread_`'s `sn` was a C `static` across `ratom_`;
@@ -1311,6 +1312,10 @@ Highs and three Mediums (P2, P3, P4, P5, P21).
   `matom_` skips its "almost exhausted" collection while `cc_defer` is set.  `UNPACK`'s
   one-element list, which used to be known only to a C local, is in `TEMP2`.  Anything new
   that prints in `IFLG2` mode must go through `ccprint_`.  `tests/cases/p2-concat-gc.sh`.
+- **A dotted tail was printed with the previous element's quote marks (P20).** `glnkw`, the
+  quotes owed to the next element, is set by UNKWOTE per element and only read by
+  `prinat_`; the tail and the `---` mark reach `prinat_` at `L5160` without UNKWOTE.  It is
+  zeroed there.  `tests/cases/p20-dotquote.lsp`.
 
 ## File Structure
 
