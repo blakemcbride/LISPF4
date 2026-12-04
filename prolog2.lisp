@@ -129,7 +129,13 @@
           (PROG ((*PGEN* 0) (*PCOUNT* 0) (*PENV* (OR ENV (BINDENV GOALS))))
                 (SETQ *PDEEP* NIL)
                 (SETQ *PCUT* NIL)
-                (RETURN (PSOLVE GOALS NIL (OR D *PDEPTH*)])
+                (SETQ GOALS
+                      (MAPCAR GOALS
+                              '(LAMBDA (G)
+                                       (COND ((EQ G '!) '(CUT 0)) (T G)))))
+                (SETQ GOALS (PSOLVE GOALS NIL (OR D *PDEPTH*)))
+                (SETQ *PCUT* NIL)
+                (RETURN GOALS])
 
 (PASSERT
   [LAMBDA (C)

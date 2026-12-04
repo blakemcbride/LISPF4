@@ -505,6 +505,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p14-editor-e` | the editor's `E (PRINT (LIST X L S))` shows the user's globals, and inside a function its parameters; `E (SETQ L ...)` sets the user's `L` and `E (SETQ CL 5)` a global, not the editor's cursor; the same through `EDITF` | `(E E (A B))` -- the editor's own `X`, `L` and `S` |
 | `p15-in-redefine` | after `G` is redefined, `(TRACE (F IN G))` traces both calls in the new `G`, `UNTRACE` restores it, and a `(BREAK (F IN G))` dropped by a redefinition leaves `BROKENFNS` empty | `(TRACE (F IN G))` answered `(NIL)` and traced nothing; `BROKENFNS` kept `F-IN-G` |
 | `p16-do-labels` | in a `DO` body `(GO LBL)` to a label skips forward, a label can end the body, labels work with `RET LIST`; `WHILE`, `UNTIL`, `RET LAST`, `RET expr`, `(GO AFTER)`, `(GO END)` and `RETURN` as before | `Undefined label GO - LBL`, `Unbound variable NXT` |
+| `p17-prolog-query-cut` | `(PQ (P ?X) ! (P ?Y))` gives the three solutions with `?X = 1`; a cut at the end gives one, at the start all three; a cut inside a clause still works and the next query is unaffected | `NO` for every query containing `!` |
 
 ## Variance cases
 

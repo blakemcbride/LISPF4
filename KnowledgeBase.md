@@ -1414,6 +1414,10 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   a `PROGN`.  For `RET LAST`/`RET LIST` the last body form supplies the value.  (`APPEND`
   takes two arguments here -- a third is silently dropped.)
   `tests/cases/p16-do-labels.sh`.
+- **`prolog2`: a cut in a query (P17).** `PQUERY` maps a top-level `!` goal to `(CUT 0)`
+  -- tags are handed out from 1, so no clause owns 0 and the cut prunes every goal to its
+  left in the query -- and clears `*PCUT*` when the solver returns.
+  `tests/cases/p17-prolog-query-cut.sh`.
 
 ## File Structure
 
