@@ -5870,7 +5870,11 @@ integer nchars_(integer *s, integer *iflg)
 /* OMMON AND INTEGER DECLARATIONS */
 /* OMMON AND INTEGER DECLARATIONS END */
     apush_(&b_1.prtpos);
-    i__1 = b_1.marg;
+/*   N27: THIS SAVED ONLY PRBUFF(1..MARG), BUT SINCE I2 A PENDING LINE CAN  */
+/*   RUN PAST THE MARGIN (TO COLUMN 156), SO CONCAT OR PACK IN THE MIDDLE   */
+/*   OF A LONG LINE LOST ITS TAIL -- BLANKS, OR THE PACKED TEXT, CAME OUT   */
+/*   IN ITS PLACE.  SAVE THE WHOLE BUFFER; 12440 RESTORES THE WHOLE BUFFER. */
+    i__1 = (integer) (sizeof b_1.prbuff / sizeof b_1.prbuff[0]);
     for (i__ = 1; i__ <= i__1 || i__ == 1; ++i__) {
 	b_1.buff[i__ - 1] = b_1.prbuff[i__ - 1];
 /* L1: */

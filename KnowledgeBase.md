@@ -672,10 +672,10 @@ Deliberately **not** changed:
 
 ### Tenth bug-fix pass (2026-12-03)
 
-`.blake/Bugs-09.md`, in three rounds, one commit per finding: first the Critical and High
+`.blake/Bugs-09.md`, in four rounds, one commit per finding: first the Critical and High
 findings plus the two Mediums that share the Critical one's root cause (N1-N4, N10, N11),
 then the next ten Mediums (N5-N9, N12-N16), then the remaining six Mediums and the first
-four Lows (N17-N26).
+four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
 
 - **A root holds pointers; a raw integer in a root is "relocated" too (N1).** See the
   "Roots are relocated by range" note under Garbage Collection.  `ARRAY` decoded its three
@@ -950,6 +950,12 @@ four Lows (N17-N26).
   `(REWIND 6)` overwrote redirected output from the top.  It now sends those three to the
   `Illegal argument (subr1)` error before calling `rew_`; a unit the user opened still
   rewinds (`MAKEFILE` rewinds its own).
+- **`CONCAT`/`PACK`/`UNPACK` keep a long pending line (N27).** `nchars_` builds its text in
+  `PRBUFF`, so it copies the buffer to `BUFF` first and `L12440` copies it back -- but only
+  `1..MARG`.  Since I2 a pending line can run to column 156, so after `PRIN1` of 100
+  characters a `CONCAT` left the line's tail blank and a `PACK` left the packed text in it.
+  Both loops now cover the whole 160-character buffer (`sizeof b_1.prbuff`).  `BUFF` is used
+  elsewhere only by `TIME`/`DATE` as scratch, so the wider copy is safe.
 
 ---
 

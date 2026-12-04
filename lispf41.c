@@ -2825,7 +2825,8 @@ L12431:
 /* 12440 = RETURN ALSO FROM PACK, UNPACK, PUTINT, CONCAT */
 L12440:
     apop_(&b_1.prtpos);
-    i__1 = b_1.marg;
+/*   N27: THE WHOLE BUFFER, AS NCHARS_ SAVED IT -- NOT JUST 1..MARG.         */
+    i__1 = (integer) (sizeof b_1.prbuff / sizeof b_1.prbuff[0]);
     for (i__ = 1; i__ <= i__1 || i__ == 1; ++i__) {
 /* L12450: */
 	b_1.prbuff[i__ - 1] = b_1.buff[i__ - 1];
