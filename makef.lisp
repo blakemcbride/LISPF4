@@ -70,8 +70,7 @@
 (MAKEF-MAPC*
   (LAMBDA (L FN)
           (SELECTQ (AND (CDR L) (NULL (CDDR L)) (CAR L))
-                                                   (-*- (MAPC (MAKEF-EVAL (CADR 
-                                                   L)) FN))
+                   (* (MAPC (MAKEF-EVAL (CADR L)) FN))
                    (MAPC L FN))))
   
 (MAKEF-OUT

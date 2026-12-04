@@ -672,9 +672,10 @@ Deliberately **not** changed:
 
 ### Tenth bug-fix pass (2026-12-03)
 
-`.blake/Bugs-09.md`, in two rounds, one commit per finding: first the Critical and High
+`.blake/Bugs-09.md`, in three rounds, one commit per finding: first the Critical and High
 findings plus the two Mediums that share the Critical one's root cause (N1-N4, N10, N11),
-then the next ten Mediums (N5-N9, N12-N16).
+then the next ten Mediums (N5-N9, N12-N16), then the remaining six Mediums and the first
+four Lows (N17-N26).
 
 - **A root holds pointers; a raw integer in a root is "relocated" too (N1).** See the
   "Roots are relocated by range" note under Garbage Collection.  `ARRAY` decoded its three
@@ -849,6 +850,14 @@ then the next ten Mediums (N5-N9, N12-N16).
   walk cannot get memory, the old limits apply.  A 2^20-leaf DAG (6 MB) prints and reads
   back `EQUAL` in about 0.3 s.  `MAKEFILE` still sets `PRINTLENGTH` 10 000; it now matters
   only in that fallback.
+- **`MAKEFILE`'s `*` file command works again (N17).** `(VARS * ZLIST)` means "the variables
+  named in the value of `ZLIST`" (`lispf4.orig`, InterLisp), handled by the `SELECTQ` in
+  `MAKEF-MAPC*`.  When the comment marker was renamed from `*` to `-*-` (comments are lists
+  headed by an atom whose definition is `(FSUBR . QUOTE)`; `-*-` is one, `*` is `TIMES`), the
+  rename caught this key too, so the clause was dead and the command was taken literally:
+  `(RPAQQ * NIL)` was written, `ZA`/`ZB` were not, and `MAKEFILE` said `COMPLETE.`  The key is
+  `*` again.  The pretty-printer does not treat `(* ...)` as a comment, so it survives a
+  `MAKEFILE` of `MAKEF`.
 
 ---
 
