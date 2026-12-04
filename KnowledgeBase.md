@@ -858,6 +858,15 @@ four Lows (N17-N26).
   `(RPAQQ * NIL)` was written, `ZA`/`ZB` were not, and `MAKEFILE` said `COMPLETE.`  The key is
   `*` again.  The pretty-printer does not treat `(* ...)` as a comment, so it survives a
   `MAKEFILE` of `MAKEF`.
+- **The editor's `(n)` on a one-element list replaces the right element (N18).** Deleting
+  the only element of the current expression cannot be done in place (a cons cannot become
+  `NIL`), so `EDITE` queues `0` (up) and then a command on the parent.  It computed the
+  position as `(LENGTH (CADR CTLS))` -- the parent's length -- and queued `(pos)`, a
+  deletion, except for position 1, where it queued `(1 NIL)`.  So `(EDITS '(A (B) C)
+  '(2 (1)))` deleted `C` and gave `(A (B))`.  The position is now the current expression's
+  own, found by `MEMB` (`EQ`) in the parent, and the command is always `(pos NIL)`: the
+  emptied list becomes `NIL` where it stood, `(A NIL C)`.  If the current expression is not
+  an element of the parent (the top level), it is an illegal command, as it was before.
 
 ---
 

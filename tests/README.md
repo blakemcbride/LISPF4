@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 125   failed: 0   known failures: 0   unexpected passes: 0
+passed: 126   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -443,6 +443,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n15-load-nostop` | `LOAD`/`READFILE` of a file without `STOP` end at its end; cut off inside a form or string, they are abandoned (`--- End of file inside a form`); a `NIL` datum does not end a load; nested loads, `READ` past the end (`STOP`), no final newline | the typed forms are evaluated as the rest of the file; an open string reads standard input to its end |
 | `n16-digitless` | `-E`, `+E5`, `.E`, `+.`, `-.`, `1E`, `1E+`, `1E+-2` read as literal atoms; real numbers still read; `%-E` etc. survive `MAKEFILE`/`LOAD` | all read as numbers; after `LOAD`, `-E`, `.E`, `+.`, `-.` are numbers |
 | `n17-makefile-star` | `(VARS * ZLIST)` writes the variables named in `ZLIST` and they reload | `(RPAQQ * NIL)` written; `ZA`, `ZB` omitted |
+| `n18-edit-delete` | `(n)` on a one-element sublist turns that sublist into `NIL` in place: `(A (B) C)` → `(A NIL C)` | the parent's last element is deleted: `(A (B))` |
 
 ## Variance cases
 

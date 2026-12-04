@@ -214,13 +214,15 @@
                                    (NCONC (CDR L) (CDR CL]
                               ((NLISTP CL) (GO EMPTY))
                               ((NLISTP (CDR CL))
-                                (SETQ TEMP (LENGTH (CADR CTLS)))
+                                (OR (SETQ A (MEMB CL (CADR CTLS)))
+                                    (GO ILLG))
+                                (SETQ TEMP
+                                      (ADD1 (DIFFERENCE
+                                              (LENGTH (CADR CTLS))
+                                              (LENGTH A))))
                                 (SETQ EDCOM
                                       (NCONC
-                                        (LIST 0
-                                          (SELECTQ TEMP
-                                            (1 '(1 NIL))
-                                            (CONS TEMP)))
+                                        (LIST 0 (LIST TEMP NIL))
                                         EDCOM)))
                               (T (EDSMASH CL (CADR CL) (CDDR CL]
                       ([NLISTP (SETQ A (NTH CL (SUB1 X]
