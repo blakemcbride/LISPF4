@@ -499,6 +499,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p6-trace-builtins` | `(TRACE CONS)` and one `CONS` print one entry and one exit line; a function stays traced after an error inside a traced call; `(TRACE CAR)`, `CDR` and `LIST` end with the right value in under 20 KB | `Parameter stack owerflow` and a reset for `CONS`; 303 KB and 135 KB for `CAR` and `CDR` |
 | `p8-return-through` | a `RETURN` inside `NLSETQ`, `ERSETQ`, or the function given to `SOME`, `EVERY`, `SUBSET`, `MAPCONC`, `MAP2C`, `MAP2CAR` leaves the calling function's `PROG` (`EARLY`, `FOUND3`, `OUT`); ordinary values of all of them, nested `NLSETQ` and caught errors unchanged | `CONTINUED` / `LATE` -- the `RETURN` left only the wrapper's own `PROG` |
 | `p7-break-locals` | a broken `(F COM AL)` called with 1 and 2: `COM` typed at the break is `1`, `OK` returns `(1 2)`; a broken function reading globals `COM`/`AL` sees them, and `(SETQ AL ...)` at the break sets the global; `EVAL`, `!VALUE`, `BT`, `RETURN` as before | `COM` typed gave `COM`, `OK` returned `(OK 25)` -- the break loop's own command and environment |
+| `p10-concat-layout` | `NCHARS`, `CONCAT`, `PACK` and `UNPACK` of a 20-atom list give the same 107 characters at right margins 78 and 40, with one blank between elements; nested and dotted lists at margin 30 likewise | 114 characters at one margin and 111 at another, with `XI        OMICRON` inside the string |
 
 ## Variance cases
 

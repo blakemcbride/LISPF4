@@ -2852,6 +2852,20 @@ L2500:
 
 /* --------------------------------------ENTRY LINEBREAK(X) */
 L3000:
+/*   P10: IFLG1 (NCHARS) AND IFLG2 (CONCAT, PACK, UNPACK) PRINT TO BUILD     */
+/*   TEXT, NOT TO SHOW IT, BUT THE TEXT WAS STILL LAID OUT FOR THE TERMINAL: */
+/*   A LIST WIDER THAN THE LINE GOT ITS CONTINUATION INDENT INSIDE THE       */
+/*   STRING -- "... XI        OMICRON ..." -- AND THE RESULT DEPENDED ON THE */
+/*   RIGHT MARGIN.  IN THAT MODE THERE ARE NO LINES: BETWEEN ELEMENTS, HAND  */
+/*   OVER WHAT THE BUFFER HOLDS WHEN IT IS GETTING FULL AND GO ON WITH ONE   */
+/*   BLANK.  (TERPRI AND PRINAT'S L915 RESTART AT COLUMN 1 IN THIS MODE.)    */
+    if (b_1.iflg1 != b_1.nil || b_1.iflg2 != b_1.nil) {
+	if (b_1.prtpos > b_1.marg - 20 && b_1.prtpos > 1) {
+	    terpri_();
+	    b_1.prtpos = 1;
+	}
+	goto L3030;
+    }
     if (lprbrk == -1) {
 	goto L3030;
     }
@@ -3362,6 +3376,10 @@ L915:
     if (b_1.prtpos < 1) {
 	b_1.prtpos = 1;
     }
+/*                                      ! P10: NO INDENT WHEN BUILDING TEXT */
+    if (b_1.iflg1 != b_1.nil || b_1.iflg2 != b_1.nil) {
+	b_1.prtpos = 1;
+    }
     i__1 = l;
     for (j = 1; j <= i__1 || j == 1; ++j) {
 /*   I2: THIS TERPRI USED TO FIRE AT THE RIGHT MARGIN, WHICH SPLIT A NAME     */
@@ -3780,7 +3798,9 @@ L10:
 	++a_1.jbp;
     }
     b_1.pnp[a_1.natomp] = a_1.jbp;
-    b_1.prtpos = b_1.lmarg;
+/*                                      ! P10: COLUMN 1, AS L22 -- LMARG IS  */
+/*                                      ! AN INDENT, AND TEXT HAS NONE       */
+    b_1.prtpos = 1;
     return 0;
 /*                                      CALLED BY NCHARS */
 L20:

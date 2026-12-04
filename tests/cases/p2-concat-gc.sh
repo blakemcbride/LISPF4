@@ -44,7 +44,7 @@ st=$?
 [ "$st" -ne 0 ] && { echo "exit status $st"; tail -8 out.txt; exit 1; }
 grep -q 'Bignum/atom GBC' out.txt || { echo "no atom collection happened -- the case no longer tests anything"; exit 1; }
 grep -q 'BROKEN\|exhausted\|empty' out.txt && { echo "an error was raised:"; grep -B2 -A2 'BROKEN\|exhausted\|empty' out.txt | head -12; exit 1; }
-for want in '(LIST 0 831)' '(UNPACK 0)' '(PACK 0 560)' '(STRING 0 420)'; do
+for want in '(LIST 0 772)' '(UNPACK 0)' '(PACK 0 560)' '(STRING 0 420)'; do
 	grep -qF "$want" out.txt || { echo "missing: $want"; grep -E '^_*\((LIST|UNPACK|PACK|STRING) ' out.txt; exit 1; }
 done
 grep -q '421' out.txt || { echo "session did not survive"; exit 1; }

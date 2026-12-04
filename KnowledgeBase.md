@@ -1251,7 +1251,7 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
 
 `.blake/Bugs-10.md`, one commit per finding: the two Criticals (P1, P19), then the two
 Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and four Lows
-(P6-P8, P20, P22, P23; P9, P11, P24, P26).
+(P6-P8, P20, P22, P23; P9, P11, P24, P26), then the rest (P10, P12-P18, P25, P27).
 
 - **`READ` lost the rest of a list when a collection ran inside it (P1).** See "The other
   half" under Garbage Collection.  `iread_`'s `sn` was a C `static` across `ratom_`;
@@ -1376,6 +1376,13 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   `BRKCOMS`, `*BRKEVAL`, `BRKRS`, `!VALUE`) keep their names and stay visible: `!VALUE` is
   documented as readable at the break, which is why the body is not simply evaluated
   with `EVSTK` in the caller's environment.  `tests/cases/p7-break-locals.lsp`.
+- **Text built by `CONCAT`/`PACK`/`UNPACK`/`NCHARS` carried the terminal layout (P10).** In
+  `IFLG1`/`IFLG2` mode there are now no lines: `prin1_`'s LINEBREAK entry (`L3000`) only
+  hands the buffer over when it is within 20 columns of the margin and continues with one
+  blank; `terpri_`'s `CONCAT` branch and `prinat_`'s `L915` restart at column 1 instead of at
+  `LMARG`.  The result no longer depends on `(IOTAB 7)`/`(IOTAB 8)`.
+  `tests/cases/p10-concat-layout.lsp`; `p2-concat-gc`'s reference length went from 831 to
+  772 with it.
 
 ## File Structure
 
