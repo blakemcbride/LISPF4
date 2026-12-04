@@ -896,6 +896,19 @@ four Lows (N17-N26).
   `SYSERROR 8`) is in `basic2.lisp`, so compiled `ITP` code runs without `ifdo`.  `ITP-S` is
   gone.  Separately, `DOWHILE`'s `RET LIST` consed its results and returned them reversed;
   both returns now `DREVERSE`.
+- **`prolog2`: a user variable `?V`, and Lisp escapes that see the caller (N22).**
+  `PRENAME1` renames a clause variable `X` to `(marker . X)`, and `PVARP` takes any list
+  whose `CAR` is the marker for a renamed variable.  The marker was the atom `?V`, which is
+  also a legal user variable, so every list *tail* starting with `?V` looked like a renamed
+  variable: `(PQ (= ?V 5))` printed `(?V 5) = (5)`, and a clause using `?V` never bound it.
+  The marker is now `*PVMARK*`, a cons made at load time (`(LIST '?V)`); no datum the user
+  types can be `EQ` to it, and `ASSOC`/`MEMB` here are `EQ`.  The `LISP` and `IS` builtins
+  `EVAL`ed their forms inside the solver, so a free `D`, `B`, `G`, `R`, `S` ... saw a solver
+  local.  `PQ` now passes `(BINDENV GOALS)` -- the frame it was called from, a small integer
+  -- to `PQUERY`, which binds it as `*PENV*`, and `PEVAL` evaluates with `(EVSTK F *PENV*)`:
+  the forms see the caller's variables (a local of the function that called `PQ`) and
+  nothing of the solver's.  `PQUERY` called directly uses its own caller's frame; with no
+  `*PENV*` at all (`PSOLVE` called by hand) `PEVAL` falls back to `EVAL`.
 
 ---
 

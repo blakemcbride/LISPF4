@@ -7,7 +7,7 @@
 (PVARP
   [LAMBDA (X)
           (COND ((NLISTP X) (AND X (LITATOM X) (EQ (NTHCHAR X 1) '?)))
-                (T (EQ (CAR X) '?V])
+                (T (EQ (CAR X) *PVMARK*])
 
 (PVARS
   [LAMBDA (X L)
@@ -51,7 +51,7 @@
                       ((PVARP X)
                         (SETQ E (ASSOC X *PMAP*))
                         (COND (E (RETURN (CDR E))))
-                        (SETQ E (CONS '?V X))
+                        (SETQ E (CONS *PVMARK* X))
                         (SETQ *PMAP* (CONS (CONS X E) *PMAP*))
                         (RETURN E))
                       ((NLISTP X) (RETURN X)))
@@ -112,16 +112,21 @@
                                    (RETURN (COND (R NIL) (T (PSOLVE REST B D)))))
                       ((EQ P 'IS) (SETQ F (PINST (CADDR G) B))
                                   (COND ((PVARS F NIL) (RETURN NIL)))
-                                  (RETURN (PSOLVE REST (PUNIFY (CADR G) (EVAL F) B) D)))
+                                  (RETURN (PSOLVE REST (PUNIFY (CADR G) (PEVAL F) B) D)))
                       ((EQ P 'LISP) (SETQ F (PINST (CADR G) B))
                                     (COND ((PVARS F NIL) (RETURN NIL)))
-                                    (RETURN (COND ((EVAL F) (PSOLVE REST B D))
+                                    (RETURN (COND ((PEVAL F) (PSOLVE REST B D))
                                                   (T NIL)))))
                 (RETURN NIL])
 
+(PEVAL
+  [LAMBDA (F)
+          (COND (*PENV* (EVSTK F *PENV*))
+                (T (EVAL F])
+
 (PQUERY
-  [LAMBDA (GOALS D)
-          (PROG ((*PGEN* 0) (*PCOUNT* 0))
+  [LAMBDA (GOALS D ENV)
+          (PROG ((*PGEN* 0) (*PCOUNT* 0) (*PENV* (OR ENV (BINDENV GOALS))))
                 (SETQ *PDEEP* NIL)
                 (SETQ *PCUT* NIL)
                 (RETURN (PSOLVE GOALS NIL (OR D *PDEPTH*)])
@@ -158,7 +163,7 @@
 
 (PQ
   [NLAMBDA GOALS
-           (PROG ((SOLS (PQUERY GOALS NIL))
+           (PROG ((SOLS (PQUERY GOALS NIL (BINDENV GOALS)))
                   (VS (REVERSE (PVARS GOALS NIL)))
                   (N 0))
                  (COND ((NULL SOLS)
@@ -183,9 +188,9 @@
 (PRINT 'PROLOG2FNS)
 (RPAQQ PROLOG2FNS
        (PVARP PVARS PDEREF PUNIFY PRENAME PRENAME1 PINST PPRED PSOLVE PSOLVE1 PBUILTIN
-              PQUERY PASSERT <- PCLEAR PLISTING PQ))
+              PEVAL PQUERY PASSERT <- PCLEAR PLISTING PQ))
 (RPAQQ PROLOG2VARS (*PGEN* *PMAP* *PCOUNT* *PCUT* *PDEEP* *PDEPTH* *PMAX*
-                    *PPREDS* *PBUILTINS*))
+                    *PPREDS* *PBUILTINS* *PVMARK* *PENV*))
 (RPAQQ PROLOG2COMS (PROLOG2 - A SMALL PROLOG FOR LISPF4))
 (RPAQ PROLOG2GENNR 1)
 (RPAQ *PGEN* 0)
@@ -197,4 +202,6 @@
 (RPAQ *PMAX* 100)
 (RPAQ *PPREDS* NIL)
 (RPAQQ *PBUILTINS* (CUT TRUE FAIL = NOT IS LISP))
+(RPAQ *PVMARK* (LIST '?V))
+(RPAQ *PENV* NIL)
 STOP

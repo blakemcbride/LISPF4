@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 129   failed: 0   known failures: 0   unexpected passes: 0
+passed: 130   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -447,6 +447,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n19-trace-return` | `(TRACE NOSUCHFN)` at top level and inside a `PROG` leaves the caller alone; tracing a defined function still works | `--- LISPX drop-thru` and a break; the caller's `PROG` returns `NIL` early |
 | `n20-subset` | `SUBSET` returns the elements the predicate accepts, in order, and steps `L` forward with `F2` | `(T T)` for `(GREATERP X 2)`; `(2 4)` for a `CDDR` step |
 | `n21-ifdo-arith` | `ITP` groups `- / \` left to right, `^` is right-associative and binds tighter than unary minus and juxtaposition; `EXPT`; `DO ... RET LIST` in order | `10 - 3 - 2` = 9, `2 * 3 / 6` = 0, `Undefined function ^`, `(3 2 1)` |
+| `n22-prolog2-vars` | a user variable `?V` works; `LISP`/`IS` forms see the caller's `D` and a local of the function that called `PQ`, not the solver's locals | `(?V 5) = (5)`, `?W = ?W`, `NO` for `(LISP (EQUAL D 10))` |
 
 ## Variance cases
 
