@@ -1542,7 +1542,7 @@ fixed here; the `u`-series cases in `tests/` cover them.  Two are in C, the rest
   The old right-to-left state machine dropped whatever it did not expect.
 - **Print-name space.** The new functions (this pass, the next and `ilisp.lisp`) take 1236 characters of it, and `n1-array-gc`
   and `n4-prin1-ip` are tuned to what is free; see `tests/README.md` before adding names,
-  strings or `(-*- ...)` comments to an image-loaded file.
+  strings or `(* ...)` comments to an image-loaded file.
 
 ### Thirteenth pass: Interlisp-manual conformance, Priority 2 (2026-12-04)
 
@@ -1813,6 +1813,63 @@ the state before this date.  Nothing in the shipped `.lisp` files multiplied wit
 (`ifdo.lisp`'s infix `*` maps to `TIMES` by name).  `h4-arity` now multiplies with `TIMES`,
 `p21-pp-number` shows its comment in the comment column, and `u20-star-comment` is the
 new case.  Blake's decision.
+
+The comments in `basic2.lisp` and `ifdo.lisp` were then changed from `(-*- ...)` to
+`(* ...)`.  `-*-` stays defined (`io1.lisp`) for old files, and the atom `-*-` in `SYSATOMS`
+is something else: the interpreter's name for surplus arguments.  Leave both.
+
+### Undo of top-level events and the `/` functions (2026-12-04)
+
+All of it is Lisp, in `history.lisp` (manual 22.6, 22.38-43).  It is active only with
+`(HIST ON)`: with history off `LISPXHIST` is `NIL`, nothing is saved and typed input is
+not rewritten.  That is deliberate -- an undo record keeps the old value alive, so with
+undo always on `(SETQ BIG NIL)` typed at the terminal would no longer free `BIG`
+(`p2-concat-gc` and `p1-read-gc` caught exactly that).
+
+- **Event record:** `(input hcell state count forms)`.  `hcell` is the event's cell in
+  `*HLIST` (what `UNDO n` looks up), `state` is `NIL`, `T` (undone) or `NOSAVE`, `forms`
+  the undo forms, newest first; each is `(fn . args)` and is undone by `APPLY`.  Records
+  are on `*UNDOLST`, newest first, at most 30.  A record is made lazily: `LISPX-EVENT`
+  only sets `LISPXHIST` to `T` and remembers the input (`*UNDOEV`, `*UNDOHC`); the first
+  `UNDOSAVE` of the event builds the record.  So an event with no side effect allocates
+  nothing.
+- **`UNDOSAVE form`** adds to the current record.  At `#UNDOSAVES` saves (default -50) the
+  event's forms are dropped and it is marked `NOSAVE`; a positive value also prints
+  `(n UNDOSAVES NOT SAVING)`.  Interlisp asks the user here; LISPF4 takes the manual's
+  default answer.  A count of -1 (the temporary records below) is never limited.
+- **`LISPX/`** rewrites a typed form before `EVAL`: function names on `LISPXFNS` become
+  their `/` versions, `SETQ`/`SETQQ`/`SET` become `SAVESETQ`/`SAVESETQQ`/`SAVESET`.  It
+  knows `QUOTE`, `GO`, `LAMBDA`, `PROG`, `COND`, `SELECTQ`; does not go into the arguments
+  of an NLAMBDA unless it is on `LISPX/EVALS`; rewrites a quoted function name or lambda
+  only in the functional positions listed on `LISPX/MAPS`; leaves `(FUNCTION ...)` alone
+  elsewhere (it is data being stored); and leaves a `SETQ` of a variable bound by an
+  enclosing typed `PROG`/`LAMBDA` alone.  It returns its argument itself when nothing
+  changes, and `LISPX/L` is a loop, not a recursion over the list -- both because
+  `p6-trace-builtins` requires that typing a form does not call `CONS`.  The history
+  keeps the form as typed.
+- **The `/` functions.**  Written by hand: `/RPLACA` `/RPLACD` (also on a literal atom:
+  value cell and property list) `/RPLNODE` `/NCONC` `/NCONC1` `/PUTPROP` `/REMPROP`
+  `/PUTD` `/SETTOPVAL` `/SETA`, `SAVESET`.  Generated at load time by `SUBLIS` of
+  `(CDDDR LISPXFNS)` over the ordinary definition: `/ATTACH` `/ADDPROP` `/MOVD` `/PUTDQ`
+  `/DEFINEQ` `/DE` `/DREMOVE` `/DREVERSE` `/DSUBST` `/LCONC` `/TCONC` `/MAPCONC` `/MAPCON`
+  `/PUTASSOC` `/RPLNODE2`; so a change to one of those functions needs the image rebuilt,
+  nothing else.  The generating form rebinds `HISTORYFNS` so the generated names do not
+  join the package list.  `DF` is not on `LISPXFNS`: a test defines its own `DF`, and a
+  typed call of it went to `/DF`.  The same hazard exists for any name on the list.
+- **`UNDO`** is line-typed like `REDO`; it is recorded in the history and is itself an
+  event, so `UNDO UNDO` works (marking an event undone is a `/RPLACA`).  No argument: the
+  newest event that saved something, is not undone and is not an `UNDO`.  A number is an
+  event number (negative counts back from the event before this one); anything else is
+  matched against the saved inputs, skipping `UNDO` events unless the pattern is `UNDO`.
+  The value is `(fn UNDONE)`, `(NOTHING SAVED)` or `(ALREADY UNDONE)`.
+- **`UNDONLSETQ`** and **`RESETUNDO`** bind or set `LISPXHIST` to a temporary record, so
+  they work with history off.
+- **Not done:** `TESTMODE`, `UNSET` and the `(var RESET)` message of `SAVESET`,
+  `UNDO ... : x`, event ranges, undo of forms typed in a break, undo of `EDITF`.
+
+`u21-undo` is the case.  `p1-read-gc`'s float half went from `-p5000` to `-p5200`: the
+image's print names grew, and at 5000 the shortage was of print-name space, so the
+collection that lands in the list was no longer the float one.
 
 ## File Structure
 
