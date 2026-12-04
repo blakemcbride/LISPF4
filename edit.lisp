@@ -85,12 +85,12 @@
 
 (EDITS-INT
   (LAMBDA (S S-OLD EDCOM)
-          (PROG (CL CTLS TEMP X A B L)
+          (PROG (CL CTLS TEMP X A B L EDBATCH)
                 (AND (NLISTP S)
                      (PRINT "NOT EDITABLE")
                      (SETQ EXIT-TYPE 'CANT-EDIT)
                      (RETURN NIL))
-                [AND EDCOM (SETQ EDCOM (APPEND EDCOM '(OK]
+                [AND EDCOM (SETQ EDBATCH T) (SETQ EDCOM (APPEND EDCOM '(OK]
            START
            B    (SETQ CL S)
                 (SETQ CTLS (LIST CL))
@@ -139,7 +139,7 @@
                                       (APPEND
                                         [CONS
                                           '(MARK LISPF4-XTR)
-                                          (APPEND L
+                                          (APPEND (EDLOC L)
                                             '(S LISPF4-XTR
                                                 (\ LISPF4-XTR)
                                                 (US LISPF4-XTR
@@ -241,6 +241,7 @@
                               (T (AND (LESSP X 0)
                                       (SETQ X
                                             (PLUS (LENGTH CL) 1 X)))
+                                 (AND (LESSP X 1) (GO EMPTY))
                                  (SETQ X (NTH CL X))
                                  (OR (LISTP X) (GO EMPTY))
                                  (SETQ CL (CAR X))
@@ -296,9 +297,31 @@
            EMPTY
                 (EDMSG "LIST EMPTY"))))
   
+(EDLOC
+  [LAMBDA (L)
+          (PROG (R C)
+           LOOP (COND ((NULL L) (RETURN (DREVERSE R))))
+                (SETQ C (CAR L))
+                (SETQ L (CDR L))
+                (COND [(MEMB C '(E F S))
+                        (SETQ R (CONS C R))
+                        (AND L (SETQ R (CONS (CAR L) R)) (SETQ L (CDR L]
+                      ((OR (NUMBERP C)
+                           (AND (LITATOM C)
+                                (OR (MEMB C '(P PP OK STOP SAVE UP ! NX ? ??))
+                                    (GETPROP C 'DEEDITA)))
+                           (AND (LISTP C)
+                                (OR (NUMBERP (CAR C))
+                                    (MEMB (CAR C) '(R N US MARK \ : MBD XTR B A ESET LO LI RO RI BO BI))
+                                    (AND (LITATOM (CAR C)) (GETPROP (CAR C) 'DEEDITL)))))
+                        (SETQ R (CONS C R)))
+                      (T (SETQ R (CONS C (CONS 'F R)))))
+                (GO LOOP])
+  
 (EDMSG
   (LAMBDA (MSG)
           (PRINTL MSG)
+          (COND (EDBATCH (SETQ EXIT-TYPE 'STOP) (RETURN S-OLD)))
           (READPOS (IOTAB 4))
           (SETQ EDCOM)
           (GO NEXT)))
@@ -309,7 +332,7 @@
 )
 (PRINT 'EDITFNS)
 (RPAQQ EDITFNS
-       (EDFIND1ST EDFIND1ST2 EDITF EDITP EDITPR EDITS EDITS-INT EDMSG EDSMASH))
+       (EDFIND1ST EDFIND1ST2 EDITF EDITP EDITPR EDITS EDITS-INT EDLOC EDMSG EDSMASH))
 (RPAQQ EDITCOMS EDIT-PACKAGE)
 (RPAQ EDITGENNR 7)
 STOP

@@ -1035,6 +1035,22 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   through; `MERGE---` takes it as a fifth (`MERGE` and `DSORT` supply it; without one it
   falls back to `APPLY*`).  The rule for any new library function that calls a
   user-supplied function: do it with `APPLYSTK` in the caller's `BINDENV`.
+- **The editor follows `UsersGuide.txt` on `XTR`, command lists and `-n` (N36).** `(XTR
+  (PRINT L))` and `(XTR PRINT)` are documented and answered `ILLEGAL COMMAND`: `XTR`
+  splices its arguments in as edit commands.  They are a location, so `EDLOC` now rewrites
+  them first: an element that is not an edit command (a number; `P PP OK STOP SAVE UP ! NX ?
+  ??` or an atom with `DEEDITA`; a list headed by a number, one of `EDITS-INT`'s list
+  commands or an atom with `DEEDITL`) becomes `F element`, and `E`/`F`/`S` keep their
+  operand.  After a failing command, `EDMSG` cleared `EDCOM` and went on reading commands
+  from the current input -- right at the terminal, but with a command list given to
+  `EDITS`/`EDITF` it ate the rest of the script or `LOAD`ed file (at the terminal, to
+  `EOF`).  `EDITS-INT` now sets `EDBATCH` when it was given commands, and `EDMSG` then ends
+  the edit as `STOP` -- the original comes back, `EDITF` leaves the function unchanged --
+  with `RETURN`, which (dynamic, like its `GO NEXT`) leaves `EDITS-INT`'s `PROG`.  And `-n`
+  past the start of the list computed position `<= 0`, for which `NTH` returns a tail
+  headed by `NIL`, so the current expression became `NIL`; it now says `LIST EMPTY`.
+  `XTR` still cannot replace the top-level expression itself: it ends in `:`, which goes
+  `UP` first.
 
 ---
 
