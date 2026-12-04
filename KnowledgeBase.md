@@ -1748,6 +1748,46 @@ Cases `u16-io-files`, `u17-history-apply`, `u18-for-records`.
   break commands, `BREAKIN`, `UNDO` and the `/` functions, `LISPXUSERFN`, the other
   record types and `ACCESSFNS`.
 
+### Seventeenth pass: the editor, groups A4 and B6 (2026-12-04)
+
+All in `edit.lisp`; case `u19-editor3`.
+
+- **Undo is by snapshot.** `EDITS-INT` keeps `EDSNAP`, a copy of the whole expression; at
+  `NEXT`, before each command, it compares (`EQUAL`) and, if the last command changed
+  something, pushes the old snapshot on `EDUNDOL`.  `UNDO` smashes the top cell of `S` with
+  the popped copy (callers hold `S`) and goes to the top.  That is one `EQUAL` per command
+  and one `COPY` per change, which is fine for an interactive editor.  A command that
+  expands into several steps is undone step by step only if more than one step changes
+  the structure; `MOVE` is the one that does (delete, then insert).
+- **Catchable editor errors.** `EDMSG` used to be only a non-local `GO NEXT`.  It now looks
+  at `EDTRY`, a stack of `(type continuation chain data)`: `LP` pushes an entry and re-queues
+  its body followed by a `(LISPF4-LP . body)` marker that counts the round and saves the
+  chain; `ORR` pushes its other alternatives and a `(LISPF4-TRX)` marker that pops the
+  entry on success.  On an error the top entry is popped, the chain and the command queue
+  are restored, and `LP` ends quietly while `ORR` tries the next list (or passes the error
+  on).  `EDMSG` must not contain a `PROG`: its `GO NEXT` and `RETURN` are meant for
+  `EDITS-INT`.
+- **`F` is in print order.** `EDFIND1ST` no longer tries `(MEMB A (CDR S))` first, which
+  made a later top-level match win over an earlier nested one.  `EDFIND1ST2` returns, for an
+  atom match, the chain with the *tail* at that atom (the old `MEMB` shortcut did that; the
+  `UP` that `F` queued for the other path found the first `EQ` atom in the list instead, so
+  a repeated `F` could not get past a duplicate).
+- **First element = the list.** A tail that starts at a list's first element is the list
+  itself, and the chain does not record the difference.  `XTR PRINT`, `(S V COND)` and the
+  documented examples depend on it, so the location commands inherit it: `(INSERT X
+  BEFORE COND)` inserts before the `COND` form.  An attempt to give `UP` Interlisp's
+  duplicated chain entry broke those and was withdrawn.
+- **`(A e)` after the last element** was broken by the fourteenth pass's bounds check on
+  `(-n e)`; `A` is now `UP` and `(LISPF4-A e ...)`, an `RPLACD`, and does not go through
+  `-2`.
+- The location commands are macros over `EDAT`: `(MARK LISPF4-AT)`, the location through
+  `EDLOC`, the command, `(\ LISPF4-AT)`.  `EDLOC`'s lists of command names must know every
+  command, or it takes the name for something to search for.
+- Not done: `(@1 THRU @2)` segments, `BELOW`, `NEX`, `##`, `UNBLOCK`, `TEST`, `USERMACROS`
+  as a variable, `EDITFPAT`.
+- The image is about 27,400 cells and 1,280 atoms; the `-c30000` cases still pass but have
+  under 3,000 cells to spare.
+
 ## File Structure
 
 ### C Source Files (the working code)

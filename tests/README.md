@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 211   failed: 0   known failures: 0   unexpected passes: 0
+passed: 212   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -582,6 +582,12 @@ separator/break-set functions; it writes `w.tmp` and `e.tmp` in the work directo
 `VALUEOF`, `USE`, line-typed `REDO`, and the `ARGS` and `BREAKMACROS` break commands.
 `u18-for-records` covers `FOR`/`WHILE`, `PUSH`/`POP`/`ADD` and records. `n1`, `n4` and
 `p1-read-gc` (`-a1500 -p2900`) moved once more.
+
+`u19-editor3` covers the editor commands of groups A4 and B6: `BK`, `DELETE`, `UNDO`,
+`!UNDO`, `BF`, the location commands (`INSERT`, `REPLACE`, `CHANGE`, `DELETE`, `MOVE`,
+`EXTRACT`, `EMBED`, `LC`), `I`, `COMS`, `LP`, `ORR`, `IF`, `M`, `NTH`, `SW`, `(P n)`,
+`(_ pat)`, `$` patterns, the `F` variants and print-order search, `!NX`, `TTY:`, `(A e)`
+after the last element, and `EDITV`/`EDITE`/`EDITFNS`/`EDIT4E`/`EDITFINDP`/`ESUBST`.
 
 With them, `p13-editor-checks` gained a `NOT FOUND` (an `R` that replaces nothing), `u1`
 and `u4` changed a line each (`(RI 2 -1)` is now a position from the end; `BROKENFNS` is

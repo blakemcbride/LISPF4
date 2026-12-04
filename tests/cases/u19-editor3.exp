@@ -1,0 +1,133 @@
+(ED)
+--- B C D )
+--- A B C D )
+--- B C D )
+(A B C D)
+C
+B
+(A (B C) D)
+(A C D)
+(A C D)
+UNDONE
+(A B C)
+UNDONE
+(A Y C)
+UNDONE
+NOTHING SAVED
+(A B C)
+UNDONE
+(A B C)
+(A B C)
+NOTHING SAVED
+(A B C)
+(E F)
+(A (B C) (D (E F)) G)
+(B C)
+(A (B C) (D (E F)) G)
+NOT FOUND
+(A (B C) (D (E F)) G)
+(A B X Y (C D) E)
+(A B X Y (C D) E)
+(A B (C X D) E)
+(A B (C X D) E)
+(A Q (C D) E)
+(A Q (C D) E)
+(A B (C ...) E)
+(A B (C (Z Z)) E)
+(A X Y (C D) E)
+(A X Y (C D) E)
+(A B (C) E)
+(A (C) E)
+(A (C) E)
+--- E )
+(A B E)
+(A B E)
+(A (C D B) E)
+(A (C D B) E)
+NOT FOUND
+(A B (C D) E)
+(C D)
+--- D )
+(A B (C D) E)
+2
+(A (X 2) C)
+(A (X 2) C)
+B
+B
+(A B C)
+3 OCCURRENCES
+--- Y )
+(A Y B Y C Y)
+1 OCCURRENCES
+(B)
+(A (B) C)
+--- C )
+(A B C)
+NOT FOUND
+(A B C)
+(A B C)
+(A B C)
+B
+LIST EMPTY
+(A B C)
+B
+(A B C)
+(A Q C)
+ON TOP LEVEL
+(A B C)
+(A Q R C)
+(A Q R C)
+--- C D )
+--- D )
+(A B C D)
+(C B A D)
+(C B A D)
+(B (C ...))
+(B ...)
+(A (B ...) E)
+LIST EMPTY
+(A (B (C (D))) E)
+(COND (... C))
+(PROG NIL (COND ...))
+NOT FOUND
+(PROG NIL (COND ((A B) C)))
+(A D E)
+(A D E)
+(A (B ...) E)
+(A (B (C (LIST D))) E)
+--- FIE FUM )
+--- FUM )
+(FOO FIE FUM)
+--- (B C) D )
+--- D )
+NOT FOUND
+(A (B C) D)
+--- C )
+(A (B C) D C)
+D
+(A (B C) D)
+(A (B C) D)
+(A (B C) D)
+(A B C)
+EV1
+(A Z C)
+5
+"NOT EDITABLE"
+EV2
+(X 2 3)
+EF1
+EF2
+EF1
+EF1 REDEFINED
+EF2
+EF2 REDEFINED
+NIL
+((LAMBDA (X) (FIE X)) (LAMBDA (Y) (FIE Y)))
+(T NIL T NIL (N (N P)))
+**(X C)
+*(A (X C) D)
+***(A (X C) D)
+(A (X C) D)
+--- B X )
+(A B X)
+(A B X Y C)

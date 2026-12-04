@@ -758,6 +758,64 @@ Expression editing:
 		F PROG S DEF OK
 		(EDITF FII)
 		(US DEF (3 DEF)) OK
+
+  More commands, as in the Interlisp editor:
+
+        BK               the previous expression;  (BK n), (NX n) n times
+        !NX              the next expression, going up as far as needed
+        (NTH n)          cexpr becomes the tail starting at element n
+        BF expr          find backwards (the last match before cexpr)
+        (F expr)         find among the elements of cexpr only
+        (F expr n)       the n'th match;  (F expr T) cexpr itself may match
+        (_ expr)         go up to the nearest enclosing expression that
+                         matches expr, or whose first element does
+        FOO$             in a pattern, any atom beginning with FOO
+        UNDO             undo the last change;  !UNDO all of them.  The
+                         cexpr goes back to the top.
+        DELETE           the same as (:)
+        (SW n m)         exchange elements n and m
+        (P n)  (P n d)   print element n (0 = cexpr), to depth d
+        TTY:             edit cexpr in a nested editor;  OK returns with
+                         the changes, STOP without them
+
+  A location (written @ below) is a list of edit commands that leads to a
+  place;  an atom or list in it that is not a command is searched for with
+  F.  After these commands cexpr is where it was:
+
+        (INSERT e1 ... BEFORE . @)   also AFTER, and FOR (= replace)
+        (REPLACE @ WITH e1 ...)      (CHANGE @ TO e1 ...)
+        (DELETE . @)
+        (MOVE @1 TO BEFORE . @2)     also AFTER and FOR
+        (EXTRACT @1 FROM . @2)       XTR @1 at the place @2
+        (EMBED @ IN e1 ...)          MBD at the place @
+        (LC . @)  (LCL . @)          go there
+
+  A location that names the first element of a list means the whole list,
+  as with XTR above:  (INSERT X BEFORE COND) puts X before the COND
+  expression.
+
+  Command lists:
+
+        (I c x1 ...)     execute (c v1 ...), the x's evaluated
+        (COMS x1 ...)    execute the values of the x's as commands
+        (COMSQ c1 ...)   execute the commands
+        (LP c1 ...)      repeat the commands until one fails, then say
+                         "n OCCURRENCES";  cexpr is as the last complete
+                         round left it.  At most 30 rounds.
+        (ORR (c ...) (c ...) ...)   the first command list that works
+        (IF x (c ...) (c ...))      the first list if x evaluates to
+                         non-NIL, the second if not or if x fails
+        (M c c1 ...)     define the atom c as these commands
+        (M (c) (a b) c1 ...)   define (c x y):  a and b are replaced by
+                         the arguments.  (M (c) a c1 ...) takes all of them.
+
+  Functions:  (EDITV var c1 ...) edits the value of a variable,
+  (EDITE expr coms) an expression, (EDITFNS fns c1 ...) each function in
+  a list.  (EDIT4E pat x) is the pattern match, (EDITFINDP x pat) says
+  whether pat occurs in x, (ESUBST new old expr) is R as a function.
+
+  F searches in print order.  It used to prefer an element of cexpr over
+  an earlier, deeper match.
  
 	The 3'rd element (the prog expression of FII) is replaced by the one
 	stored in DEF.

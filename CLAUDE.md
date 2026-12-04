@@ -127,7 +127,7 @@ break loop (on `!` from an inner break) also run what was pushed inside them, th
 `RESET-DRAIN mark`; `TRACE-PRINT`, `BREAK-BT` and `EDITPR` use it, via `PRINTLEVEL-PUSH`, to
 put `PRINTLEVEL` back. Push an entry, keep the old list, and drain to it on a normal return.
 
-Three test assumptions used to pin the size of `basic.img`, and were loosened when `ilisp.lisp` went in: the cases that squeeze list space run with `-c30000` (it was 20000, and the image now uses about 25,300 cells), `n5-printfail-nchars` accepts a 3- or 4-digit atom index, and `i6-corruptimg` sweeps a window for the print-name table instead of poking one byte offset. If the image outgrows 30,000 cells or 9,999 atoms, those are the places to look. The defaults (`CELLS=100000`, `ATOMS=3000`) have room; raise them in the Makefiles' `PARMS` if a later addition needs it.
+Three test assumptions used to pin the size of `basic.img`, and were loosened when `ilisp.lisp` went in: the cases that squeeze list space run with `-c30000` (it was 20000, and the image now uses about 27,400 cells), `n5-printfail-nchars` accepts a 3- or 4-digit atom index, and `i6-corruptimg` sweeps a window for the print-name table instead of poking one byte offset. If the image outgrows 30,000 cells or 9,999 atoms, those are the places to look. The defaults (`CELLS=100000`, `ATOMS=3000`) have room; raise them in the Makefiles' `PARMS` if a later addition needs it.
 
 A `(-*- comment)` in a `.lisp` file that `script.2` loads is not free: every new word in it
 becomes an atom in `basic.img` and takes print-name space. `tests/cases/n1-array-gc.sh` and
