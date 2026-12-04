@@ -9,7 +9,8 @@
            (PROG ((V (EVSTK A (BINDENV A))) B)
                  (SETQ B (ARRAYSIZE V))
                  (AND (ARRAYP V)
-                      (PROGN [RPLACA B
+                      (PROGN (PRINT (LIST 'SETQ A (CONS 'ARRAY (COPY B))))
+                             [RPLACA B
                                (DIFFERENCE
                                  (CAR B)
                                  (PLUS (CADR B) (CADDR B]

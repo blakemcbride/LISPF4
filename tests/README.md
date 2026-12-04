@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 155   failed: 0   known failures: 0   unexpected passes: 0
+passed: 156   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -473,6 +473,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n43-makefile-unbound` | `MAKEFILE` of a package with an unbound variable writes no `RPAQQ` for it and warns; `X` and `V` get their own values | `(RPAQQ ZZB NIL)`, no warning |
 | `n43-open-args` | `(OPEN 'FOO 'I 20)` and `(CLOSE 'FOO)` -- the documented forms -- are illegal-argument errors (`ERRORN` 10 and 7); a missing `OLD` file still gives `NIL` | both quietly `NIL` |
 | `n43-help-units` | a bad `DEFINE` in a loaded file: `HELP` reads `(SETQ TYPED 2)` and `OK` from the terminal, then the file's next form runs (`(R 1 2)`) | `HELP` reads the file, then prompts `:` forever |
+| `n43-printa-array` | `PRINTA`'s output, fed to a fresh interpreter, rebuilds a `(5 2 1)` array with its integer, real and pointer elements | no `ARRAY` call; reloading stops at `AR` unbound |
 
 ## Variance cases
 

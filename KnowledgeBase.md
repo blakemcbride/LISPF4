@@ -1141,6 +1141,12 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   and, at the file's end, prompted forever.  It now saves and switches both units with
   `(OUTUNIT T)` / `(INUNIT T)`, reads and evaluates on the terminal under `NLSETQ`, and on
   `OK` restores the units and returns `NIL`, so the `LOAD` resumes where it was.
+- **`PRINTA` writes the `ARRAY` call (N43).** `PRINTA` (`printa.lisp`) printed the
+  `SETI`/`SETR`/`SETA` calls that fill an array but not the call that creates it, so its
+  output reloaded only where the variable already held an array of the same shape.  It now
+  prints `(SETQ var (ARRAY s si sf))` first, from a copy of `ARRAYSIZE`'s list -- the
+  function goes on to `RPLACA` that list into the pointer count.  `SETQ` rather than `RPAQ`,
+  so the variable is found the same way the `SETA` lines after it find it.
 
 ---
 
