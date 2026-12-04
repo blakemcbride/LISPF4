@@ -488,6 +488,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p4-iquorem-gc` | `(IQUOREM 1.0E19 3.0E9)` made with 0 to 24 garbage floats short of a float collection, then looked at again after float space has refilled, is still `(3.3333332E9 . 2.5064479E9)` | at offset 13 the quotient had become `1.5` |
 | `p21-pp-number` | `(PP BAR)` where `BAR` calls `FOO` and `FOOF`, whose definitions are `5` and `2.5`, in forms too long for one line: printed in full, session survives | SIGSEGV (rc 139) in `prin1_`, also in the shipped build |
 | `p5-sysout-in-load` | an image saved by `SYSOUT` from inside a `LOAD`ed file, a `READFILE`d file and a `MAKEFILE` `E` command starts with an empty `*RESETLST` and no `ABANDONED` line, and leaves a `mk.lisp.tmp` in the directory alone; the saving session carries on with its own cleanup intact | `so.lisp - ABANDONED` at every start of the image; the `MAKEFILE` one deleted `mk.lisp.tmp` |
+| `p2-concat-gc` | `(CONCAT (MK 60))` 600 times, `UNPACK` and `PACK` of a 280-character string 600 times and `(CONCAT S3 S3)` 3000 times all equal the first result, with atom collections in between and no error; filling print-name space with kept results is still an error `ERRORSET` catches, and `CONCAT` works again afterwards | the 18th `CONCAT` returned 13510 characters for 831 and `Bignum/atom space almost exhausted` (`Atom space empty` in the shipped build) |
 
 ## Variance cases
 

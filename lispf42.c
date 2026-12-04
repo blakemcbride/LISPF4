@@ -253,6 +253,22 @@ static const char *const xmess[NXMESS] = {
     STATE ABOVE: IT DESCRIBES ONE CALL AND NO IMAGE CARRIES IT.  */
 
 integer f4_prfail = 0;
+/*   P2: CONCAT, PACK AND UNPACK PRINT INTO A STRING, AND TERPRI ADDS EACH   */
+/*   FINISHED LINE TO IT WITH MATOM.  MATOM CAN RUN GARB(3), WHICH MOVES     */
+/*   EVERY CELL, ATOM AND PRINT NAME -- IN THE MIDDLE OF PRIN1, WHICH KEEPS  */
+/*   ITS LIST CURSOR (X, X2) AND PRINAT ITS PNAME OFFSET (JB) IN C STATICS.  */
+/*   SO THE PRINTER MUST NEVER COLLECT.  WHILE CC_DEFER IS SET, TERPRI LOOKS */
+/*   AT THE SPACE FIRST AND, IF MATOM WOULD COLLECT, DROPS THE TEXT AND SETS */
+/*   CC_SHORT INSTEAD; CCPRINT THEN COLLECTS AT A POINT WHERE EVERYTHING IS  */
+/*   IN A REGISTER AND PRINTS AGAIN FROM THE START.                          */
+/*     CC_DEFER  0 = OFF, 1 = FIRST PASS (ANY SHORTAGE IS A RETRY),          */
+/*               2 = SECOND PASS (ONLY A REAL SHORTAGE STOPS IT)             */
+/*     CC_SHORT  0 = IT FITTED, 1 = MATOM WOULD HAVE COLLECTED,              */
+/*               2 = NO ROOM, 3 = NO ATOM LEFT                               */
+/*     CC_WARN   THE "ALMOST EXHAUSTED" WARNING MATOM WOULD HAVE RAISED      */
+static integer cc_defer = 0;
+static integer cc_short = 0;
+static logical cc_warn = FALSE_;
 integer f4_prfval = 0;
 
 /*  Intern a C string as a literal atom, the way READC makes a one-character
@@ -3703,6 +3719,29 @@ L280:
     return 0;
 /*                                      CALLED BY CONCAT */
 L10:
+/*   P2: SEE CC_DEFER.  THE TESTS ARE MATOM'S OWN (ITS L30).                 */
+    if (cc_defer != 0) {
+	integer naleft, nbnow, nbleft;
+	naleft = a_1.natom - a_1.natomp - 1;
+	nbnow = a_1.bytes * (a_1.numbp - 2) - (a_1.jbp - 1);
+	nbleft = nbnow - k;
+	if (cc_short == 0) {
+	    if (naleft < 0) {
+		cc_short = 3;
+	    } else if (nbleft < 0) {
+		cc_short = 2;
+	    } else if (naleft < 10 || (nbnow >= 50 && nbleft < 50)) {
+		if (cc_defer == 1) {
+		    cc_short = 1;
+		} else {
+		    cc_warn = TRUE_;
+		}
+	    }
+	}
+	if (cc_short != 0) {
+	    goto L22;
+	}
+    }
     i__1 = -k;
     if (b_1.nil == matom_(&i__1)) {
 	goto L22;
@@ -5712,6 +5751,11 @@ L30:
     if (b_1.ibreak) {
 	goto L35;
     }
+/*                                      ! P2: TERPRI HAS ALREADY LOOKED, AND */
+/*                                      ! THE PRINTER MUST NOT COLLECT       */
+    if (cc_defer != 0) {
+	goto L35;
+    }
     if (naleft == 9 || (nbnow >= 50 && nbleft < 50)) {
 	goto L50;
     }
@@ -6074,6 +6118,66 @@ L4:
 /*             PRBUFF=THE PRINTNAME OF S, BUFF=OLD PRBUFF. */
 /*             CALLING ROUTINE MUST RESET PRBUFF AND PRTPOS */
 } /* nchars_ */
+
+/*   P2: PRINT THE LIST S INTO A NEW STRING, FOR CONCAT, PACK AND UNPACK.    */
+/*   THE STRING IS LEFT IN TEMP1 AND RETURNED; NIL MEANS IT COULD NOT EVEN   */
+/*   BE STARTED, AND NCHARS HAS THEN NOT RUN.  OTHERWISE THE STATE IS WHAT   */
+/*   NCHARS LEAVES -- PRTPOS ON THE A-STACK, THE CALLER'S LINE IN BUFF --    */
+/*   AND THE CALLER RETURNS THROUGH LISPF4'S 12440 AS BEFORE.                */
+/*   S MUST BE A REGISTER (NCHARS USES IT AS ITS CURSOR); ARG3 KEEPS THE     */
+/*   LIST FOR THE SECOND PASS.  NONE OF THE THREE CALLERS USES ARG3, AND THE */
+/*   PRINTER USES NO REGISTER AT ALL.                                        */
+integer ccprint_(integer *s, integer *iflg)
+{
+    static integer i__, pass, nch;
+    extern integer garb_(integer *);
+    extern /* Subroutine */ int apop_(integer *);
+
+    b_1.arg3 = *s;
+    for (pass = 1; pass <= 2; ++pass) {
+/*                                      A SAFE PLACE TO COLLECT: S, ARG3    */
+/*                                      AND TEMP1 ARE ALL REGISTERS         */
+	b_1.temp1 = matom_(&c__0);
+	if (b_1.temp1 == b_1.nil) {
+	    b_1.arg3 = b_1.nil;
+	    return b_1.nil;
+	}
+	cc_defer = pass;
+	cc_short = 0;
+	cc_warn = FALSE_;
+	b_1.iflg2 = b_1.t;
+	nch = nchars_(s, iflg);
+	terpri_();
+/*                                      FLUSH THE LAST PARTIAL LINE TOO */
+	b_1.iflg2 = b_1.nil;
+	cc_defer = 0;
+	if (cc_short == 0 || pass == 2 || b_1.ibreak) {
+	    break;
+	}
+/*   IT DID NOT FIT WITHOUT A COLLECTION.  UNDO WHAT NCHARS DID (AS 12440    */
+/*   DOES), DROP THE HALF-BUILT STRING, COLLECT, AND PRINT AGAIN.            */
+	i__ = b_1.prtpos + a_1.numadd;
+	apop_(&i__);
+	b_1.prtpos = i__ - a_1.numadd;
+	for (i__ = 1; i__ <= (integer) (sizeof b_1.prbuff / sizeof b_1.prbuff[0]); ++i__) {
+	    b_1.prbuff[i__ - 1] = b_1.buff[i__ - 1];
+	}
+	b_1.temp1 = b_1.nil;
+	*s = b_1.arg3;
+	i__ = garb_(&c__3);
+    }
+    b_1.arg3 = b_1.nil;
+/*   THE SECOND PASS STILL DID NOT FIT: THAT IS THE REAL THING.  SAY WHAT    */
+/*   MATOM SAYS AT ITS L55 AND L50 -- 33 WITH NO ATOM LEFT, ELSE 37 -- AND   */
+/*   LEAVE AN ERROR THAT IS ALREADY ON ITS WAY ALONE.                        */
+    if (! b_1.ibreak && (cc_short >= 2 || cc_warn)) {
+	b_1.errtyp = cc_short == 3 ? 33 : 37;
+	b_1.ibreak = TRUE_;
+    }
+    cc_short = 0;
+    cc_warn = FALSE_;
+    return b_1.temp1;
+} /* ccprint_ */
 
 /* Subroutine */ int lspex_(void)
 {

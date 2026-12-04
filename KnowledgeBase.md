@@ -1297,6 +1297,20 @@ Highs and three Mediums (P2, P3, P4, P5, P21).
   when the write fails too, and the failure is passed on with `ERRORB`.  **A saved image
   has no file operation in progress** -- anything new that keeps unwind state in a global
   has to be emptied the same way.  `tests/cases/p5-sysout-in-load.sh`.
+- **`CONCAT`/`PACK`/`UNPACK` were corrupted by a collection in mid-print (P2).** In that
+  mode `terpri_` adds each finished line to the string with `matom_`, which can run
+  `garb_(3)` -- inside `prin1_`, whose list cursor (`x`, `x2`) and `prinat_`'s `PNAME`
+  offset (`jb`) are C statics.  A text wider than one line came back with wrong characters,
+  or the printer followed its stale cursor down the free list until print-name space was
+  gone.  **The printer now never collects.**  `ccprint_()` (`lispf42.c`, after `nchars_`)
+  does the printing for all three: while `cc_defer` is set, `terpri_` applies `matom_`'s
+  own space tests first and, if `matom_` would collect, drops the text and sets `cc_short`;
+  `ccprint_` then undoes what `nchars_` did, runs `garb_(3)` with the argument in `ARG3`
+  and the cursor in the caller's register, and prints again from the start.  A second pass
+  that still does not fit is the real shortage and raises 33 or 37 as `matom_` would;
+  `matom_` skips its "almost exhausted" collection while `cc_defer` is set.  `UNPACK`'s
+  one-element list, which used to be known only to a C local, is in `TEMP2`.  Anything new
+  that prints in `IFLG2` mode must go through `ccprint_`.  `tests/cases/p2-concat-gc.sh`.
 
 ## File Structure
 
@@ -1707,8 +1721,8 @@ Keep it in an `ARGS` register or on the A-stack, or re-fetch it after the call. 
 held `sn`, the last cell of the list it was building, in a `static` across `ratom_`: every
 atom or float collection inside `READ` cut the list off at that point, silently
 (`Bugs-10.md` P1; `tests/cases/p1-read-gc.sh`).  `sn` is now pushed around the `ratom_`
-call at `L300`.  Still open in `Bugs-10.md`: the printer in `CONCAT`/`PACK`/`UNPACK` mode
-(P2) and `IQUOREM`'s two-float result (P4).
+call at `L300`.  The printer in `CONCAT`/`PACK`/`UNPACK` mode (P2, `ccprint_`) and `IQUOREM`'s two-float
+result (P4) were the other two instances.
 
 **Marking is depth-bounded, and the fallback matters.** STEP 1 marks
 recursively using the A-stack between `IP` and `JP`; when that runs out

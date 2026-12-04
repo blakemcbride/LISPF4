@@ -146,7 +146,8 @@ static integer c__40 = 40;
     static doublereal iqa, iqb, iqr;
     extern integer xcall_(integer *, integer *), openf_(integer *), subpr_(
 	    integer *, integer *, integer *), equal_(integer *, integer *), 
-	    getpn_(integer *, integer *, integer *, integer *), ratom_(
+	    getpn_(integer *, integer *, integer *, integer *), ccprint_(
+	    integer *, integer *), ratom_(
 	    integer *, integer *);
     static integer index;
 #define iotab ((integer *)&b_1.lunin)	/*  ((integer *)&b_1 + 65)  */
@@ -2998,20 +2999,15 @@ L12520:
 /*             PAST THE PRINT MARGIN, SILENTLY.  COLLECT IT IN A PRINT NAME */
 /*             INSTEAD, THE WAY CONCAT DOES (IFLG2 = T MAKES TERPRI APPEND */
 /*             EACH FLUSHED LINE TO PNAME), THEN HAND THAT TO IREAD. */
-    b_1.temp1 = matom_(&c__0);
-/*                                      TEMP1 IS AN ARGS SLOT, SO IT GUARDS */
-/*                                      THE NEW PRINT NAME FROM GARB */
-    if (b_1.temp1 == b_1.nil) {
+/*                                      P2: CCPRINT MAKES THE STRING IN     */
+/*                                      TEMP1, AN ARGS SLOT, AND COLLECTS   */
+/*                                      BEFORE THE PRINT, NEVER DURING IT   */
+    if (ccprint_(&b_1.arg, &b_1.arg2) == b_1.nil) {
 	*ires = b_1.nil;
 	goto L998;
     }
 /*                                      NOT VIA 12440: NCHARS HAS NOT RUN, SO */
 /*                                      THERE IS NO PUSHED PRTPOS TO POP */
-    b_1.iflg2 = b_1.t;
-    nch = nchars_(&b_1.arg, &b_1.arg2);
-    terpri_();
-/*                                      FLUSH THE LAST PARTIAL LINE TOO */
-    b_1.iflg2 = b_1.nil;
     b_1.arg2 = 0;
     if (0 <= getpn_(&b_1.temp1, &main, &jb, &ipl)) {
 	b_1.arg2 = ipl;
@@ -3488,18 +3484,16 @@ L12750:
 /*             ANYTHING PAST THE PRINT MARGIN WAS SILENTLY DROPPED.  BUILD */
 /*             THE WHOLE TEXT AS A PRINT NAME AND WALK THAT INSTEAD -- NO */
 /*             LINE BUFFER, AND SO NO LENGTH LIMIT. */
-    b_1.temp1 = matom_(&c__0);
-/*                                      BEFORE THE CONS BELOW: MATOM MAY RUN */
-/*                                      THE ATOM COLLECTOR */
-    if (b_1.temp1 == b_1.nil) {
+/*   P2: THE ONE-ELEMENT LIST USED TO BE KNOWN ONLY TO A C LOCAL, SO A      */
+/*   COLLECTION WHILE NCHARS WALKED IT FREED IT.  IT LIVES IN TEMP2 NOW, AND */
+/*   CCPRINT COLLECTS BEFORE THE PRINT, NEVER DURING IT.                    */
+    b_1.temp2 = cons_(&b_1.arg, &b_1.nil);
+    if (ccprint_(&b_1.temp2, &b_1.arg2) == b_1.nil) {
+	b_1.temp2 = b_1.nil;
 	*ires = b_1.nil;
 	goto L998;
     }
-    i__1 = cons_(&b_1.arg, &b_1.nil);
-    b_1.iflg2 = b_1.t;
-    nch = nchars_(&i__1, &b_1.arg2);
-    terpri_();
-    b_1.iflg2 = b_1.nil;
+    b_1.temp2 = b_1.nil;
     *ires = b_1.nil;
     nch = 0;
     if (0 <= getpn_(&b_1.temp1, &main, &jb, &ipl)) {
@@ -3988,12 +3982,13 @@ L16000:
     goto L16010;
 /*      (FROM LIST)                     ARG NOW = ARGLIST */
 L16005:
-    b_1.temp1 = matom_(&c__0);
-/*                                      TERPRI WILL TEST OFLO */
-/*                                      TEMP1 WILL GUARD FROM GARB */
-    nch = nchars_(&b_1.arg, &b_1.nil);
-    terpri_();
+/*                                      P2: SEE CCPRINT.  IFLG2 WAS ONLY    */
+/*                                      THE "COME HERE AFTER LIST" FLAG     */
     b_1.iflg2 = b_1.nil;
+    if (ccprint_(&b_1.arg, &b_1.nil) == b_1.nil) {
+	*ires = b_1.nil;
+	goto L998;
+    }
     *ires = b_1.temp1;
     goto L12440;
 
