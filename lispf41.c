@@ -2489,13 +2489,22 @@ L12142:
     ++jaan_1.tops;
     jaan_1.jack[jaan_1.tops - 1] = 0;
     jaan_1.jill[jaan_1.tops - 1] = iprev;
-    apush_(&jaan_1.env);
+/*   N3: ENV IS A FRAME INDEX, NOT A POINTER, BUT THE A-STACK IS A GC ROOT   */
+/*   AND GARB'S STEP 6 RELOCATES IT BY NUMERIC RANGE: A COLLECTION INSIDE    */
+/*   THE EVALUATION TURNED A SAVED ENV OF 350 INTO 300 AND THE CALLER CAME   */
+/*   BACK TO THE WRONG FRAME, READING ANOTHER FRAME'S VARIABLES.  SAVE IT AS */
+/*   A SMALL INTEGER (ENV + NUMADD), WHICH IS ABOVE EVERY RELOCATED RANGE.   */
+/*   THE SAME AT APPLYA, EVSTK AND APPLYSTK.                                 */
+    i__1 = jaan_1.env + a_1.numadd;
+    apush_(&i__1);
     jaan_1.env = jaan_1.tops;
     fpush_(&c__20);
     goto L1600;
 /* --R20        RETURN FROM EVAL(ARG) */
 L12150:
-    apop_(&jaan_1.env);
+    i__1 = jaan_1.env + a_1.numadd;
+    apop_(&i__1);
+    jaan_1.env = i__1 - a_1.numadd;
     jaan_1.tops = jaan_1.jill[jaan_1.tops - 1];
     goto L998;
 
@@ -2517,14 +2526,18 @@ L12160:
     ++jaan_1.tops;
     jaan_1.jack[jaan_1.tops - 1] = -b_1.temp1;
     jaan_1.jill[jaan_1.tops - 1] = iprev;
-    apush_(&jaan_1.env);
+/*                                      N3: ENV SAVED AS A SMALL INTEGER */
+    i__1 = jaan_1.env + a_1.numadd;
+    apush_(&i__1);
     jaan_1.env = jaan_1.tops;
     fpush_(&c__5);
     goto L1600;
 /* R-5 */
 L12185:
     jaan_1.tops = jaan_1.jill[jaan_1.tops - 1];
-    apop_(&jaan_1.env);
+    i__1 = jaan_1.env + a_1.numadd;
+    apop_(&i__1);
+    jaan_1.env = i__1 - a_1.numadd;
     goto L998;
 /* GETP */
 
@@ -3440,7 +3453,9 @@ L15002:
     ++jaan_1.tops;
     jaan_1.jack[jaan_1.tops - 1] = 0;
     jaan_1.jill[jaan_1.tops - 1] = iprev;
-    apush_(&jaan_1.env);
+/*                                      N3: ENV SAVED AS A SMALL INTEGER */
+    i__1 = jaan_1.env + a_1.numadd;
+    apush_(&i__1);
     jaan_1.env = jaan_1.tops;
     fpush_(&c__18);
     goto L1500;
@@ -3448,7 +3463,9 @@ L15002:
 /* --R18    RETURN FROM APPLY */
 
 L15010:
-    apop_(&jaan_1.env);
+    i__1 = jaan_1.env + a_1.numadd;
+    apop_(&i__1);
+    jaan_1.env = i__1 - a_1.numadd;
     jaan_1.tops = jaan_1.jill[jaan_1.tops - 1];
     goto L998;
 /*  APPLYSTK */
@@ -3466,14 +3483,18 @@ L15012:
     ++jaan_1.tops;
     jaan_1.jack[jaan_1.tops - 1] = -b_1.temp1;
     jaan_1.jill[jaan_1.tops - 1] = iprev;
-    apush_(&jaan_1.env);
+/*                                      N3: ENV SAVED AS A SMALL INTEGER */
+    i__1 = jaan_1.env + a_1.numadd;
+    apush_(&i__1);
     jaan_1.env = jaan_1.tops;
     fpush_(&c__1);
     goto L1500;
 /* R-1 */
 L15013:
     jaan_1.tops = jaan_1.jill[jaan_1.tops - 1];
-    apop_(&jaan_1.env);
+    i__1 = jaan_1.env + a_1.numadd;
+    apop_(&i__1);
+    jaan_1.env = i__1 - a_1.numadd;
     goto L998;
 
 /* ARRAY */

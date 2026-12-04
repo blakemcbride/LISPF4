@@ -694,6 +694,15 @@ Critical one's root cause.  One commit per finding.
   `(EVALA X NIL)`, as `LOAD`'s do, so a file's assignments reach the user's globals.
   `READFILE` still returns the unit number on success, which the `(OR (GETD ...)
   (READFILE ...) ...)` prerequisite lines rely on.
+- **A saved frame index is not a pointer (N3).** `EVALA`, `APPLYA`, `EVSTK` and
+  `APPLYSTK` pushed the caller's `ENV` raw on the A-stack and popped it on return.  A
+  collection inside the evaluation that moved atoms "relocated" it, and the caller resumed
+  in the wrong frame: a deep caller's variables silently took another frame's values, and
+  with `-s` larger than `-a` (so `ENV` reaches the cell range) it crashed.  `ENV` is now
+  pushed as `ENV + NUMADD` and decoded on the pop; a failed pop leaves `ENV` unchanged, as
+  before.  The F-stack would also have been safe (the collector never scans it, and the
+  `PROG` machinery already keeps raw `IP`/`JP`/`TOPS` there), but the encoding keeps the
+  A-stack layout -- and what a backtrace sees in that slot -- unchanged.
 
 ---
 
