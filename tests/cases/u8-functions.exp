@@ -1,0 +1,31 @@
+(A B C D E F G)
+(A B)
+(NIL (A) (A B))
+(1 2 3 4 5)
+(1 2)
+NS
+(3 B Z (Z B C))
+(1 (1 2 3))
+(2 (2 3))
+(3 (3))
+NIL
+NIL
+T
+(2 B)
+"BCD"
+"B C"
+"23"
+"BCDEF"
+T
+T
+--- Illegal argument (subrn)
+10
+--- Illegal argument (subrn)
+T
+T
+1000
+(7 2)
+7
+(1000 1000000)
+1000000
+T

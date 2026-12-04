@@ -7,6 +7,21 @@
           (COND ((NUMBERP LFN) (XCALL 2 LFN))
                 (T (SYSERROR 7 'CLOSE LFN)))))
   
+(CLOSEALL
+  (LAMBDA NIL
+          (MAPCAR (MAPCAR *OPENFILES 'CAR) 'CLOSEF)))
+  
+(CLOSEF
+  (LAMBDA (F)
+          ((LAMBDA (U)
+                   (AND (EQ U (INUNIT)) (INUNIT T))
+                   (AND (EQ U (OUTUNIT)) (OUTUNIT T))
+                   (SETQ *OPENFILES
+                         (SUBSET *OPENFILES '(LAMBDA (P) (NEQ (CDR P) U))))
+                   (CLOSE U)
+                   F)
+            (FILE-UNIT F))))
+  
 (CURFILE
   (NLAMBDA (FILE)
            (SETQ CURFILE FILE)
@@ -15,11 +30,66 @@
            (OR (ERRORSET CURFILEFNS NIL) (SET CURFILEFNS NIL))
            FILE))
   
+(ADDTOVAR
+  (NLAMBDA (ADDV . ADDL)
+           (AND (EQ (GETTOPVAL ADDV) 'NOBIND) (SETTOPVAL ADDV NIL))
+           (MAPC ADDL
+                 '(LAMBDA (ADDX)
+                          (OR (MEMBER ADDX (GETTOPVAL ADDV))
+                              (SETTOPVAL ADDV
+                                (APPEND (GETTOPVAL ADDV) (LIST ADDX))))))
+           ADDV))
+  
+(DECLARE
+  (NLAMBDA L NIL))
+  
+(DECLARE:
+  (NLAMBDA DECL
+           ((LAMBDA (DECE)
+                    (MAPC DECL
+                          '(LAMBDA (DECX)
+                                   (COND ((LISTP DECX) (AND DECE (EVAL DECX)))
+                                         ((EQ DECX 'DONTEVAL@LOAD) (SETQ DECE NIL))
+                                         ((MEMB DECX '(EVAL@LOAD DOEVAL@LOAD))
+                                           (SETQ DECE T))))))
+             T)))
+  
+(DELFILE
+  (LAMBDA (F) (AND (XCALL 5 (MKSTRING F)) F)))
+  
+(FILE-NAME
+  (LAMBDA (U)
+          (COND ((CAAR (SOME *OPENFILES '(LAMBDA (P) (EQ (CDR P) U)))))
+                ((MEMB U '(5 6)) T)
+                (T U))))
+  
+(FILE-OPEN
+  (LAMBDA (F IN FN)
+          ((LAMBDA (U)
+                   (COND ((NULL U) (SYSERROR 7 FN F NIL))
+                         (T (SETQ *OPENFILES
+                                  (CONS (CONS (MKSTRING F) U) *OPENFILES))
+                            U)))
+            (OR (CDR (SASSOC (MKSTRING F) *OPENFILES)) (OPEN0 F IN NIL)))))
+  
 (FILECREATED
-  (NLAMBDA (X) (PRIN1 PRETTYHEADER T) (PRIN1 X T) (TERPRI T)))
+  (NLAMBDA (X)
+           (AND PRETTYHEADER
+                (PROGN (PRIN1 PRETTYHEADER T) (PRIN1 X T) (TERPRI T)))))
   
 (FILEHEADER
   (NLAMBDA (A) (APPLY* 'CURFILE A) (PRINT (LIST 'FILEHEADER A))))
+  
+(INFILE
+  (LAMBDA (F) (FILE-OPEN F T 'INFILE) (INPUT F)))
+  
+(INPUT
+  (LAMBDA (F)
+          (COND ((NULL F) (FILE-NAME (INUNIT)))
+                (T ((LAMBDA (U)
+                            (XCALL 3 (COND ((NUMBERP U) U) (T 0)))
+                            (FILE-NAME (INUNIT U)))
+                     (FILE-UNIT F))))))
   
 (LOAD
   [LAMBDA (FILE LDFLG PRINTFLG)
@@ -56,6 +126,33 @@
                   (COND (PRINTFLG (PRINT (EVALA X AL)) (GO LOOP))
                         (T (EVALA X AL) (GO LOOP])
   
+(MAKEF-COM
+  (LAMBDA (X)
+          (COND ((LITATOM X) (MAKEF-VARSX (LIST X)))
+                ((LISTP X)
+                  (SELECTQ (CAR X)
+                    (FNS (MAKEF-FNSX (CDR X)))
+                    (VARS (MAKEF-VARSX (CDR X)))
+                    (PROP (MAKEF-PROPX (CADR X) (CDDR X) T))
+                    (IFPROP (MAKEF-PROPX (CADR X) (CDDR X)))
+                    (PROPS (MAKEF-MAPC* (CDR X)
+                             '(LAMBDA (Y)
+                                      (MAKEF-PROPX (CADR Y) (LIST (CAR Y)) T))))
+                    (ADDVARS (MAKEF-MAPC* (CDR X)
+                               '(LAMBDA (Y)
+                                        (PRIN0 (CONS 'ADDTOVAR Y) T OPT)
+                                        (TERPRI))))
+                    (COMS (MAKEF-MAPC* (CDR X) 'MAKEF-COM))
+                    (* NIL)
+                    (P (MAKEF-MAPC* (CDR X) 'PRINT))
+                    (E (MAKEF-TTY (CDR X) 'MAKEF-E))
+                    (PROGN (MAKEF-TTY (LIST X)
+                             '(LAMBDA (Y) (PRINTL "BAD PRETTYCOM:  " Y)))
+                           (ERRORB))))
+                (T (MAKEF-TTY (LIST X)
+                     '(LAMBDA (Y) (PRINTL "BAD PRETTYCOM:  " Y)))
+                   (ERRORB)))))
+  
 (MAKEF-E
   (LAMBDA (X)
           (OR (APPLYSTK 'ERRORSET (LIST X T) AL)
@@ -76,7 +173,7 @@
                              (OUTUNIT (OUTUNIT T)
                                       (PRINTL-SP F "IS UNDEFINED - NOT WRITTEN")))))
           (PRINTL "(DEFINEQ")
-          (PRETTYPRINT
+          (PRETTYPRINT1
             (SUBSET L '(LAMBDA (F) (AND (LITATOM F) (VIRGINFN F))))
             OPT)
           (PRINTL ")")))
@@ -119,11 +216,18 @@
                             [MAKEF-MAPC* L
                               '(LAMBDA
                                  (X)
-                                 (AND (OR NIL* (GETPROP X P))
-                                      (SETQ RES
-                                            (CONS
-                                              (LIST X (GETPROP X P))
-                                              RES]
+                                 (COND
+                                   ((OR (GETPROP X P)
+                                        (AND NIL*
+                                             (MEMB P (PROPNAMES X))))
+                                     (SETQ RES
+                                           (CONS
+                                             (LIST X (GETPROP X P))
+                                             RES)))
+                                   (NIL*
+                                     (OUTUNIT (OUTUNIT T)
+                                       (PRINTL-SP "NO" P
+                                         "PROPERTY FOR" X]
                             (AND RES
                                  (MAKEF-OUT DEFLIST
                                    (LIST 'QUOTE (REVERSE RES))
@@ -145,7 +249,9 @@
   [LAMBDA (L)
           (MAKEF-MAPC* L
             '(LAMBDA (X V)
-                     (COND ((SETQ V (APPLYSTK 'ERRORSET (LIST X) AL))
+                     (COND ((LISTP X)
+                             (MAKEF-OUT RPAQ (CAR X) (CADR X)))
+                           ((SETQ V (APPLYSTK 'ERRORSET (LIST X) AL))
                              (MAKEF-OUT RPAQQ X (CAR V)))
                            (T (OUTUNIT (OUTUNIT T)
                                        (PRINTL-SP X "IS UNBOUND - NOT WRITTEN"])
@@ -158,14 +264,27 @@
                   (GEN (PACK (LIST FILE 'GENNR)))
                   UNIT FILENR FNSV VARSV COMSV GENV
                   (AL (BINDENV FILE))
-                  GBC TRUNC DEPTH LENGTH DONE TMP RS)
+                  GBC TRUNC DEPTH LENGTH DONE TMP RS COMSC)
                 [COND [(NULL (SETQ COMSV (ERRORSET COMS NIL)))
                         (PRINTL-SP "GIVE VALUE TO VARIABLE" COMS)
                         (SET COMS (SETQ COMSV (READ]
                       (T (SETQ COMSV (CAR COMSV]
+                (OR XFILE
+                    (PROGN (PRINTL-SP "MAKEFILE" FILE "- NO FILE NAME GIVEN")
+                           (RETURN)))
                 (SETQ FNSV (CAR (ERRORSET FNS NIL)))
                 (SETQ VARSV (CAR (ERRORSET VARS NIL)))
-                (OR FNSV VARSV
+                (AND (LISTP COMSV)
+                     (SOME COMSV 'LISTP)
+                     (EVERY COMSV
+                            '(LAMBDA (X)
+                                     (OR (LITATOM X)
+                                         (AND (LISTP X)
+                                              (MEMB (CAR X)
+                                                    '(FNS VARS PROP IFPROP PROPS
+                                                          ADDVARS COMS * P E))))))
+                     (SETQ COMSC COMSV))
+                (OR FNSV VARSV COMSC
                     (PROGN (PRINTL-SP 'BOTH FNS 'AND VARS 'EMPTY)
                            (RETURN)))
                 (SETQ TMP (CONCAT XFILE ".tmp"))
@@ -223,49 +342,32 @@
           (MAKEF-OUT PRINT (LIST 'QUOTE COMSV))
           (MAKEF-OUT PRINT (SUBST GENV '&&X ''(VERSION &&X)))
           (COND (FNSV (SETQ FNSV (DSORT (COPY FNSV)))
-                      (MAKEF-FNSX FNSV)
+                      (OR (AND COMSC (ASSOC 'FNS COMSC)) (MAKEF-FNSX FNSV))
                       (MAKEF-OUT PRINT (LIST 'QUOTE FNS))
                       (MAKEF-OUT RPAQQ FNS FNSV)))
           (MAKEF-OUT RPAQQ COMS COMSV)
           (MAKEF-OUT RPAQ GEN GENV)
-          [COND (VARSV (SETQ VARSV (DSORT (COPY VARSV)))
+          (AND COMSC (MAPC COMSC 'MAKEF-COM))
+          [COND ((AND VARSV (NULL COMSC))
+                       (SETQ VARSV (DSORT (COPY VARSV)))
                        (MAKEF-OUT PRINT (LIST 'QUOTE VARS))
                        (MAKEF-OUT RPAQQ VARS VARSV)
-                       (MAPC VARSV
-                             '(LAMBDA
-                                (X)
-                                (COND ((LITATOM X)
-                                        (MAKEF-VARSX (LIST X)))
-                                      ((LISTP X)
-                                        (SELECTQ
-                                          (CAR X)
-                                          (FNS 
-                                            (MAKEF-FNSX
-                                              (CDR X)))
-                                          (VARS
-                                            (MAKEF-VARSX (CDR X)))
-                                          (PROP
-                                            (MAKEF-PROPX
-                                              (CADR X)
-                                              (CDDR X)
-                                              T))
-                                          (IFPROP
-                                            (MAKEF-PROPX
-                                              (CADR X)
-                                              (CDDR X)))
-                                          (P (MAKEF-MAPC*
-                                               (CDR X)
-                                               'PRINT))
-                                          (E (MAKEF-TTY (CDR X)
-                                               'MAKEF-E))
-                                          (MAKEF-TTY
-                                            (LIST X)
-                                            '(LAMBDA (Y)
-                                               (PRINTL
-                                                 "BAD PRETTYCOM:  "
-                                                 Y]
+                       (MAPC VARSV 'MAKEF-COM]
           (PRINT 'STOP)
           T))
+  
+(OPENP
+  (LAMBDA (F)
+          (COND ((NULL F) (MAPCAR *OPENFILES 'CAR))
+                ((SASSOC (MKSTRING F) *OPENFILES) F))))
+  
+(OUTFILE
+  (LAMBDA (F) (FILE-OPEN F NIL 'OUTFILE) (OUTPUT F)))
+  
+(OUTPUT
+  (LAMBDA (F)
+          (COND ((NULL F) (FILE-NAME (OUTUNIT)))
+                (T (FILE-NAME (OUTUNIT (FILE-UNIT F)))))))
   
 (OPEN
   (LAMBDA (LFN FILE STATUS FORM)
@@ -274,27 +376,51 @@
                 ((XCALL 2 LFN) NIL))))
   
 (PP
-  (NLAMBDA L (PRETTYPRINT L T)))
+  (NLAMBDA L (OUTUNIT (OUTUNIT T) (PRETTYPRINT1 L T)) L))
+  
+(PRETTYCOMPRINT
+  (NLAMBDA (X) (PRINT X T)))
   
 (PRETTYPRINT
+  (LAMBDA (PRETTYL)
+          (AND PRETTYL
+               (LITATOM PRETTYL)
+               (SETQ PRETTYL
+                     (COND ((BOUNDP PRETTYL) (EVAL PRETTYL))
+                           (T (LIST PRETTYL)))))
+          (PRETTYPRINT1 PRETTYL T)))
+  
+(PRETTYPRINT1
   (LAMBDA (L OPT POS OK)
           [SETQ POS (IOTAB 7 (PLUS 2 (IOTAB 7]
           (SETQ OK
-                (PROG NIL
+                (PROG ((AL (COND ((BOUNDP 'AL) AL) (T (BINDENV L)))))
                       (MAKEF-MAPC* L
                         '(LAMBDA (X)
-                                 (PRIN1 "(")
-                                 (PRINT X)
-                                 (PRIN0 (VIRGINFN X) T OPT)
-                                 (PRINTL ")")
-                                 (TERPRI)
-                                 (PRINTPOS POS)))
+                                 (COND
+                                   ((AND (LITATOM X) (VIRGINFN X))
+                                     (PRIN1 "(")
+                                     (PRINT X)
+                                     (PRIN0 (VIRGINFN X) T OPT)
+                                     (PRINTL ")")
+                                     (TERPRI)
+                                     (PRINTPOS POS))
+                                   ((AND X (LITATOM X) (BOUNDP X))
+                                     (PRIN0 (EVAL X) T OPT)
+                                     (TERPRI)
+                                     (PRINTPOS POS))
+                                   (T (PRINT (LIST X 'NOT 'PRINTABLE))
+                                      (PRINTPOS POS)))))
                       (RETURN T)
                  ERRORSET
                       (RETURN NIL)))
           (IOTAB 7 POS)
           (OR OK (ERRORB))
           L))
+  
+(RENAMEFILE
+  (LAMBDA (OLD NEW)
+          (AND (XCALL 4 (LIST (MKSTRING OLD) (MKSTRING NEW))) NEW)))
   
 (SYSIN
   (LAMBDA (FILE)
@@ -307,6 +433,8 @@
 (SYSOUT
   (LAMBDA (FILE)
           (PROG (LFN RS OK)
+                (OR FILE
+                    (PROGN (PRINTL-SP "SYSOUT - NO FILE NAME GIVEN") (RETURN)))
                 (OR (SETQ LFN (OPEN 30 FILE 'NEW 'UNFORMATTED))
                     (PROGN (PRINTL-SP "CAN NOT OPEN" FILE) (RETURN)))
                 (SETQ RS *RESETLST)
@@ -321,10 +449,12 @@
 )
 (PRINT 'MAKEFFNS)
 (RPAQQ MAKEFFNS
-       (CLOSE CURFILE FILECREATED FILEHEADER LOAD LOAD-LOOP MAKEF-E 
+       (ADDTOVAR CLOSE CLOSEALL CLOSEF CURFILE DECLARE DECLARE: DELFILE FILE-NAME FILE-OPEN
+              FILECREATED FILEHEADER INFILE INPUT LOAD LOAD-LOOP MAKEF-COM MAKEF-E 
               MAKEF-EVAL MAKEF-FNSX MAKEF-GETPROPS MAKEF-MAPC* MAKEF-OUT 
               MAKEF-PROPX MAKEF-TTY MAKEF-VARSX MAKEFILE MAKEFILE-BODY OPEN 
-              PP PRETTYPRINT SYSIN SYSOUT))
+              OPENP OUTFILE OUTPUT PP PRETTYCOMPRINT PRETTYPRINT PRETTYPRINT1
+              RENAMEFILE SYSIN SYSOUT))
 (RPAQQ MAKEFCOMS (MAKE FILE PACKAGE MODIFIED BY BLAKE MCBRIDE))
 (RPAQ MAKEFGENNR 9)
 (PRINT 'MAKEFVARS)

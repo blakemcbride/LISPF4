@@ -22,6 +22,15 @@
                                  (CADR BREAK-FORM)
                                  (CDDR BREAK-FORM])
   
+(BREAK-RECORD
+  (LAMBDA (X)
+          (AND (LISTP X)
+               (BOUNDP '*HIST)
+               *HIST
+               (NULL (MEMB (CAR X) '(REDO HFIX ?? HIST)))
+               (SETQ *HLIST (TCONC *HLIST X)))
+          X))
+  
 (BREAK-SKIP
   [LAMBDA (X)
           (PROG NIL
@@ -67,7 +76,10 @@
                         BREAK11LOOP
                              (AND (NEQ *RESETLST BRKRS) (RESET-DRAIN BRKRS))
                              (PRINT (LIST BRKFN 'BROKEN))
-                        L    (SETQ *BRKCOM (COM-READ BRKCOMS :))
+                        L    (SETQ *BRKCOM
+                                   (COND (BRKCOMS (COM-READ BRKCOMS :))
+                                         (T (BREAK-RECORD
+                                              (COM-READ BRKCOMS :)))))
                              [SELECTQ *BRKCOM
                                [?= (OR SYSERROR
                                        (PRVARS1
@@ -76,10 +88,11 @@
                                (! (GO* BREAKOUT))
                                (OK (RETURN (BREAK-EVAL BRKEXP)))
                                [GO (RETURN
-                                     (PRINT
-                                       (BREAK-EVAL BRKEXP)
-                                       (PRIN2 BRKFN)
-                                       (PRIN1 " = "]
+                                     ((LAMBDA (*BRKV)
+                                              (PRIN2 BRKFN)
+                                              (PRIN1 " = ")
+                                              (PRINT *BRKV))
+                                       (BREAK-EVAL BRKEXP]
                                [RETURN
                                  (SETQ *BRKEVAL NIL)
                                  (RETURN
@@ -100,7 +113,14 @@
                                (BT (BREAK-BT *BRKAL))
                                (BTV (BREAK-BT *BRKAL T))
                                ((LAMBDA *BRKEVAL
-                                  (PRINT (BREAK-EVAL *BRKCOM]
+                                  (PRINT
+                                    (BREAK-EVAL
+                                      (COND
+                                        ((AND (LISTP *BRKCOM)
+                                              (MEMB (CAR *BRKCOM)
+                                                    '(REDO HFIX)))
+                                          (EVAL *BRKCOM))
+                                        (T *BRKCOM]
                              (GO L))
                        (IOTAB 1 *BR1)
                        (IOTAB 5 *BR2))
@@ -161,24 +181,13 @@
   
 (HELP
   (LAMBDA (HELPX HELPY)
-          (PROG ((HELPU (OUTUNIT T))
-                 (HELPI (INUNIT T))
-                 HELPV)
-                (TERPRI)
-                (PRIN1 "HELP:")
-                (TERPRI)
-                (PRIN1 HELPX)
-                (TERPRI)
-                (PRIN1 HELPY)
-           LOOP (TERPRI)
-                (PRIN1 '":")
-                (SETQ HELPV (NLSETQ (READ)))
-                (COND ((AND HELPV (EQ (CAR HELPV) 'OK))
-                        (OUTUNIT HELPU)
-                        (INUNIT HELPI)
-                        (RETURN)))
-                (AND HELPV (NLSETQ (PRINT (EVAL (CAR HELPV)))))
-                (GO LOOP))))
+          (OUTUNIT (OUTUNIT T)
+                   (TERPRI)
+                   (PRIN1 (COND ((OR HELPX HELPY) "HELP:") (T "HELP!")))
+                   (TERPRI)
+                   (AND (OR HELPX HELPY) (PROGN (PRIN1 HELPX) (TERPRI)))
+                   (AND HELPY (PROGN (PRIN1 HELPY) (TERPRI))))
+          (BREAK11 NIL T 'HELP NIL T)))
   
 (KWOTE
   [LAMBDA (X)
@@ -218,7 +227,7 @@
 )
 (PRINT 'DEBUG1FNS)
 (RPAQQ DEBUG1FNS
-       (*ARGLIST BREAK-BT BREAK-EVAL BREAK-SKIP BREAK-SKIP1 BREAK1 BREAK11 
+       (*ARGLIST BREAK-BT BREAK-EVAL BREAK-RECORD BREAK-SKIP BREAK-SKIP1 BREAK1 BREAK11 
          BT-PRINT ERRORB ERRORN ERRORSET ERSETQ HELP KWOTE NLSETQ 
          PRINTLEVEL-PUSH PRVARS PRVARS1 RESET-DRAIN SYSERROR))
 (RPAQQ DEBUG1COMS DEBUG1-PACKAGE)

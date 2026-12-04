@@ -3,10 +3,18 @@
  (PRINT '(VERSION 2))
  (DEFINEQ
  (LISPX
-   (LAMBDA NIL
-           (PROG NIL
+   (LAMBDA (LISPXX)
+           (PROG (LISPXD LISPXV)
+                 (AND LISPXX (RETURN (EVAL LISPXX)))
                  (LISPX-RESET)
-            LOOP (PRIN0 (EVAL (LISPXREAD)) T T)
+            LOOP (SETQ LISPXD NIL)
+                 (SETQ LISPXV NIL)
+                 (SETQ LISPXV
+                       (PROG NIL
+                             (RETURN (PROG1 (EVAL (LISPXREAD))
+                                            (SETQ LISPXD T)))))
+                 (OR LISPXD (SETQ LISPXV (SYSERROR 6 'RETURN LISPXV NIL)))
+                 (PRIN0 LISPXV T T)
                  (TERPRI)
                  (TERPRI)
                  (GO LOOP))))
@@ -19,6 +27,9 @@
    (LAMBDA NIL
            (PROG (X)
                  (SETQ X (READ))
+                 (AND (MEMB X '(REDO ?? FIX))
+                      (NULL (BOUNDP X))
+                      (SETQ X (LIST (COND ((EQ X 'FIX) 'HFIX) (T X)))))
                  (AND (LISTP X)
                       (OR (EQ (CAR X) 'REDO) (EQ (CAR X) 'HFIX))
                       (RETURN (EVAL X)))
@@ -35,7 +46,7 @@
            (PROG (LN S)
                  (AND (NULL *HLIST) (RETURN))
                  (SETQ LN (LENGTH (CAR *HLIST)))
-                 (AND (NULL N1) (SETQ N1 LN))
+                 (SETQ N1 (HIST-EVENT N1 LN))
                  (AND (OR (NULL (NUMBERP N1))
                           (GREATERP 1 N1)
                           (GREATERP N1 LN))
@@ -79,6 +90,21 @@
                             (AND (GREATERP N1 N2) (RETURN (TERPRI)))
                             (GO LOOP])
    
+ (HIST-EVENT
+   (LAMBDA (N LN)
+           (COND ((NULL N) LN)
+                 ((NUMBERP N) (COND ((LESSP N 0) (PLUS LN N 1)) (T N)))
+                 (T (PROG ((L (REVERSE (CAR *HLIST))))
+                     LP   (COND ((NULL L) (RETURN NIL))
+                                ((OR (EQUAL N (CAR L))
+                                     (AND (LISTP (CAR L))
+                                          (OR (EQ N (CAAR L))
+                                              (EDFIND1ST2 N (CAR L) NIL))))
+                                  (RETURN LN)))
+                          (SETQ L (CDR L))
+                          (SETQ LN (SUB1 LN))
+                          (GO LP))))))
+   
  (HIST
    (NLAMBDA (*H-P1 *H-N)
             (COND ((EQ *H-P1 'ON) (SETQ *HIST 'ON) 'HIST-ON)
@@ -110,7 +136,7 @@
            (PROG (LN S)
                  (AND (NULL *HLIST) (RETURN))
                  (SETQ LN (LENGTH (CAR *HLIST)))
-                 (AND (NULL N1) (SETQ N1 LN))
+                 (SETQ N1 (HIST-EVENT N1 LN))
                  (AND (OR (NULL (NUMBERP N1))
                           (GREATERP 1 N1)
                           (GREATERP N1 LN))
@@ -124,7 +150,7 @@
    
  )
  (PRINT 'HISTORYFNS)
- (RPAQQ HISTORYFNS (LISPX LISPX-RESET LISPXREAD REDO ?? HIST HFIX))
+ (RPAQQ HISTORYFNS (LISPX LISPX-RESET LISPXREAD REDO ?? HIST HIST-EVENT HFIX))
  (RPAQQ HISTORYCOMS (HISTORY FUNCTIONS))
  (RPAQ HISTORYGENNR 2)
  (PRINT 'HISTORYVARS)

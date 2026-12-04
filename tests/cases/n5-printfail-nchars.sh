@@ -36,7 +36,7 @@ for w in AFTER-NCHARS AFTER-UNPACK AFTER-CONCAT AFTER-PACK AFTER-DEEP; do
 	grep -q "^_*$w\$" out.txt || { echo "$w missing"; exit 1; }
 done
 grep -q '(FLAG6 NIL)' out.txt || { echo "SYSFLAG 6 was not left as the user set it"; exit 1; }
-grep -Eq '^_*\(\(4\) \(\(# [0-9] [0-9] [0-9]\)\) \("#[0-9]{3}"\) \(#[0-9]{3}\) 7\)$' out.txt || {
+grep -Eq '^_*\(\([45]\) \(\(#( [0-9]){3,4}\)\) \("#[0-9]{3,4}"\) \(#[0-9]{3,4}\) 7\)$' out.txt || {
 	echo "wrong values:"
 	grep '^_*((' out.txt
 	exit 1

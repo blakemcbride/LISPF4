@@ -92,7 +92,7 @@ F2C-derived idioms you must preserve when editing:
 
 ## Lisp layer
 
-`script.2` determines what lands in `basic.img`, in this order: `basic1.lisp` (via IOTAB redirect), then READFILE of `basic2 io1 func1 debug1 debug2 edit makef`, then LOAD of `history.lisp`, then `(CURFILE CUR)` and `(SYSOUT "basic.img")`. Order matters — later files redefine earlier ones (`history.lisp` redefines LISPX, whose top-level read goes through LISPXREAD).
+`script.2` determines what lands in `basic.img`, in this order: `basic1.lisp` (via IOTAB redirect), then READFILE of `basic2 io1 func1 debug1 debug2 edit makef ilisp`, then LOAD of `history.lisp`, then `(CURFILE CUR)` and `(SYSOUT "basic.img")`. Order matters — later files redefine earlier ones (`history.lisp` redefines LISPX, whose top-level read goes through LISPXREAD).
 
 Not in `basic.img`, loadable on demand: `match.lisp`, `ifdo.lisp` (IF/DO WHILE/FOR),
 `struct.lisp`, `astruct.lisp`, `prolog.lisp`, `prolog2.lisp`, `quote.lisp`, `static.lisp`,
@@ -127,6 +127,16 @@ break loop (on `!` from an inner break) also run what was pushed inside them, th
 `RESET-DRAIN mark`; `TRACE-PRINT`, `BREAK-BT` and `EDITPR` use it, via `PRINTLEVEL-PUSH`, to
 put `PRINTLEVEL` back. Push an entry, keep the old list, and drain to it on a normal return.
 
+Three test assumptions used to pin the size of `basic.img`, and were loosened when `ilisp.lisp` went in: the cases that squeeze list space run with `-c30000` (it was 20000, and the image now uses about 20,200 cells), `n5-printfail-nchars` accepts a 3- or 4-digit atom index, and `i6-corruptimg` sweeps a window for the print-name table instead of poking one byte offset. If the image outgrows 30,000 cells or 9,999 atoms, those are the places to look. The defaults (`CELLS=100000`, `ATOMS=3000`) have room; raise them in the Makefiles' `PARMS` if a later addition needs it.
+
+A `(-*- comment)` in a `.lisp` file that `script.2` loads is not free: every new word in it
+becomes an atom in `basic.img` and takes print-name space. `tests/cases/n1-array-gc.sh` and
+`n4-prin1-ip.sh` are tuned to the free print-name space, so adding functions, strings or
+comments to the image moves them — `tests/README.md`, "U-series", says how to re-tune. Put
+explanations in `KnowledgeBase.md` instead. And a library function written with a `PROG`
+that evaluates caller code (`RPT`, `RPTQ`, the map functions, `ERRORSET`) must pass a
+`RETURN` through — see P8 in `KnowledgeBase.md`.
+
 `SYSATOMS` defines the builtin function tables read by `init2_()` during bare startup: seven SUBR groups (SUBR0, SUBR1, SUBR11, SUBR2, SUBR3, SUBRN, FSUBR), then individual atoms, then the numbered system messages. Atoms are created in file order, and the eval loop dispatches builtins by comparing an atom's index against the group boundary registers — so **adding or reordering entries shifts every subsequent builtin's dispatch group**. `SYSATOMS` is read only during `-x` startup; existing images carry their own atom table and will not pick up the change. Regenerate from the bottom: `make realclean && make`. `init2_()` now checks every read: a
 `SYSATOMS` that runs out mid-table, or whose message section is short of `MAXMES` lines,
 prints a diagnostic and exits 1 instead of quietly building an image with a shifted
@@ -141,7 +151,7 @@ Development normally happens *inside the image*, not in text files: load an imag
 
 The "package" system is grouping only, no namespaces or visibility: `(CURFILE PKG)` sets the current group and all subsequently defined functions join it; `(MAKEFILE 'PKG "file.lisp" T)` writes the group out; `(LOAD "file.lisp")` reads it back. Per-package variables are `pkgFNS`, `pkgVARS`, `pkgCOMS`, `pkgGENNR`; `CURLIBS` lists loaded packages. Every `.lisp` file in this repo follows that format — a `FILEHEADER`, `DEFINEQ` blocks, and an `RPAQQ pkgFNS` list that must stay in sync with the definitions.
 
-I/O uses FORTRAN logical unit numbers throughout: 5 = stdin, 6 = stdout, 4 = SYSATOMS during init, 10-30 for user files. `(XCALL 1 '(unit "file" OLD|NEW FORMATTED|UNFORMATTED))` opens, `(XCALL 2 unit)` closes (and answers `NIL`, with the unit closed, if anything written to it was lost), `(IOTAB 1 unit)` redirects input. `(XCALL 3 unit)` makes that unit's end-of-file end a `READ` (as `STOP` between data, an error inside a form) instead of switching to the terminal; `LOAD` and `READFILE` set it around their loops. `(XCALL 4 '(from to))` renames a file and `(XCALL 5 name)` deletes one; `MAKEFILE` writes `<file>.tmp` and renames it into place only when it succeeds.
+Files can also be used by name (`INFILE`, `OUTFILE`, `INPUT`, `OUTPUT`, `CLOSEF`, `OPENP`; the table is `*OPENFILES`), and `PRIN1`/`PRIN2`/`PRINT`/`TERPRI`/`SPACES`/`READ`/`RATOM`/`READC` take a file argument (`T`, a unit, or an open name) — all Lisp wrappers in `io1.lisp` and `makef.lisp` over the units. Each output unit has its own pending line (`f4_prbuf_*` in `auxillary.c`, switched at `IOTAB 5`). Underneath, I/O uses FORTRAN logical unit numbers throughout: 5 = stdin, 6 = stdout, 4 = SYSATOMS during init, 10-30 for user files. `(XCALL 1 '(unit "file" OLD|NEW FORMATTED|UNFORMATTED))` opens, `(XCALL 2 unit)` closes (and answers `NIL`, with the unit closed, if anything written to it was lost), `(IOTAB 1 unit)` redirects input. `(XCALL 3 unit)` makes that unit's end-of-file end a `READ` (as `STOP` between data, an error inside a form) instead of switching to the terminal; `LOAD` and `READFILE` set it around their loops. `(XCALL 4 '(from to))` renames a file, `(XCALL 5 name)` deletes one and `(XCALL 6 n)` is the millisecond clock behind `(CLOCK n)`; `MAKEFILE` writes `<file>.tmp` and renames it into place only when it succeeds.
 
 ## Further documentation
 

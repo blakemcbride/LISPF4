@@ -1,0 +1,53 @@
+FOO
+FIE
+(FOO)
+(FOO)
+(1 1)
+(FOO FIE)
+(FIE)
+(FOO FIE)
+((1 1) (LAMBDA (X) (LIST X X)) (LAMBDA (N) (FOO N)))
+(FOO FIE)
+(FIE)
+((LAMBDA (X) (LIST X X)) T)
+(FIE)
+(FIE FOO)
+FOO
+FIE
+(FIE)
+ADV
+(1 1)
+(FIE)
+ADV2
+ADV
+(1 1)
+(FIE FOO)
+7
+HIST-ON
+3
+6
+(PLUS 1 2)
+3
+(TIMES 2 3)
+6
+(TIMES 2 3)
+6
+(FOO)
+(FOO BROKEN)
+(1 . 2)
+(5 5)
+1.  (PLUS 1 2)
+2.  (TIMES 2 3)
+3.  (PLUS 1 2)
+4.  (TIMES 2 3)
+5.  (TIMES 2 3)
+6.  (BREAK FOO)
+7.  (FOO 5)
+8.  (CONS 1 2)
+NIL
+HELP:
+MSG1
+(MSG 2)
+(HELP BROKEN)
+4
+HELPVAL

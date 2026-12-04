@@ -1,0 +1,53 @@
+FOO
+FIE
+FOO
+(AROUND 1 1)
+FOO
+(OUTER (AROUND 1 1))
+(FOO)
+(1 1)
+FOO
+FOO
+FOO
+FOO
+FOO
+ZERO
+ONE
+TWO
+A1
+A2
+(1 1)
+(FOO)
+(FOO)
+ZERO
+ONE
+TWO
+A1
+A2
+(1 1)
+(FOO)
+NIL
+FOO
+FOO
+FOO
+(AFTER BYPASS)
+NINE
+(AFTER ((L) (L)))
+((L) (L))
+(FOO)
+NIL
+(FOO FIE)
+BOTH
+BOTH
+(1 1)
+(FOO FIE)
+NIL
+FOO
+QUOTED
+(1 1)
+(FOO)
+((LAMBDA (X) (LIST X X)) (LAMBDA (N) (FOO N)) (FSUBR . QUOTE))
+--- Undefined function
+ADVISE - ZORK
+NIL
+(NIL)

@@ -3,7 +3,7 @@
 
 [ -x "$LISPF4" ] || { echo "interpreter $LISPF4 is not executable"; exit 1; }
 
-head -c 20000 "$LISPF4_IMG" > trunc.img || exit 1
+head -c 30000 "$LISPF4_IMG" > trunc.img || exit 1
 
 "$LISPF4" trunc.img < /dev/null > out.txt 2>&1
 st=$?

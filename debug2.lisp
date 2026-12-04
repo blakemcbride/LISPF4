@@ -26,11 +26,22 @@
                         (RETURN NEW])
   
 (ADVISE
-  (NLAMBDA (FN . L) (APPLY 'ADVISE1 (CONS FN L))))
+  (NLAMBDA (FN . L)
+           (COND ((AND (LISTP FN) (EQ (CAR FN) 'QUOTE))
+                   (SETQ L (MAPCAR L 'EVAL))
+                   (SETQ FN (CADR FN))))
+           (COND ((DEBUG-INLIST FN)
+                   (MAPCAR (DEBUG-INLIST FN)
+                           '(LAMBDA (F) (APPLY 'ADVISE1 (CONS F L)))))
+                 ((AND (LISTP FN) (NEQ (CADR FN) 'IN))
+                   (MAPCAR FN '(LAMBDA (F) (APPLY 'ADVISE1 (CONS F L)))))
+                 ((NULL (GETD (COND ((LISTP FN) (CAR FN)) (T FN))))
+                   (SYSERROR 2 'ADVISE FN NIL))
+                 (T (APPLY 'ADVISE1 (CONS FN L))))))
 
 (ADVISE1
   (LAMBDA (FN . L)
-          (PROG (WHEN WHAT
+          (PROG (WHEN WHAT WHERE
                       (BR (UNBREAK1 FN))
                       [NEW (GETD (SETQ FN (ADDINNAME FN]
                       (TMP (GETPROP FN 'ADVISED)))
@@ -46,15 +57,23 @@
                 (NCONC1 TMP L)
                 (SETQ WHAT (CAR (LAST L)))
                 (SETQ WHEN (COND ((CDR L) (CAR L)) ('BEFORE)))
+                (SETQ WHERE (COND ((CDDR L) (CADR L))))
                 (PUTPROP FN 'FNCELL NEW)
                 (SETQ NEW (CADDR NEW))
                 (SETQ TMP
                       (SELECTQ WHEN
                         (BIND (CADR NEW))
-                        (AFTER (CADDR NEW) (CAR (NTH NEW 5)))
-                        (CADDR NEW)))
-                (AND WHAT (NCONC1 TMP WHAT))
-                (SETQ ADVISEDFNS (ADDLIST FN ADVISEDFNS))
+                        (AFTER (CAR (CDDDR NEW)))
+                        (AROUND (CAR (CDDDR (CADDR (CADDR NEW)))))
+                        (CADDR (CADDR (CADDR NEW)))))
+                (COND ((NULL WHAT))
+                      ((EQ WHEN 'AROUND)
+                        (RPLACA (CDR TMP) (SUBST (CADR TMP) '* WHAT)))
+                      ((MEMB WHERE '(FIRST TOP))
+                        (RPLACD TMP (CONS WHAT (CDR TMP))))
+                      (T (NCONC1 TMP WHAT)))
+                (OR (EQ FN (CAR ADVISEDFNS))
+                    (SETQ ADVISEDFNS (ADDLIST FN (DREMOVE FN ADVISEDFNS))))
                 (AND BR (REBREAK1 FN))
                 (RETURN FN))))
   
@@ -66,14 +85,22 @@
                         (SUBST (CAR FORM)
                                'FORM
                                '(PROG (!VALUE)
-                                      (PROGN)
-                                      (SETQ !VALUE FORM)
+                                      (SETQ !VALUE
+                                            (PROG NIL (PROGN) (RETURN FORM)))
                                       (PROGN)
                                       (RETURN !VALUE]
                 (RETURN BDY))))
   
 (BREAK
-  [NLAMBDA L (MAPCAR L '(LAMBDA (FN) (BREAK0 FN T])
+  [NLAMBDA L
+           (MAPCAR L
+                   '(LAMBDA (FN)
+                            (AND (LISTP FN)
+                                 (EQ (CAR FN) 'QUOTE)
+                                 (SETQ FN (CADR FN)))
+                            (COND ((AND (LISTP FN) (NEQ (CADR FN) 'IN))
+                                    (APPLY 'BREAK0 FN))
+                                  (T (BREAK0 FN T])
   
 (BREAK-BODY
   (LAMBDA (NEW)
@@ -84,19 +111,55 @@
   
 (BREAK0
   (LAMBDA (FN BRKWHEN BRKCOMS)
-          (SETQ FN (ADDINNAME FN))
-          (PROG ((NEW (GETD FN)) (TMP (GETPROP FN 'BROKEN)))
-                (OR NEW (RETURN NIL))
-                (OR (GETPROP FN 'VIRGINFN)
-                    (PUTPROP FN 'VIRGINFN NEW))
-                (COND ((NULL TMP)
-                        (PUTPROP FN 'BROKEN (LIST NEW BRKWHEN BRKCOMS)))
-                      ((NULL (CAR TMP)) (RPLACA TMP NEW))
-                      (T (RETURN NIL)))
-                (SETQ NEW (BREAK-BODY NEW))
-                (PUTPROP FN 'FNCELL NEW)
-                (SETQ BROKENFNS (ADDLIST FN BROKENFNS))
-                (RETURN FN))))
+          (COND
+            ((DEBUG-INLIST FN)
+              (MAPCAR (DEBUG-INLIST FN)
+                      '(LAMBDA (F) (BREAK0 F BRKWHEN BRKCOMS))))
+            ((AND (LISTP FN) (NEQ (CADR FN) 'IN))
+              (MAPCAR FN '(LAMBDA (F) (BREAK0 F BRKWHEN BRKCOMS))))
+            (T (SETQ FN (ADDINNAME FN))
+               (PROG (NEW (TMP (GETPROP FN 'BROKEN)))
+                     (COND ((AND TMP (CAR TMP))
+                             (PUTPROP FN 'FNCELL (CAR TMP))
+                             (RPLACA TMP NIL)))
+                     (OR (SETQ NEW (GETD FN)) (RETURN NIL))
+                     (OR (GETPROP FN 'VIRGINFN)
+                         (PUTPROP FN 'VIRGINFN NEW))
+                     (COND ((NULL TMP)
+                             (PUTPROP FN 'BROKEN
+                               (LIST NEW BRKWHEN BRKCOMS)))
+                           (T (RPLACA TMP NEW)
+                              (RPLACD TMP (LIST BRKWHEN BRKCOMS))))
+                     (SETQ NEW (BREAK-BODY NEW))
+                     (PUTPROP FN 'FNCELL NEW)
+                     (OR (EQ FN (CAR BROKENFNS))
+                         (SETQ BROKENFNS (ADDLIST FN (DREMOVE FN BROKENFNS))))
+                     (RETURN FN))))))
+  
+(DEBUG-INLIST
+  (LAMBDA (FN)
+          (AND (LISTP FN)
+               (EQ (CADR FN) 'IN)
+               (OR (LISTP (CAR FN)) (LISTP (CADDR FN)))
+               (MAPCONC
+                 (COND ((LISTP (CAR FN)) (CAR FN)) (T (LIST (CAR FN))))
+                 '(LAMBDA (DBF)
+                          (MAPCAR
+                            (COND ((LISTP (CADDR FN)) (CADDR FN))
+                                  (T (LIST (CADDR FN))))
+                            '(LAMBDA (DBG) (LIST DBF 'IN DBG))))))))
+  
+(DEBUG-LAST
+  (LAMBDA (LST PROP ON)
+          (CAR (SOME LST
+                     '(LAMBDA (X)
+                              (SETQ X (GETPROP X PROP))
+                              (AND X (COND (ON (CAR X)) (T (NULL (CAR X))))))))))
+  
+(DEBUG-TRACED
+  (LAMBDA NIL
+          (SUBSET ADVISEDFNS
+                  '(LAMBDA (X) (AND (GETPROP X 'TRACED) (CAR (GETPROP X 'ADVISED)))))))
   
 (INNAME
   (LAMBDA (F IN) (PACK (LIST F '-IN- IN))))
@@ -145,7 +208,10 @@
   
 (READVISE
   [NLAMBDA L
-           (MAPCAR (OR L ADVISEDFNS)
+           (MAPCAR (COND ((EQUAL L '(T))
+                           (LIST (DEBUG-LAST ADVISEDFNS 'ADVISED NIL)))
+                         (L)
+                         (T ADVISEDFNS))
                    '(LAMBDA (FN)
                             (SETQ FN (THEINNAME FN))
                             (PROG ((OLD (GETPROP FN 'ADVISED)))
@@ -161,7 +227,12 @@
                                         (T (RETURN NIL])
   
 (REBREAK
-  (NLAMBDA L (MAPCAR (OR L BROKENFNS) 'REBREAK1)))
+  (NLAMBDA L
+           (MAPCAR (COND ((EQUAL L '(T))
+                           (LIST (DEBUG-LAST BROKENFNS 'BROKEN NIL)))
+                         (L)
+                         (T BROKENFNS))
+                   'REBREAK1)))
   
 (REBREAK1
   [LAMBDA (FN)
@@ -200,13 +271,20 @@
 (TRACE
   [NLAMBDA L
            (MAPCAR L
-                   '(LAMBDA (FN IFN)
+                   '(LAMBDA (FN IFN TRV)
+                            (SETQ TRV T)
+                            (AND (LISTP FN)
+                                 (EQ (CAR FN) 'QUOTE)
+                                 (SETQ FN (CADR FN)))
+                            (COND ((AND (LISTP FN) (NEQ (CADR FN) 'IN))
+                                    (SETQ TRV (CONS 'ONLY (CDR FN)))
+                                    (SETQ FN (CAR FN))))
                             (SETQ IFN (THEINNAME FN))
                             (COND ((GETPROP IFN 'TRACED) NIL)
                                   ((NULL (ADVISE1 FN
                                            (LIST 'TRACE-PRINT
                                              (KWOTE IFN)
-                                             T)))
+                                             (KWOTE TRV))))
                                     NIL)
                                   (T (PUTPROP IFN 'TRACED T)
                                      (ADVISE1 FN 'BIND
@@ -226,7 +304,13 @@
                                 (SPACES 1)
                                 (PRIN2 FN)
                                 (SPACES 1)
-                                (PRINT (PRVARS (*ARGLIST FN) (BINDENV FN]
+                                (COND ((EQ FLG T)
+                                        (PRINT (PRVARS (*ARGLIST FN)
+                                                       (BINDENV FN))))
+                                      ((CDR FLG)
+                                        (PRINT (PRVARS (CDR FLG)
+                                                       (BINDENV FN))))
+                                      (T (TERPRI]
                            (T (PRIN1 "[--")
                               (SPACES 1)
                               (PRIN2 FN)
@@ -235,7 +319,12 @@
                      (RESET-DRAIN TRRS])
   
 (UNADVISE
-  (NLAMBDA L (MAPCAR (OR L ADVISEDFNS) 'UNADVISE1)))
+  (NLAMBDA L
+           (MAPCAR (COND ((EQUAL L '(T))
+                           (LIST (DEBUG-LAST ADVISEDFNS 'ADVISED T)))
+                         (L)
+                         (T ADVISEDFNS))
+                   'UNADVISE1)))
   
 (UNADVISE1
   (LAMBDA (FN)
@@ -249,7 +338,17 @@
                 (RETURN FN))))
   
 (UNBREAK
-  (NLAMBDA L (MAPCAR (OR L BROKENFNS) 'UNBREAK1)))
+  (NLAMBDA L
+           (MAPCAR (COND ((EQUAL L '(T))
+                           (LIST (DEBUG-LAST BROKENFNS 'BROKEN T)))
+                         (L)
+                         (T (UNION (DEBUG-TRACED) BROKENFNS)))
+                   '(LAMBDA (FN)
+                            (COND ((GETPROP (THEINNAME FN) 'TRACED)
+                                    (UNBREAK1 FN)
+                                    (REMPROP (THEINNAME FN) 'TRACED)
+                                    (UNADVISE1 FN))
+                                  (T (UNBREAK1 FN)))))))
   
 (UNBREAK1
   (LAMBDA (FN)
@@ -278,7 +377,8 @@
 )
 (PRINT 'DEBUG2FNS)
 (RPAQQ DEBUG2FNS
-       (ADDINNAME ADVISE ADVISE1 ADVISE-BODY BREAK BREAK-BODY BREAK0 INNAME LAMBDAEQV 
+       (ADDINNAME ADVISE ADVISE1 ADVISE-BODY BREAK BREAK-BODY BREAK0 DEBUG-INLIST DEBUG-LAST
+         DEBUG-TRACED INNAME LAMBDAEQV 
          PUTD READVISE REBREAK REBREAK1 REMINNAME THEINNAME TRACE TRACE-PRINT 
          UNADVISE UNADVISE1 UNBREAK UNBREAK1 UNTRACE))
 (RPAQQ DEBUG2COMS (DEBUG PACKAGE 2))

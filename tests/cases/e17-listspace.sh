@@ -19,7 +19,7 @@ runs=1500
 
 #  A 1 MB stack is the point: the leak is only visible against a bound.
 ( ulimit -s 1024 2>/dev/null
-  "$LISPF4" -c20000 "$LISPF4_IMG" < fill.lsp > out.txt 2>&1 )
+  "$LISPF4" -c30000 "$LISPF4_IMG" < fill.lsp > out.txt 2>&1 )
 st=$?
 if [ "$st" -ne 0 ]; then
 	echo "$runs list-space exhaustions killed the interpreter (exit status $st)"

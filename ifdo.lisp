@@ -187,37 +187,40 @@
                           (LIST 'COND
                                 (LIST (CAR ARG) (CADR ARG))
                                 (CONS T (CDDR ARG]
-                      (T (MAPC (REVERSE ARG)
-                               '(LAMBDA
-                                  (XX)
-                                  (SELECTQ STATE
-                                    [INIT (COND
-                                            ((MEMB XX IKL)
-                                              (SETQ COL NIL)
-                                              (SETQ STATE 'THEN))
-                                            (T (SETQ STATE 'COL)
-                                               (SETQ COL (CONS XX NIL]
-                                    [COL (COND
-                                           ((MEMB XX IKL)
-                                             (SELECTQ XX
-                                               (ELSE
-                                                 (SETQ STATE 'INIT)
-                                                 (SETQ TOTALCOL
-                                                   (CONS
-                                                     (CONS T COL)
-                                                     TOTALCOL)))
-                                               (THEN
-                                                 (SETQ STATE 'THEN))
-                                               NIL))
-                                           (T (SETQ COL (CONS XX COL]
-                                    (THEN (SETQ STATE 'COMPL)
-                                          (SETQ TOTALCOL
-                                            (CONS
-                                              (CONS XX COL)
-                                              TOTALCOL)))
-                                    (COMPL (SETQ STATE 'INIT))
-                                    NIL)))
-                         (RETURN (CONS 'COND TOTALCOL])
+                      (T (RETURN (IF-K ARG IKL])
+  
+(IF-K
+  (LAMBDA (ARG IKL)
+          (-*- THE KEYWORD FORM, READ LEFT TO RIGHT.
+             PRED, THEN AND ITS FORMS OR THENRET, THEN ELSEIF OR ELSE.
+             SEVERAL ITEMS BEFORE THEN ARE ONE CALL - (IF ZEROP N THEN ...) IS
+             (IF (ZEROP N) THEN ...) - AND A CLAUSE WITH NO THEN RETURNS ITS
+             PREDICATE. ANYTHING ELSE IS AN ERROR RATHER THAN A GUESS.)
+          (PROG (CLS P C)
+           PRED (SETQ P NIL)
+           P1   (COND ((AND ARG (NULL (MEMB (CAR ARG) IKL)))
+                        (SETQ P (CONS (CAR ARG) P))
+                        (SETQ ARG (CDR ARG))
+                        (GO P1)))
+                (OR P (RETURN (SYSERROR 10 'IF ARG NIL)))
+                (SETQ P (COND ((CDR P) (DREVERSE P)) (T (CAR P))))
+                (SETQ C NIL)
+                (COND ((EQ (CAR ARG) 'THENRET) (SETQ ARG (CDR ARG)) (GO ENDCL))
+                      ((NEQ (CAR ARG) 'THEN) (GO ENDCL)))
+                (SETQ ARG (CDR ARG))
+           C1   (COND ((AND ARG (NULL (MEMB (CAR ARG) IKL)))
+                        (SETQ C (CONS (CAR ARG) C))
+                        (SETQ ARG (CDR ARG))
+                        (GO C1)))
+           ENDCL
+                (SETQ CLS (CONS (CONS P (DREVERSE C)) CLS))
+                (COND ((NULL ARG))
+                      ((EQ (CAR ARG) 'ELSEIF) (SETQ ARG (CDR ARG)) (GO PRED))
+                      ((EQ (CAR ARG) 'ELSE)
+                        (AND (CDR ARG)
+                             (SETQ CLS (CONS (CONS T (CDR ARG)) CLS))))
+                      (T (RETURN (SYSERROR 10 'IF ARG NIL))))
+                (RETURN (CONS 'COND (DREVERSE CLS))))))
   
 (ITP
   (NLAMBDA ITP-ARG- (EVAL (ITP-C ITP-ARG-))))
@@ -330,7 +333,7 @@
 )
 (PRINT 'IFDOFNS)
 (RPAQQ IFDOFNS
-       (COMP2 COMPILE COMPILEN DO DO-C DOWHILE IF IF-C ITP ITP-B ITP-C ITP-PF 
+       (COMP2 COMPILE COMPILEN DO DO-C DOWHILE IF IF-C IF-K ITP ITP-B ITP-C ITP-PF 
               ITP-PT))
 (RPAQQ IFDOCOMS (IF AND DO FUNCTIONS WRITTEN BY BLAKE MCBRIDE))
 (RPAQ IFDOGENNR 5)

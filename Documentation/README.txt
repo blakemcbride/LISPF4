@@ -522,6 +522,17 @@ version at UCB.
                   | ELSEIF <pred> <then-clause> [ <else-clause> ]
 
 
+Two forms outside this grammar are accepted, as they are in InterLisp:
+
+   Several items before THEN are taken as one call:
+       (IF ZEROP N THEN 1 ELSE 2) ==> (COND ((ZEROP N) 1) (T 2))
+   A clause with no THEN (before ELSEIF, ELSE or the end) returns its
+   predicate, like THENRET:
+       (IF a ELSEIF b THEN c) ==> (COND (a) (b c))
+
+A keyword anywhere else - a second THEN in one clause, a missing
+predicate - is an error ("Illegal argument ... IF").
+
 ----------------------------------------------------------------------
 
 DO WHILE/UNTIL Package (IFDO.L)
@@ -592,6 +603,37 @@ DIRECTION or DIR
 	DOWN = Do variable is decremented
 
 All DO WHILE options are also valid.
+
+----------------------------------------------------------------------
+
+ITP - infix expressions (IFDO.L)
+--------------------------------
+
+Requires MATCH.L
+
+(ITP item item ...) evaluates an infix expression.  The items must be
+separated by spaces; N+1 is one atom, not three.
+
+   (ITP 2 + 3 * 4)      ==> 14
+   (ITP (2 + 3) * 4)    ==> 20
+   (ITP Q = 2 + 5)      sets Q to 7
+
+Operators, loosest first:   =  (assignment, to a variable on the left)
+                            |  (OR)      &  (AND)
+                            <  >  <=  >=
+                            +  -
+                            *  /  \  (remainder)
+                            ^  (power, right to left)
+A minus after an operator, or at the front, is a unary minus.
+
+A list is another infix expression, and two operands with no operator
+between them are multiplied, so a function call cannot be written inside
+ITP: (ITP N * (FOO (SUB1 N))) means N * FOO * (SUB1 * N).  Note also that
+= assigns; it is not the InterLisp CLISP = (which is EQ).
+
+(ITP-C '(items)) returns the Lisp form without evaluating it.  IF, DO and
+ITP are translated again on every call; (COMPILE '(fn1 fn2 ...)) translates
+the ones inside those functions once and stores the result.
 
 ----------------------------------------------------------------------
 

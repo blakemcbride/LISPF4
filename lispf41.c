@@ -274,6 +274,7 @@ L1:
 /*   CIRCULAR STRUCTURE AT THE TERMINAL FAIL.  THE MARGINS, THE PRINT        */
 /*   LIMITS, CHTAB AND THE OTHER FLAGS ARE USER STATE AND ARE LEFT ALONE.    */
     b_1.lunut = b_1.lunuts;
+    f4_prbuf_forget(-1);
     b_1.dreg[5] = b_1.t;
     b_1.iflg1 = a_1.numadd;
     terpri_();
@@ -3150,6 +3151,12 @@ L12590:
 
 L12600:
     if (b_1.arg == b_1.nil) {
+/*                                      ! U1.14: RPLACD[NIL;NIL] IS ALLOWED */
+/*                                      ! (AND IS A NO-OP); ANYTHING ELSE   */
+/*                                      ! INTO NIL IS STILL AN ERROR.       */
+	if (b_1.arg2 == b_1.nil) {
+	    goto L998;
+	}
 	goto L25020;
     }
     if (b_1.arg > a_1.nfreet) {
@@ -3244,7 +3251,10 @@ L12658:
     *ires = b_1.temp1;
     goto L998;
 L12659:
-    *ires = b_1.arg2;
+/*   U1.11: NOT FOUND IS NIL.  THIS USED TO RETURN THE TAIL THE WALK STOPPED */
+/*   ON, WHICH IS NIL FOR A PROPER LIST AND THE ATOM FOR A DOTTED ONE, SO    */
+/*   (SASSOC 'Z 'B) WAS B.                                                   */
+    *ires = b_1.nil;
     goto L998;
 
 /* SET */
@@ -3350,7 +3360,8 @@ L12718:
     *ires = b_1.temp1;
     goto L998;
 L12719:
-    *ires = b_1.arg2;
+/*                                      ! U1.11: SEE THE NOTE AT 12659 */
+    *ires = b_1.nil;
     goto L998;
 
 
@@ -3471,6 +3482,18 @@ L12745:
     if ((n1 == 1 && n2 == b_1.lunuts) || (n1 == 5 && n2 == b_1.lunins)
 	    || ((n1 == 1 || n1 == 5) && n2 == b_1.lunsys)) {
 	goto L25010;
+    }
+/*   U2.12: EACH OUTPUT UNIT KEEPS ITS OWN UNFINISHED LINE (SEE F4_PRBUF_SAVE   */
+/*   IN AUXILLARY.C).  A UNIT WITH NOTHING PARKED STARTS A FRESH LINE.          */
+    if (n1 == 5 && n2 != b_1.lunut) {
+	f4_prbuf_save((int) b_1.lunut, b_1.prbuff, b_1.prtpos);
+	if (! f4_prbuf_load((int) n2, b_1.prbuff, &b_1.prtpos)) {
+	    i__1 = (integer) (sizeof b_1.prbuff / sizeof b_1.prbuff[0]);
+	    for (i__ = 1; i__ <= i__1; ++i__) {
+		b_1.prbuff[i__ - 1] = chars_1.space;
+	    }
+	    b_1.prtpos = b_1.lmarg;
+	}
     }
     iotab[n1 - 1] = n2;
     if (n1 == 2) {
@@ -4711,7 +4734,7 @@ L20170:
 
 L25000:
     b_1.errtyp = 7;
-    goto L2400;
+    goto L25045;
 
 /* SUBR2 ERRORS */
 
@@ -4719,7 +4742,7 @@ L25010:
     b_1.arg = b_1.arg2;
 L25020:
     b_1.errtyp = 8;
-    goto L2400;
+    goto L25045;
 
 /* SUBR3 ERRORS */
 
@@ -4730,7 +4753,7 @@ L25026:
     b_1.arg = b_1.arg3;
 L25030:
     b_1.errtyp = 9;
-    goto L2400;
+    goto L25045;
 /* ENVIRONMENT ERRORS */
 L25035:
     b_1.arg = b_1.arg2;
@@ -4750,13 +4773,37 @@ L25040:
 /* L25050: */
     b_1.arg = b_1.nil;
     if (iargs == 0) {
-	goto L2400;
+	goto L25045;
     }
     i__1 = max__;
     i__2 = index;
     for (i__ = i__1; i__ >= i__2 || i__ == i__1; --i__) {
 /* L25070: */
 	b_1.arg = cons_(&jaan_1.jill[i__ - 1], &b_1.arg);
+    }
+/*   U1.17: A SUBR THAT REJECTS AN ARGUMENT COMES HERE WITH ITS OWN BLOCK    */
+/*   STILL ON TOP OF THE JACK/JILL STACK -- 1712 BUILT IT, AND ONLY THE      */
+/*   NORMAL EXIT AT 998 DROPS IT.  SYSERROR IS THEN APPLIED ON TOP OF IT AND */
+/*   ITS VALUE RETURNED TO WHOEVER CALLED THE SUBR, WITH THE DEAD BLOCK      */
+/*   STILL THERE; THE CALLER (R-8, SAY, STORING AN EVALUATED ARGUMENT) TOOK  */
+/*   IT FOR ITS OWN, COUNTED "ALL ARGUMENTS EVALUATED" AND DISPATCHED THE    */
+/*   FAILED SUBR A SECOND TIME.  SO "RETURN 7" IN THE BREAK RAISED THE SAME  */
+/*   ERROR AGAIN INSTEAD OF SUPPLYING 7.  PUSH RETURN CHANNEL 19 (= 998) SO  */
+/*   THAT WHEN SYSERROR RETURNS THE BLOCK IS DROPPED AND ITS VALUE BECOMES   */
+/*   THE SUBR'S.  THE TEST IS THE SHAPE 1712/1713 LEAVE: JACK(TOPS) = 0 AND  */
+/*   THE FORM SLOT AS NOTED BELOW.  A NON-LOCAL EXIT (GO* ERRORSET, "!") UNWINDS   */
+/*   IP ITSELF, SO THE EXTRA ENTRY COSTS NOTHING THERE.                      */
+L25045:
+    if (jaan_1.tops > 1 && jaan_1.jack[jaan_1.tops - 1] == 0) {
+	i__ = jaan_1.jill[jaan_1.tops - 1];
+/*                                      ! THE FORM SLOT IS SFORM WHEN EVAL  */
+/*                                      ! CALLED THE SUBR (1712) AND STILL  */
+/*                                      ! THE SUBR ATOM WHEN APPLY DID (1713) */
+	if (i__ >= 0 && i__ < jaan_1.tops
+		&& (jaan_1.jack[i__] == b_1.sform
+		    || (jaan_1.jack[i__] > 0 && jaan_1.jack[i__] <= b_1.subr))) {
+	    fpush_(&c__19);
+	}
     }
     goto L2400;
 

@@ -93,13 +93,23 @@
                                  (FLAG (CONS S TEMP))
                                  (T (NCONC1 TEMP S])
   
+(APPEND
+  (LAMBDA APPL
+          (COND ((NULL (CDDR APPL))
+                  ((SUBR . APPEND) (CAR APPL) (CADR APPL)))
+                (T ((SUBR . APPEND) (CAR APPL) (APPLY 'APPEND (CDR APPL)))))))
+  
 (APPLY*
   (LAMBDA (FN . L) (APPLYSTK FN L (BINDENV FN))))
   
+(ARG
+  (NLAMBDA (ARGV ARGM) (CAR (NTH (EVAL ARGV) (EVAL ARGM)))))
+  
 (ATTACH
   (LAMBDA (X Y)
-          (RPLACD Y (CONS (CAR Y) (CDR Y)))
-          (RPLACA Y X)))
+          (COND ((NULL Y) (CONS X NIL))
+                ((NLISTP Y) (SYSERROR 8 'ATTACH Y NIL))
+                (T (RPLACD Y (CONS (CAR Y) (CDR Y))) (RPLACA Y X)))))
   
 (BOUNDP
   [LAMBDA (BOUNDPX)
@@ -108,6 +118,9 @@
               (AND (LITATOM BOUNDPX)
                    (OR (NULL (NULL (ASSOC BOUNDPX (ALIST))))
                        (NEQ (CAR BOUNDPX) 'NOBIND])
+  
+(CLOCK
+  (LAMBDA (N) (COND ((NULL N) ((SUBR . CLOCK))) (T (XCALL 6 N)))))
   
 (CHANGEPROP
   [LAMBDA (A P PR)
@@ -239,8 +252,8 @@
           (OR ENV (SETQ ENV (BINDENV X)))
           (SETQ MAPVAL
                 (PROG NIL
-                 A    (COND ((NULL X) (SETQ MAPDONE T) (RETURN T))
-                            ((APPLYSTK FN1 (LIST (CAR X)) ENV)
+                 A    (COND ((NLISTP X) (SETQ MAPDONE T) (RETURN T))
+                            ((APPLYSTK FN1 (LIST (CAR X) X) ENV)
                               (SETQ X
                                     (COND ((NULL FN2) (CDR X))
                                           (T (APPLYSTK FN2 (LIST X) ENV))))
@@ -267,8 +280,20 @@
 (FLOAT
   (LAMBDA (N) (QUOTIENT N 1.)))
   
+(ERRORMESS
+  (LAMBDA (U)
+          (COND ((LISTP U)
+                  ((SUBR . ERRORMESS) (CAR U))
+                  (AND (CDR U) (PRINT (CADR U))))
+                (T ((SUBR . ERRORMESS) U)))))
+  
 (GCGAG
-  (LAMBDA (X) (SYSFLAG 1 X)))
+  (LAMBDA (X) (SYSFLAG 1 (COND (X T)))))
+  
+(GENSYM
+  (LAMBDA (CHAR)
+          (COND ((NULL CHAR) ((SUBR . GENSYM)))
+                (T (PACK (CONS CHAR (CDR (UNPACK ((SUBR . GENSYM))))))))))
   
 (GEQ
   (LAMBDA (A B) (NULL (LESSP A B))))
@@ -351,7 +376,7 @@
 (LISTPUT
   (LAMBDA (LST PROP VAL)
           (-*- LIKE PUT BUT WORKS ON LISTS. INVERSE OF LISTGET)
-          (PROG ((X (OR (LISTP LST) ("LST is not a list."))) X0)
+          (PROG ((X (OR (LISTP LST) (SYSERROR 9 'LISTPUT LST NIL))) X0)
            LOOP (COND ((NLISTP (CDR X))
                         (-*- ODD PARITY - EITHER
                            (A B C)
@@ -381,7 +406,7 @@
   (LAMBDA (LST PROP VAL)
           (-*- USED TO BE CALLED PUTL. LIKE LISTPUT BUT ONLY SEARCHES ONE CDR AT 
              A TIME. INVERSE OF LISTGET1)
-          (PROG [(X (OR (LISTP LST) ("LST is not a list."]
+          (PROG [(X (OR (LISTP LST) (SYSERROR 9 'LISTPUT1 LST NIL]
            LP   (COND [(NLISTP X)
                         (-*- NOTE NO CHECKS FOR LISTS ENDING IN DOTTED PAIRS.)
                         (RETURN (NCONC LST (LIST PROP VAL]
@@ -628,8 +653,12 @@
                         (RETURN (CAR L)))
                       ((SETQ L (TCONC L X)) (GO B])
   
+(RECLAIM
+  (LAMBDA (N)
+          ((SUBR . RECLAIM) (COND ((NUMBERP N) N) (T 0)))))
+  
 (REMAINDER
-  [LAMBDA (A B) (DIFFERENCE A (TIMES B (QUOTIENT A B])
+  [LAMBDA (A B) (DIFFERENCE A (TIMES B (FIX (QUOTIENT A B])
   
 (REMOVE
   (LAMBDA (X L L1)
@@ -640,11 +669,13 @@
   
 (REMPROP
   [LAMBDA (A IND)
-          (PROG ((TEMP A))
-           LOP  (COND ((EQ (CADR TEMP) IND)
+          (PROG ((TEMP A) FOUND)
+           LOP  (COND ((NULL TEMP) (RETURN FOUND))
+                      ((AND (CDR TEMP) (EQ (CADR TEMP) IND))
                         (RPLACD TEMP (CDDDR TEMP))
-                        (RETURN IND))
-                      (TEMP (SETQ TEMP (CDDR TEMP)) (GO LOP])
+                        (SETQ FOUND IND)
+                        (GO LOP))
+                      (T (SETQ TEMP (CDDR TEMP)) (GO LOP])
   
 (REMPROPLIST
   [LAMBDA (A L) (MAPC L '(NLAMBDA (B) (REMPROP A B])
@@ -661,11 +692,57 @@
 (RPLNODE2
   (LAMBDA (X Y) (RPLACA X (CAR Y)) (RPLACD X (CDR Y)) X))
   
+(NCONC
+  (LAMBDA NCL
+          (COND ((NULL (CDDR NCL)) ((SUBR . NCONC) (CAR NCL) (CADR NCL)))
+                (T ((SUBR . NCONC) (CAR NCL) (APPLY 'NCONC (CDR NCL)))))))
+  
+(RPLSTRING
+  (LAMBDA (X N Y)
+          (PROG (LX LY)
+                (OR (STRINGP X) (SETQ X (MKSTRING X)))
+                (OR (STRINGP Y) (SETQ Y (MKSTRING Y)))
+                (SETQ LX (CAR (NLSETQ (NCHARS X))))
+                (SETQ LY (CAR (NLSETQ (NCHARS Y))))
+                (OR (AND LX LY (FIXP N))
+                    (RETURN ((SUBR . RPLSTRING) X N Y)))
+                (AND (LESSP N 0) (SETQ N (PLUS LX N 1)))
+                (AND (GREATERP N 0)
+                     (GREATERP (PLUS N LY -1) LX)
+                     (RETURN (SYSERROR 9 'RPLSTRING Y NIL)))
+                (RETURN ((SUBR . RPLSTRING) X N Y)))))
+  
+(RPT
+  (LAMBDA (RPTN RPTX RPTD RPTV)
+          (SETQ RPTV
+                (PROG NIL
+                 RPTLP
+                      (COND ((GREATERP RPTN 0)
+                              (SETQ RPTV (EVAL RPTX))
+                              (SETQ RPTN (SUB1 RPTN))
+                              (GO RPTLP)))
+                      (SETQ RPTD T)
+                      (RETURN RPTV)))
+          (COND (RPTD RPTV) (T (RETURN RPTV)))))
+  
 (RPTQ
-  (NLAMBDA (N X)
-           (APPLYSTK 'RPT
-             (LIST (EVSTK N (BINDENV N)) X)
-             (BINDENV N))))
+  (NLAMBDA RPTL
+           ((LAMBDA (RPTN RPTV RPTF RPTD)
+                    (SETQ RPTV
+                          (PROG NIL
+                           RPTLP
+                                (COND ((NULL (GREATERP RPTN 0))
+                                        (SETQ RPTD T)
+                                        (RETURN RPTV)))
+                                (SETQ RPTF (CDR RPTL))
+                           RPTL2
+                                (COND (RPTF (SETQ RPTV (EVAL (CAR RPTF)))
+                                            (SETQ RPTF (CDR RPTF))
+                                            (GO RPTL2)))
+                                (SETQ RPTN (SUB1 RPTN))
+                                (GO RPTLP)))
+                    (COND (RPTD RPTV) (T (RETURN RPTV))))
+             (EVAL (CAR RPTL)))))
   
 (RSTRING
   [LAMBDA (N)
@@ -719,8 +796,8 @@
           (OR ENV (SETQ ENV (BINDENV X)))
           (SETQ MAPVAL
                 (PROG NIL
-                 A    (COND ((NULL X) (SETQ MAPDONE T) (RETURN))
-                            ((APPLYSTK FN1 (LIST (CAR X)) ENV)
+                 A    (COND ((NLISTP X) (SETQ MAPDONE T) (RETURN))
+                            ((APPLYSTK FN1 (LIST (CAR X) X) ENV)
                               (SETQ MAPDONE T)
                               (RETURN X))
                             (T (SETQ X
@@ -751,8 +828,46 @@
                             (T (SETQ MAPDONE T) (RETURN (DREVERSE R))))))
           (COND (MAPDONE MAPVAL) (T (RETURN MAPVAL)))))
   
+(SETARG
+  (NLAMBDA (ARGV ARGM ARGX)
+           (CAR (RPLACA (NTH (EVAL ARGV) (EVAL ARGM)) (EVAL ARGX)))))
+  
+(SUBSTRING
+  (LAMBDA (X N M)
+          ((SUBR . SUBSTRING) (COND ((STRINGP X) X) (T (MKSTRING X))) N M)))
+  
 (SUBST
-  (LAMBDA (X Y S) (SUBPAIR (CONS Y) (CONS X) S)))
+  (LAMBDA (X Y S)
+          (PROG (R P)
+                (COND ((NLISTP S)
+                        (RETURN (COND ((AND Y (EQ Y S)) X) (T S)))))
+                (SETQ R (SETQ P (CONS NIL NIL)))
+           LP   (RPLACD P
+                  (CONS (COND ((EQUAL Y (CAR S)) (COPY X))
+                              ((LISTP (CAR S)) (SUBST X Y (CAR S)))
+                              (T (CAR S)))
+                        NIL))
+                (SETQ P (CDR P))
+                (SETQ S (CDR S))
+                (COND ((LISTP S) (GO LP))
+                      ((AND S (EQ Y S)) (RPLACD P (COPY X)))
+                      (T (RPLACD P S)))
+                (RETURN (CDR R)))))
+  
+(TIME
+  (NLAMBDA TIMEL
+           (COND ((NULL TIMEL) ((SUBR . TIME)))
+                 (T ((LAMBDA (TIMEN TIMEC TIMEV)
+                             (OR (AND (FIXP TIMEN) (GREATERP TIMEN 0))
+                                 (SETQ TIMEN 1))
+                             (SETQ TIMEC (CLOCK 2))
+                             (RPT TIMEN '(SETQ TIMEV (EVAL (CAR TIMEL))))
+                             (SETQ TIMEC (DIFFERENCE (CLOCK 2) TIMEC))
+                             (PRIN1 (QUOTIENT TIMEC (TIMES TIMEN 1000.0)))
+                             (PRIN1 " SECONDS")
+                             (TERPRI)
+                             TIMEV)
+                      (EVAL (CADR TIMEL)))))))
   
 (TCONC
   [LAMBDA (P A)
@@ -785,16 +900,16 @@
 )
 (PRINT 'BASIC2FNS)
 (RPAQQ BASIC2FNS
-       (* + - / < <= = > >= ABS ADD1VAR ADDPROP APPLY* ATTACH BOUNDP 
-          CHANGEPROP COPY DEFLIST DOCOLLECT DREMOVE DREVERSE DSORT 
-          DSUBST ENDCOLLECT EQLENGTH EVERY EXPT FIX FLOAT GCGAG GEQ GETDQ GETLIS 
+       (* + - / < <= = > >= ABS ADD1VAR ADDPROP APPEND APPLY* ARG ATTACH BOUNDP 
+          CHANGEPROP CLOCK COPY DEFLIST DOCOLLECT DREMOVE DREVERSE DSORT 
+          DSUBST ENDCOLLECT EQLENGTH ERRORMESS EVERY EXPT FIX FLOAT GCGAG GENSYM GEQ GETDQ GETLIS 
           GETPROPLIST GETTOPVAL INTERSECTION LASTN LCONC LEQ LISTGET LISTGET1 
           LISTPUT LISTPUT1 LOGOUT LSUBST MAP2C MAP2CAR MAPCON MAPCONC MAX 
-          MERGE MERGE--- MIN MINUS MINUSP MKATOM MKSTRING NLEFT NOT NOTANY 
+          MERGE MERGE--- MIN MINUS MINUSP MKATOM MKSTRING NCONC NLEFT NOT NOTANY 
           NOTEVERY NTHCHAR PROPNAMES PUTASSOC PUTDQ PUTPROPS QUIT RATOMS 
-          REMAINDER REMOVE REMPROP REMPROPLIST RPAQ RPAQQ RPLNODE RPLNODE2 
-          RPTQ RSTRING SAVEDEF SETPROPLIST SETQQ SETTOPVAL SIGN SOME STREQUAL 
-          SUB1VAR SUBLIS SUBSET SUBST TCONC UNION UNSAVEDEF))
+          RECLAIM REMAINDER REMOVE REMPROP REMPROPLIST RPAQ RPAQQ RPLNODE RPLNODE2 
+          RPLSTRING RPT RPTQ RSTRING SAVEDEF SETARG SETPROPLIST SETQQ SETTOPVAL SIGN SOME STREQUAL 
+          SUB1VAR SUBLIS SUBSET SUBST SUBSTRING TCONC TIME UNION UNSAVEDEF))
 (RPAQQ BASIC2COMS BASIC2-PACKAGE)
 (RPAQ BASIC2GENNR 11)
 STOP

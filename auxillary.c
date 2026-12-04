@@ -132,6 +132,7 @@ int	f4_close(int lun)
 			bad = 1;
 		Logical_units[lun] = NULL;
 		wr_failed[lun] = 0;
+		f4_prbuf_forget(lun);
 	}
 	return bad ? 2 : 0;
 }
@@ -316,6 +317,86 @@ int	f4_write_lf(int lun)
 }
 
 time_t start_time;
+
+/*   U2.12: ONE PENDING OUTPUT LINE PER UNIT.  PRBUFF IS THE ONLY PRINT LINE   */
+/*   THERE IS, SO A LINE BEGUN ON ONE UNIT AND NOT YET ENDED WENT TO WHICHEVER */
+/*   UNIT WAS SELECTED WHEN THE NEXT TERPRI CAME: (PRIN1 X T) FROM INSIDE A    */
+/*   REDIRECTED SECTION LANDED IN THE FILE, AND A WARNING SENT TO THE TERMINAL */
+/*   IN THE MIDDLE OF A FILE LINE TOOK THE FILE'S TEXT WITH IT.  IOTAB 5 NOW   */
+/*   PARKS THE LINE OF THE UNIT IT LEAVES HERE AND BRINGS BACK THE LINE OF THE */
+/*   UNIT IT SELECTS.  CLOSING A UNIT, AND A RESET, FORGET WHAT IS PARKED.     */
+#define F4_PB_UNITS 100
+#define F4_PB_LEN   160
+static integer f4_pb_buf[F4_PB_UNITS][F4_PB_LEN];
+static integer f4_pb_pos[F4_PB_UNITS];
+static char    f4_pb_has[F4_PB_UNITS];
+
+void f4_prbuf_save(int lun, integer *buf, integer pos)
+{
+    if (lun < 0 || lun >= F4_PB_UNITS)
+	return;
+    memcpy(f4_pb_buf[lun], buf, sizeof f4_pb_buf[lun]);
+    f4_pb_pos[lun] = pos;
+    f4_pb_has[lun] = 1;
+}
+
+int f4_prbuf_load(int lun, integer *buf, integer *pos)
+{
+    if (lun < 0 || lun >= F4_PB_UNITS || !f4_pb_has[lun])
+	return 0;
+    memcpy(buf, f4_pb_buf[lun], sizeof f4_pb_buf[lun]);
+    *pos = f4_pb_pos[lun];
+    f4_pb_has[lun] = 0;
+    return 1;
+}
+
+void f4_prbuf_forget(int lun)
+{
+    if (lun < 0)
+	memset(f4_pb_has, 0, sizeof f4_pb_has);
+    else if (lun < F4_PB_UNITS)
+	f4_pb_has[lun] = 0;
+}
+
+/*   U2.48: THE MANUAL'S CLOCK[N], IN MILLISECONDS.  (CLOCK) WITH NO ARGUMENT   */
+/*   IS STILL MSLFT BELOW, WHOLE SECONDS SINCE START, AS LISPF4 DOCUMENTS IT.   */
+/*     0  TIME OF DAY (SINCE LOCAL MIDNIGHT)                                    */
+/*     1  THE VALUE OF 0 WHEN THE INTERPRETER STARTED                           */
+/*     2  PROCESSOR TIME USED                                                   */
+/*     3  PROCESSOR TIME SPENT IN GARBAGE COLLECTION (GARB ADDS IT UP)          */
+/*   -1 FOR ANYTHING ELSE.  THE CALLER TURNS THE VALUE INTO A SMALL INTEGER.    */
+clock_t f4_gc_ticks = 0;
+
+static long f4_tod_ms(void)
+{
+    struct timespec ts;
+    struct tm *lt;
+    time_t now;
+    long ms = 0;
+    if (timespec_get(&ts, TIME_UTC) == 0) {
+	ts.tv_sec = time(NULL);
+	ts.tv_nsec = 0;
+    }
+    now = ts.tv_sec;
+    lt = localtime(&now);
+    if (lt)
+	ms = ((long) lt->tm_hour * 3600L + lt->tm_min * 60L + lt->tm_sec) * 1000L;
+    return ms + (long) (ts.tv_nsec / 1000000L);
+}
+
+long f4_clock_ms(int n)
+{
+    static long tod0 = -1;
+    if (tod0 < 0)
+	tod0 = f4_tod_ms();
+    switch (n) {
+    case 0:  return f4_tod_ms();
+    case 1:  return tod0;
+    case 2:  return (long) ((double) clock() * 1000.0 / CLOCKS_PER_SEC);
+    case 3:  return (long) ((double) f4_gc_ticks * 1000.0 / CLOCKS_PER_SEC);
+    }
+    return -1;
+}
 
 integer mslft_(integer *i__)
 {

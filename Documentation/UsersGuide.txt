@@ -317,7 +317,7 @@ CURFNS          List of those functions which have been defined
                 before the first time (CURFILE file) was performed.
 CURFILE         Name of the current file (used by the MAKEFILE
                 package).
-FILELST         List of files loaded so far.  Updated by the function
+CURLIBS         List of packages loaded so far.  Updated by the function
                 CURFILE.
 *PRINTLEVEL     The printlevel used by TRACE.
  
@@ -437,8 +437,9 @@ is used to read/write flags with the following meaning:
  
 e)          BASIC I/O FUNCTIONS.
  
-The following functions work as in INTERLISP except that they do not
-have a file argument.
+The following functions work as in INTERLISP.  The file argument is
+optional: T is the terminal, and otherwise it is a logical unit number or
+a file opened by name (see INTERLISP COMPATIBILITY at the end).
  
 (READ)        (RATOM)        (READC)
 (PRINT x)     (PRIN1 x)      (PRIN2 x)     (TERPRI)
@@ -529,17 +530,19 @@ If you need to use logical unit numbers, MAKEFILE and LOAD will prompt you
 for the logical unit number of the file corresponding to the symbolic name
 given to MAKEFILE/LOAD. You may also provide this association with the function
  
-       (OPEN file io no)
-       file   your symbolic name
-       io     I or INPUT for input files
-              O or OUTPUT for output files
-              other for input/output files
-       no     FORTRAN logical unit
+       (OPEN lfn file status form)
+       lfn    FORTRAN logical unit (10-30)
+       file   the file name, a string
+       status OLD for an existing file, NEW to create one
+       form   FORMATTED for text, UNFORMATTED for images
  
-and if you have no further use of the file you may remove its logical
-unit number by
+and if you have no further use of the file you close the unit by
  
-       (CLOSE file)
+       (CLOSE lfn)
+
+OPEN answers the unit number, or NIL if the file could not be opened.
+(OPEN0 file input NIL) picks a free unit itself: input = T opens an
+existing file for reading, NIL creates one for writing.
 
 
 For systems allowing references to physical file names MAKEFILE, LOAD,
@@ -609,7 +612,20 @@ commands exist:
         any other input is evaluated and value is printed.
  
 In addition to BREAK1, the functions BREAK0 BREAK UNBREAK REBREAK and
-TRACE are defined and work as in INTERLISP.
+TRACE are defined.  BREAK0, BREAK, UNBREAK and REBREAK work as in
+INTERLISP, including the list forms (BREAK (fn when coms)),
+(BREAK0 '(f1 f2) when) and (BREAK0 '((f1 f2) IN (g1 g2)) when).
+Breaking a function that is already broken replaces the break.
+
+TRACE has the INTERLISP arguments - (TRACE fn), (TRACE (fn v1 v2)) to
+show only v1 and v2 on entry, (TRACE (fn)) to show only the value - but
+it is built on ADVISE, not on BREAK0.  A traced function is therefore on
+ADVISEDFNS, not BROKENFNS, and it is UNTRACE (or UNADVISE), not UNBREAK,
+that removes the trace.  The output is "--] fn (args)" on entry and
+"[-- fn value" on exit.
+
+After an error in a SUBR - (CAR 5), say - RETURN x in the break gives x
+as the value of that call and the computation goes on.
  
 There also exists a function BREAK11, which is a LAMBDA version of
 BREAK1 (which in turn is a NLAMBDA) and a function UNTRACE.
@@ -649,7 +665,7 @@ EDIT
  
 Several edit functions are implemented:
  
-        (EDITF fn edcom)      edit a function.  Value = NIL.
+        (EDITF fn edcom)      edit a function.  Value = fn.
         (EDITS s edcom)       edit any s-expr.  Value = s
 	(EDITP s edcom)       edit the property list associated with s
                               edcom = list of edit commands
@@ -673,7 +689,7 @@ Display:
 
 Positioning the cexpr:
  
-        !                sets cexpr to top level expression
+        ! or ^           sets cexpr to top level expression
         n                Set cexpr to the n'th element of cexpr.
         -n               Set cexpr to the n'th element from the end of cexpr.
 	0                ascend one level.
@@ -682,7 +698,14 @@ Positioning the cexpr:
         UP               Ascend one level but only display elements to the
 	                 right of the original cexpr.
         F expr           searches the first occurrence of expr
-                         in the cexpr regardless of level
+                         in the cexpr regardless of level.  In expr,
+                         & matches any one element and -- any run of
+                         elements:  F (SETQ X &)   F (COND (& --))
+        \                back to where cexpr was before the last F, ^,
+                         _ or (\ atm);  \ again goes forward again
+        \P               back to where cexpr was at the last P/PP/?/??
+        MARK             remember the current position (a stack)
+        _                go to the last MARK;  __ does that and forgets it
 
         (MARK atm)       Set atom atm to the current edit position.
 	(\ atm)	         Go to position marked by atom atm
@@ -697,7 +720,8 @@ Expression editing:
   Replacing:
         (n e1 ...)       n >= 1 replaces the n'th expression by e1 ...
         (: e1 ...)       Replaces the entire current expression by e1 ...
-        (R x y)          All occurrences of x are replaced by y in cexpr.
+        (R x y)          All occurrences of x are replaced by (a copy of)
+                         y in cexpr.  NOT FOUND if there is none.
         (MBD e1 ...)     Replace cexpr with e1 ... and allow * to represent
 	                 the original expression.
 	                 Ex.:  We have (PRINT X) and we want
@@ -720,6 +744,9 @@ Expression editing:
   Global editing:
 
         S x              Set x to the current expression.
+        (S var . loc)    SETQ var to the expression the commands loc
+                         lead to (the current one if loc is empty);
+                         cexpr does not move.  Ex.: (S V 2 1)  (S V COND)
 	(US x cmds)      Execute edit commands cmds with the ability to
 	                 utilize the expression in atom x
 	S and US can be used in different edit sessions.
@@ -880,3 +907,132 @@ There is no special floating point arithmetic.  Instead, as long as
 all operands in a computation are integers, integer arithmetics is used.
 If any operand is floating, floating point arithmetics is performed.
  
+
+
+INTERLISP COMPATIBILITY
+-----------------------
+
+The functions below take the forms the Interlisp Reference Manual (October
+1978) gives them, next to the LISPF4 forms described above.
+
+Lists and arguments
+
+   (APPEND l1 l2 ... ln), (NCONC l1 l2 ... ln)    any number of lists.
+   (ARG x m), (SETARG x m v)    the m'th argument of a nospread function
+        (LAMBDA x ...).  NOTE: in LISPF4 x is bound to the LIST of
+        arguments, not to their number; use (LENGTH x) for the count.
+   (EVERY l fn), (SOME l fn)    fn is called with the element and the
+        tail it heads; the walk ends at a non-list.
+   (SUBSTRING x n m)    x need not be a string: (SUBSTRING 'ABCDEF 2 4)
+   (GENSYM c)           a new atom beginning with c instead of A.
+   (RECLAIM), (RECLAIM 'LISTP)   an ordinary collection.
+   (GCGAG x)            any non-NIL x turns the messages on.
+   (ERRORMESS '(n x))   prints message n and x.
+
+Files
+
+   PRIN1, PRIN2, PRINT, TERPRI and SPACES take a file as their last
+   argument, and READ, RATOM and READC take one as their only argument:
+        (PRIN1 "PLEASE WAIT" T)  (TERPRI T)       T is the terminal
+        (PRINT X "out.dat")  (READ "in.dat")       a file opened as below
+        (PRINT X 12)                               or a logical unit
+   Each output file keeps its own unfinished line, so text sent to T in
+   the middle of a line being built for a file reaches the terminal and
+   the file's line is not disturbed.  A file that is not open is an error.
+
+   (INFILE f)     open f for input and make it the primary input.
+   (OUTFILE f)    create f and make it the primary output.
+   (INPUT f), (OUTPUT f)    make an open file (or T) primary;  with no
+                  argument, tell which one is.  All four return the
+                  previous primary file, so (OUTPUT (OUTPUT T)) and
+                  (SETQ OLD (OUTFILE "x")) ... (OUTPUT OLD) work.
+   (CLOSEF f)     close f.  (CLOSEALL) closes every file opened this way.
+   (OPENP f)      f if it is open;  (OPENP) lists the open files.
+   (RENAMEFILE old new), (DELFILE f)
+
+   NOTE: the LISPF4 top level reads from the primary input, so (INFILE f)
+   typed at the terminal makes the system read its commands from f.  Use
+   it inside a function, and switch back with (INPUT T) or (INPUT old).
+   Reading past the end of such a file gives the atom STOP.
+
+   (PRINTLEVEL n m) and (PRINTLEVEL '(n . m)) also set the PRINTLENGTH
+   to m (a negative m means no limit).  The value is still the old level.
+
+   (PRETTYPRINT '(fn1 fn2 ...)) prettyprints;  an atom is taken as the
+   variable holding the list.  A name with a value but no definition has
+   its value printed, any other name gives (name NOT PRINTABLE).
+   (PP fn ...) always prints on the terminal.
+
+   MAKEFILE accepts a file command list as the value of fileCOMS, as in
+   Interlisp, when every element of it is an atom or one of the commands
+   FNS VARS PROP IFPROP PROPS ADDVARS COMS P E or (* comment):
+        (RPAQQ FOOCOMS ((FNS * FOOFNS) (VARS FIE) (PROP MACRO FOO1)))
+        (MAKEFILE 'FOO "foo.lisp")
+   Anything else in fileCOMS is a description, as before, and the
+   commands are taken from fileVARS.
+
+   DECLARE (a no-op, so a declaration in a function body is harmless),
+   DECLARE: (evaluates its forms, honouring DONTEVAL@LOAD / EVAL@LOAD) and
+   PRETTYCOMPRINT exist so that a file in Interlisp's layout can be loaded.
+
+Time
+
+   (CLOCK n)      n = 0  time of day in milliseconds
+                  n = 1  the value of (CLOCK 0) when LISPF4 started
+                  n = 2  processor time used, in milliseconds
+                  n = 3  processor time spent collecting, in milliseconds
+                  (CLOCK) is still whole seconds since startup.
+   (TIME form n)  evaluates form n times (once if n is omitted), prints
+                  the processor time per evaluation and returns the last
+                  value.  (TIME) is still the time of day.
+
+Break, trace, advise
+
+   UNBREAK also removes a TRACE.  (UNBREAK T), (REBREAK T), (UNADVISE T)
+   and (READVISE T) act on the function most recently broken, unbroken,
+   advised or unadvised.
+   (HELP m1 m2) prints its messages and enters a break, so RETURN x, !
+   and BT work there;  OK returns NIL.
+   Lists typed in a break are recorded in the history when it is on.
+
+History
+
+   (REDO n) and (HFIX n) take a negative n to count back from the last
+   event, and a pattern:  (REDO 'PLUS) redoes the last event containing
+   PLUS.  REDO, ?? and FIX typed alone at the top level mean (REDO), (??)
+   and (HFIX), unless they have been given a value as variables.
+   (LISPX form) evaluates form and returns its value.
+
+Editor
+
+   See the editor section for ^, the & and -- patterns of F, MARK, _, __,
+   \, \P and (S var . loc).  Also:  NIL is a command that does nothing;
+   BI, BO, LI, LO, RI and RO take negative numbers, counted from the end;
+   a command list given to EDITF/EDITS/EDITP is copied before it is used;
+   EDITF on a built-in function says NOT EDITABLE.
+
+More Interlisp functions (ilisp.lisp, part of basic.img)
+
+   These work as the Interlisp manual describes:
+
+   IPLUS ITIMES IDIFFERENCE IMINUS IQUOTIENT IREMAINDER    integer arithmetic
+   IGREATERP ILESSP IGEQ ILEQ IEQP IMIN IMAX               (floats are truncated)
+   EQP                    EQ, or numbers of equal value
+   (ERROR m1 m2 nobreak)  print the messages and signal an error:  a break,
+                          or a return to the enclosing ERRORSET
+   (ERROR!)               return to the enclosing ERRORSET without a message
+   FNTYP ARGTYPE NARGS ARGLIST EXPRP SUBRP    what kind of function, and its
+                          arguments.  Every FSUBR is reported as FSUBR*.
+   (MOVD from to copyflg) give TO the definition of FROM
+   (SORT data comparefn)  destructive sort;  comparefn NIL = ALPHORDER,
+                          T = ALPHORDER on the CARs
+   (LDIFF x y z)          the elements of x before its tail y
+   (MKLIST x)             x if it is a list or NIL, else (LIST x)
+   CAAAAR ... CDDDDR      the sixteen four-deep combinations
+   (STRPOS x y start skip anchor tail)   position of x in y
+   (TAB pos minspaces file)              space to column pos
+   (LINELENGTH n)         set or read the right margin
+   (RESETVAR var value form)             evaluate form with the top-level
+   (RESETFORM (fn arg) form ...)         value of var, or a system setting,
+   (RESETLST form ...) with (RESETSAVE ...)  changed, and put it back however
+                          the form ends

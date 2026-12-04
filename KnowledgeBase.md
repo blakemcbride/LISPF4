@@ -1367,7 +1367,8 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   sets a flag (`ERRDONE`, `MAPDONE`) on every exit of its own and, when its `PROG` comes
   back without it, re-issues `(RETURN value)` from outside the `PROG` -- which reaches the
   caller's.  **A library function written with `PROG` that evaluates caller code needs
-  this**; `MAPC`, `MAPCAR` and `RPT` are C and never had the problem.
+  this**; `MAPC` and `MAPCAR` are C and never had the problem (`RPT` was C then; it is
+  Lisp since the twelfth pass and follows this rule).
   `tests/cases/p8-return-through.lsp`.
 - **A broken function saw the break loop's `COM` and `AL` (P7).** `BREAK11` evaluates the
   function body and whatever is typed at the break inside its own `PROG`, so its locals
@@ -1452,6 +1453,202 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   raw `SYSERROR` SUBR cannot raise an error about its own argument without recursing,
   and `mess_` clamps.
 
+### Twelfth pass: Interlisp-manual conformance (2026-12-04)
+
+`.blake/UnmatchedFunctionality.md` compares LISPF4 with the October 1978 Interlisp manual.
+Its 32 Priority 1 items -- wrong values, damaged structures, forms silently ignored -- are
+fixed here; the `u`-series cases in `tests/` cover them.  Two are in C, the rest in Lisp.
+
+- **`RETURN x` after a SUBR argument error supplies the value (U1.17).** `L1712`/`L1713`
+  build a block on the `JACK`/`JILL` stack for every SUBR call, and only the normal exit at
+  `L998` drops it.  A SUBR that rejected an argument went to `L25000`-`L25040` and on to
+  `L2400` with that block still on top; `SYSERROR` ran above it and returned to the SUBR's
+  caller with the dead block in place.  The caller -- `R-8`, storing an evaluated argument
+  -- took it for its own, found "all arguments evaluated" and dispatched the failed SUBR
+  again, so the break's `RETURN 7` raised the same error instead of supplying 7.  `L25045`
+  now pushes return channel 19 (= `L998`) before `L2400` when the top block has the shape
+  the SUBR call left (`JACK(TOPS) = 0`, form slot `SFORM` from `EVAL` or the SUBR atom from
+  `APPLY`).  A non-local exit (`GO* ERRORSET`, `!`) unwinds `IP` itself.  Errors that reach
+  `L2400` by another route (array subscripts 21/28, the keyboard interrupt 26, environment
+  errors 18) are unchanged.
+- **`ASSOC`/`SASSOC` answer NIL when the list ends in a non-list (U1.11)** (`L12659`,
+  `L12719`); they returned the tail the walk stopped on.  **`(RPLACD NIL NIL)` is allowed
+  (U1.14)**, as the manual says; anything else into NIL is still an error.
+- **The top level catches a stray `RETURN` (U1.9).** `RETURN` is dynamic: it leaves the
+  innermost `PROG` on the stack, whoever wrote it, and `ERRORSET`, `EDMSG` and others are
+  built on that.  At top level the innermost `PROG` was `LISPX`'s own, so `(RETURN 5)`
+  ended the top level (`--- LISPX drop-thru`).  `LISPX` now evaluates each form inside a
+  `PROG` of its own with a done-flag, and reports error 6 (`RETURN outside PROG`) when the
+  form left it early.  A `RETURN` in a function called from somebody's `PROG` still leaves
+  that `PROG` -- that is the design, not a defect.  `LISPX` clears its value variable before
+  each read; holding the last value there kept a dead array alive across a collection
+  (`n1-array-gc`).
+- **`RPT`, `RPTQ` are Lisp now (U1.7).** The SUBR could not bind `RPTN`.  `RPT` is
+  `(LAMBDA (RPTN RPTX ...) ...)` and `RPTQ` a nospread NLAMBDA that runs all its forms;
+  both evaluate in the caller's dynamic environment, so only `RPTN`, `RPTX`, `RPTV`,
+  `RPTL`, `RPTF`, `RPTD` shadow anything.  Being written with a `PROG` that evaluates
+  caller code, both follow P8's rule: a done-flag (`RPTD`) is set on their own exits, and a
+  `PROG` that comes back without it re-issues the `RETURN` to the caller's.  Their labels
+  are `RPTLP`/`RPTL2` so that a `(GO LP)` in the repeated form reaches the caller's label.
+  The SUBR is still reachable as `((SUBR . RPT) n form)`.
+- **`SUBST` is Lisp now (U1.10).** `(SUBPAIR (CONS Y) (CONS X) S)` substituted for tails
+  equal to a list and for NIL tails.  The new one walks the spine in a loop (no stack per
+  element), substitutes for a tail only when `old` is a non-NIL atom, and copies `new` at
+  each substitution.  `ADVISE-BODY` and the editor's `US` and `MBD` go through it.
+- **`DEFINEQ` (U1.8)** takes `(name args . body)` as well as `(name definition)` and
+  returns the list of names (it returned NIL), so a session or a `LOAD` with `PRINTFLG`
+  shows them.
+- **`REMPROP` removes every occurrence (U1.12); `REMAINDER` truncates the quotient for
+  floats (U1.15); `LISTPUT`/`LISTPUT1` raise error 9 on a non-list (U1.13)** -- they had the
+  message string in function position; **`ATTACH` (U1.14)** conses for NIL and raises
+  error 8 for any other atom instead of rewriting its value cell and property list.
+- **`RPLSTRING` has a Lisp front end (U1.16)** that converts non-strings with `MKSTRING`,
+  counts a negative start from the end, and raises error 9 when the replacement does not
+  fit (the SUBR truncates silently).  Anything it cannot measure -- a float start, a forged
+  substring -- goes to the SUBR as it came, so the SUBR's own checks (N44) still decide.
+- **Editor (U1.1-U1.6).** `EDTAILP` answers "is the current expression a proper tail",
+  the test `MBD`, the last-element delete and `XTR` all needed.  `MBD` substitutes the
+  tail's first element (it substituted the tail into itself: a circular list after any
+  `F atom`), and with no `*` wraps `(e1 ... em *)`.  `(1)` on the last cell of a list cuts
+  it off its predecessor (`EDPREV`) and makes that tail current.  `XTR` records what it
+  found with the internal command `(LISPF4-XS mark)`, which takes the element rather than
+  the tail and answers `NOT FOUND` if the search left the marked expression (the edit
+  chain no longer has the mark's chain as a tail).  `(RI n m)` with m < 1, `(n THRU m)`,
+  `(n TO m)` and `(BI n atom)` are `ILLEGAL COMMAND`.
+- **`BREAK`, `BREAK0`, `TRACE` (U1.18-U1.20).** `BREAK` applies `BREAK0` to a list that
+  is not `(f IN g)`.  `BREAK0` maps over a list of functions and over
+  `((f1 f2) IN (g1 g2))` (`DEBUG-INLIST` expands it), and on a broken function replaces
+  the break, storing the new `when`/`coms` for `REBREAK`.  `TRACE` takes `(fn v1 ...)` and
+  `(fn)`: `TRACE-PRINT`'s flag is `T` or `(ONLY . forms)`.  `BREAK`, `TRACE` and `ADVISE`
+  unwrap `(QUOTE x)` -- without that, the new list forms would read `'FOO` as the two
+  functions `QUOTE` and `FOO`.
+- **`ADVISE` (U1.22-U1.25).** The advised body is now
+  `(PROG (!VALUE . binds) (SETQ !VALUE (PROG NIL (PROGN . before) (RETURN body))) (PROGN . after) (RETURN !VALUE))`,
+  the manual's shape, so a `RETURN` in BEFORE advice sets `!VALUE` and the AFTER advice
+  still runs.  `AROUND` substitutes the body for `*` in the advice.  `where` is honoured
+  for `FIRST`/`TOP` (anything else appends; editor locations are not supported).  A list
+  of functions, and `((f1 f2) IN (g1 g2))`, are mapped; a single undefined function is
+  error 2.  `ADVISE1` still answers NIL for one, which `TRACE` relies on (N19).
+- **`(REDO n)` and `(HFIX n)` typed in a break are executed (U1.21).** They return the
+  event, and only `LISPXREAD` evaluated it; `BREAK11` does the same for those two.
+- **File package (U1.26-U1.30).** `MAKEFILE` and `SYSOUT` refuse a NIL file name.  The
+  command dispatch is a function, `MAKEF-COM`, so `COMS` can recurse; it writes
+  `(VARS (var form))` as `(RPAQ var form)`, `PROPS`, `ADDVARS` (as `ADDTOVAR`, which
+  `makef.lisp` now defines) and skips `(* text)`.  An unknown command prints
+  `BAD PRETTYCOM` and abandons the `MAKEFILE` through `ERRORB`.  `(PROP p a1 a2)` writes an
+  atom only if it has the property (`PROPNAMES`), and says so otherwise.  `PRETTYPRINT`
+  binds `AL` when `MAKEFILE` has not.  `FILECREATED` prints nothing for a NIL header.
+- **`IF` (U1.31, `ifdo.lisp`).** The keyword form is parsed left to right by `IF-K`.
+  The old right-to-left state machine dropped whatever it did not expect.
+- **Print-name space.** The new functions (this pass, the next and `ilisp.lisp`) take 1157 characters of it, and `n1-array-gc`
+  and `n4-prin1-ip` are tuned to what is free; see `tests/README.md` before adding names,
+  strings or `(-*- ...)` comments to an image-loaded file.
+
+### Thirteenth pass: Interlisp-manual conformance, Priority 2 (2026-12-04)
+
+The Priority 2 items of `.blake/UnmatchedFunctionality.md` are functions that share a
+name with Interlisp but not a contract.  The rule followed: give the function the manual's
+behaviour **where that can sit beside LISPF4's own**, and leave it where the two conflict
+(`*` is `TIMES`, `READFILE` evaluates, `RSTRING`, the nospread convention, the integer
+range, ...).  The report lists both groups.  Cases `u8`-`u12`.
+
+- **One pending output line per unit (U2.12, C).** `PRBUFF` was the only print line, so
+  text printed to one unit and not yet ended went to whichever unit was selected at the
+  next `TERPRI`.  That made a per-call file argument impossible -- `(PRIN1 X T)` inside a
+  redirected section landed in the file -- and it also meant a warning sent to the terminal
+  in the middle of a file line took the file's text with it.  `IOTAB 5` (`L12730`) now
+  parks the line of the unit it leaves (`f4_prbuf_save`) and brings back the line of the
+  unit it selects (`f4_prbuf_load`, else a blank line at `LMARG`).  `f4_close` forgets a
+  closed unit's line and the reset at `L1` forgets them all.  Only the `IOTAB` route does
+  this; C code that assigns `LUNUT` directly (the reset, `MESS`) behaves as before.
+- **File arguments are Lisp wrappers (U2.12).** `PRIN1`, `PRIN2`, `PRINT`, `SPACES` were
+  already Lisp (`io1.lisp`); `TERPRI`, `READ`, `RATOM`, `READC` are now Lisp over
+  `((SUBR . name))`.  `FILE-UNIT` turns `T`, a unit number or an open file name into a
+  unit and raises error 7 for anything else.  **So an extra argument to these functions is
+  no longer ignored** -- `BREAK11`'s `GO` command used `(PRINT v (PRIN2 fn) (PRIN1 " = "))`
+  for its evaluation order and was rewritten.  The print wrappers keep `(PRIN0 X ...)` as a
+  direct body form: an error `PRIN0` leaves pending (`IBREAK`) is labelled by the next form
+  `EVAL` reaches, and `f1-substring` shows those labels.  `FILE-IN` names its unit with
+  `(XCALL 3 u)` for the read, so a per-call read at end of file answers `STOP` instead of
+  reading the terminal.
+- **Files by name (U2.13)** are a table, `*OPENFILES`, of `(name-string . unit)` in
+  `makef.lisp`: `INFILE`, `OUTFILE`, `INPUT`, `OUTPUT`, `CLOSEF`, `CLOSEALL`, `OPENP`,
+  `RENAMEFILE`, `DELFILE`, over `OPEN0`/`INUNIT`/`OUTUNIT`/`XCALL`.  The table is not
+  cleared by `SYSIN`; an image saved with files open would carry stale entries.
+- **`CLOCK n` and `TIME form` (U2.47, U2.48).** `(XCALL 6 n)` is new: `f4_clock_ms` in
+  `auxillary.c` gives milliseconds of time of day (0), its value at start (1), processor
+  time (2) and time inside `garb_` (3, summed there with `clock()`).  `CLOCK` is a Lisp
+  wrapper -- no argument is still the SUBR (whole seconds) -- and `TIME` an NLAMBDA that
+  is the SUBR with no argument and the manual's timer with one.  No cons count: there is
+  no counter.
+- **`APPEND`, `NCONC` (U2.1)** are nospread Lisp functions over the two-argument SUBRs,
+  so every call now costs a lambda entry.  `SUBSTRING` (U2.8), `GENSYM` (U2.10),
+  `RECLAIM`, `GCGAG` (U2.11) and `ERRORMESS` (U2.26) are wrappers of the same kind.
+  `RECLAIM` maps only NIL and non-numbers to 0; a number out of range is still an error
+  (F11).  `ARG`/`SETARG` (U2.2) index the argument *list*; the count convention is not
+  changed.  `EVERY`/`SOME` (U2.4) pass `(element tail)` and stop at a non-list.
+- **`PRETTYPRINT` (U2.17)** is now the user-level function (always pretty, atom = variable,
+  value or `NOT PRINTABLE` for a non-function); the old body is `PRETTYPRINT1 (L OPT)`,
+  which `MAKEFILE` and `PP` call.  `PP` prints on the terminal.
+- **`MAKEFILE` and `fileCOMS` (U2.21).** `fileCOMS` is a description in LISPF4 and a
+  command list in Interlisp.  It is taken as commands (`COMSC`) only when it has at least
+  one list element and every element is an atom or a list headed by a known command; then
+  the commands are run through `MAKEF-COM`, `fileVARS` is not consulted, and the automatic
+  `DEFINEQ` of `fileFNS` is skipped if the commands have an `FNS` of their own.
+- **`BROKENFNS` and `ADVISEDFNS` are most-recent-first (U2.29)**: `BREAK0` and `ADVISE1`
+  move the function to the front (with `DREMOVE`/`ADDLIST`, which do not call `CONS` --
+  `(TRACE CONS)` runs `ADVISE1` three times with `CONS` already advised).  `DEBUG-LAST`
+  picks the first one in the wanted state for the `T` forms.  "Most recently unbroken" is
+  therefore "most recently broken among those now unbroken".
+- **`HELP` is a break (U2.30)**: it prints on the terminal and calls `BREAK11`, which does
+  its own unit switching; `OK` returns NIL as the old private loop did.
+- **History (U2.31-U2.33).** `HIST-EVENT` resolves NIL, a positive or negative number, or a
+  pattern (most recent event equal to it, headed by it, or containing it).  `LISPXREAD`
+  turns the bare atoms `REDO`, `??`, `FIX` into calls unless they are bound.  `BREAK11`
+  records lists typed at its prompt (`BREAK-RECORD`), not atoms -- recording `OK` would make
+  the next `(REDO)` evaluate `OK`.  `(LISPX form)` evaluates and returns; with no argument
+  it is the top-level loop the interpreter enters.
+- **Editor (U2.34-U2.46).** `EDMATCH` replaces `EQUAL` in the two finders: `&` is any
+  element, `--` any run of elements.  Three new `PROG` variables in `EDITS-INT`:
+  `EDMARKS` (the `MARK` stack), `EDUNFIND` (chain before the last `F`, `^`, `_`, `(\ a)`;
+  `\` swaps), `EDLASTP` (chain at the last print; `\P`).  Saved chains share cells with the
+  live one, and `NX` on a tail and the last-element delete `RPLACA` the chain, as named
+  marks always could.  `(S var . loc)` is built like `XTR`: mark, the location commands,
+  `(LISPF4-SV var)` which `SETQ`s in `EDENV`, back to the mark.  `EDSUBST` counts into
+  `EDRN` and copies; no replacement is `NOT FOUND`, which in a command list abandons the
+  edit (N36).  Negative positions are converted at `CONT`.
+- **Not done, and why**: see the table at the head of Priority 2 in the report.  Two were
+  tried and withdrawn: `LOAD` stopping at a `NIL` datum (the manual says so; N15 removed
+  exactly that as a defect), and `RECLAIM` accepting any number (F11).
+
+### `ilisp.lisp` (2026-12-04)
+
+Group A1 of `.blake/MissingFunctionality.md`, loaded into `basic.img` by `script.2` after
+`makef.lisp`.  It takes the image from about 18,500 to 20,150 cells in use and from 982 to
+1,030 atoms, and that first broke six cases for reasons that had nothing to do with the
+new code.  They were loosened rather than the image kept small: the cases that squeeze
+list space now start with `-c30000` (it was 20000, which could no longer hold the image);
+`n5-printfail-nchars` accepts `#nnn` or `#nnnn` for a new array; and `i6-corruptimg`, which
+flipped the byte at offset 7850 because that was inside the print-name index table, now
+walks a window (6000-16000) and requires that nothing there kills the interpreter and that
+something is refused.
+
+- **`SUBRARGS`** is the package's table of SUBR argument counts, `((0 ...) (2 ...) (3 ...)
+  (N ...))`, anything not listed taking one argument.  It is a copy of the SUBR groups of
+  `SYSATOMS` and has to follow them.  `FNTYP`, `NARGS` and `ARGLIST` use it; all FSUBRs
+  are reported as `FSUBR*`.  They look at `(GETD fn)`, so a builtin that has a Lisp wrapper
+  (`APPEND`, `PRINT`, `CLOCK` ...) is reported as the expr it is.
+- **`ERROR`** follows `SYSERROR`'s protocol: set `LASTERRORN` (17), print on the terminal
+  if `ERRFLG`, `(GO* ERRORSET)`, and only then break through `BREAK11` (or `RESET` when
+  `nobreak`).  LISPF4's message 17 is not "ERROR".
+- **`RESETLST`** marks `*RESETLST`, runs its forms under `ERRORSET`, drains to the mark and
+  re-raises with `ERRORB` if there was an error.  `RESETSAVE` pushes the restoring form:
+  `(SETTOPVAL 'var 'old)`, `(fn 'old-state)`, or the caller's own second argument.  The
+  entries are ordinary `*RESETLST` forms, so `LISPX`'s drain after a reset runs them too.
+  A `RETURN` or `GO` out of the forms skips the drain until the next reset.
+- **`SORT`** is `DSORT` with `comparefn` = T mapped to `ALPHORDER` on the CARs.
+- **`TAB`** takes the print position as `(PRINTPOS)` - 1, so column counts match the manual.
+
 ## File Structure
 
 ### C Source Files (the working code)
@@ -1491,6 +1688,7 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
 | `struct.lisp` | Named data structures package |
 | `astruct.lisp` | Association-list structure package - `A*` functions paralleling struct's `S*`. Despite the name it uses no arrays; `AMAKE` builds nested `CONS` pairs |
 | `quote.lisp` | Macro-quote / skeleton building (`MQUOTE`, `MQ`, `COMBINE-SKELS`, `ISCONST`) |
+| `ilisp.lisp` | Basic Interlisp functions LISPF4 lacked (group A1 of `.blake/MissingFunctionality.md`): the `IPLUS` family, `EQP`, `ERROR`/`ERROR!`, `FNTYP`/`ARGLIST`/`NARGS`/`ARGTYPE`/`EXPRP`/`SUBRP`, `MOVD`, `SORT`, `LDIFF`, `MKLIST`, four-deep `C....R`, `RESETVAR`/`RESETFORM`/`RESETLST`/`RESETSAVE`, `STRPOS`, `TAB`, `LINELENGTH`. In `basic.img` |
 | `static.lisp` | Static (persistent) variables: `CREATE-STATIC`, `ADD-STATIC`, `GET-STATIC`, `SAVE-STATIC`, `DELETE-STATIC` |
 | `printa.lisp` | Array printing |
 | `schum.lisp` | "SCHUM programming system" - an explicit-control evaluator for a Scheme-like language: `SEVAL`/`SCHAPPLY` driven by a `**PC**` register, with closures, environments and frames |

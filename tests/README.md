@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 164   failed: 0   known failures: 0   unexpected passes: 0
+passed: 206   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -511,6 +511,73 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p27-gbc-blank-line` | 3000 lines printed to a file selected with `OUTUNIT`, with cell collections on the way (`-c20000`): the file has exactly 3000 lines and none is blank | 3061 lines -- one empty line per collection |
 | `p18-lisp-items` | `MAKEFILE` of a package listing an undefined function warns `IS UNDEFINED - NOT WRITTEN`, completes, and writes no `(NOSUCHFN NIL)`; `(NOT NIL)` is `T`; `HFIX` on an atom entry says `(NOT EDITABLE)` and the history gains no `NIL` | the file defined `NOSUCHFN` as `NIL`; `Undefined function NOT`; a `NIL` history entry |
 | `p18-builtin-items` | `(ARRAY 5)` and `(ARRAY 5 2)` have sizes `(5 0 0)` and `(5 2 0)`; `(IOTAB 5 5)`, `(IOTAB 1 6)` and either with unit 4 are errors, and the proper units still select | `Illegal argument ARRAY - NIL`; `(IOTAB 5 5)` accepted and output lost |
+
+## U-series cases (Interlisp-manual conformance, 2026-12-04)
+
+These cover the 32 Priority 1 items of `.blake/UnmatchedFunctionality.md` -- places where
+LISPF4 had a function the Interlisp manual describes and gave a wrong value, damaged a
+structure or ignored a form. Each case fails on the pre-fix build. `u1`-`u6` need the old
+*image* as well as the old interpreter (most of the fixes are in the `.lisp` layer), and
+`u7` needs the old `ifdo.lisp`, which it copies from `$ROOT`.
+
+| Case | Asserts | Before the fix |
+|---|---|---|
+| `u1-editor` | `MBD` on a tail wraps the tail's first element; `(MBD SETQ X)` without `*` is `(MBD (SETQ X *))`; `(:)` deletes a last element, and the current expression is then the tail before it; `(RI n m)` with m < 1, `(n THRU m)`, `(n TO m)` and `(BI n atom)` are `ILLEGAL COMMAND`; `(XTR atom)` extracts the atom, and a search that leaves the current expression is `NOT FOUND` | a circular structure; `(T SETQ X)`; `ILLEGAL COMMAND`; shared or circular cells; `(T TO 3 3)`; `(PROG NIL (Y) ...)`, `(PROG NIL (RETURN Z) (RETURN Z))` |
+| `u2-lists-arith` | `RPTQ` runs all its forms and `RPTN` counts down in `RPT` and `RPTQ`; a `RETURN` or `GO` in the repeated form still reaches the caller's `PROG`; `DEFINEQ` takes `(name args . body)` and returns the names; `SUBST` leaves tails alone unless `old` is a non-NIL atom, and copies `new`; `ASSOC`/`SASSOC` answer NIL for a dotted end; `REMPROP` removes every occurrence; `LISTPUT`/`LISTPUT1` on a non-list are an argument error; `(ATTACH x NIL)` is `(x)`, `(RPLACD NIL NIL)` is allowed, `ATTACH` on an atom is an error; `REMAINDER` of floats; `RPLSTRING` converts, takes a negative start and refuses what does not fit | `11` and 1; `Unbound variable RPTN`; `Undefined function APPLY - (X Y)`; `(A D . A)`; `B`; `(B 2 A 3)`; `Undefined function APPLY - "LST is not a list."`; a corrupted atom; `0.`; `"AXYDLO"` |
+| `u3-error-return` | `RETURN x` in the break after a SUBR argument error gives `x` as that call's value -- `(LIST 5 (CAR 5))` / `RETURN 7` is `(5 7)` -- from `EVAL`, from `APPLY`/`MAPCAR`, and twice in one form; `ERRORSET`/`NLSETQ` and `!` unchanged; `(RETURN 5)` at top level, and from a function with no `PROG` above it, is `RETURN outside PROG`, and the session goes on. The last lines pin what is *not* changed: a `RETURN` in a function called from a `PROG` still leaves that `PROG` | the same error again and a second break; `--- LISPX drop-thru` |
+| `u4-break-trace` | `(BREAK FOO (FIE (GREATERP N 5) (GO)))` breaks `FIE` only when N > 5; `(BREAK 'FOO)`; `BREAK0` on a broken function replaces the condition, and `REBREAK` brings the new one back; `BREAK0` over a list and over `((f1 f2) IN (g1 g2))`; `(TRACE (G Y))`, `(TRACE (G))`, `(TRACE (G (PLUS X Y) X))`; `(REDO 1)` in a break runs the event | `(FOO NIL)` and no break; `(NIL)`; the old condition; `NIL`; `(NIL)` and no trace; the form printed twice and not run |
+| `u5-advise` | `AROUND` advice wraps the body and nests; `FIRST`/`TOP` put advice first, also after `READVISE`; a `RETURN` in BEFORE advice still runs the AFTER advice, which can change `!VALUE`; `ADVISE` over a list of functions; `(ADVISE 'FOO 'BEFORE '(...))` with quoted arguments; an undefined function is an error; `QUOTE` is not advised by accident | `Unbound variable *`; `ONE` before `ZERO`; `BYPASS` with nothing printed; `NIL` and nothing advised |
+| `u6-file-package` | `(MAKEFILE 'FOO)` and `(SYSOUT)` with no file name say so, answer NIL and leave no `NIL.tmp` or `NIL`; `(VARS (var form))`, `PROPS`, `ADDVARS`, `COMS` and `(* text)` are written and load back; `(PROP p a1 a2)` warns about an atom without the property and does not give it one; `(PRETTYPRINT '(* FL) T)` at top level; `FILECREATED` with a NIL `PRETTYHEADER` prints nothing | `CAN NOT RENAME NIL.tmp TO NIL`; a file called `NIL`; `BAD PRETTYCOM` and `COMPLETE`; `G2` got `(COLOR NIL)`; `Unbound variable AL` and a reset; `NIL4-DEC-78` |
+| `u7-if-keywords` | `(IF ZEROP N THEN 1 ELSE 2)` is 2 for N = 5; a clause with no `THEN` returns its predicate; a trailing `ELSEIF x`; an empty `ELSE`; the README forms unchanged; a second `THEN` is an error; `COMPILE` of such an `IF` | 1, 3, 5 and 1 -- tokens silently dropped |
+
+`u8`-`u12` cover the Priority 2 items of the same report that could be given the manual's
+behaviour without taking LISPF4's own away (the report lists which, and which were left):
+
+| Case | Asserts |
+|---|---|
+| `u8-functions` | `APPEND`/`NCONC` with any number of arguments; `ARG`/`SETARG`; `EVERY`/`SOME` pass the tail and stop at a non-list; `SUBSTRING` of an atom, list or number; `ERRORMESS '(n x)`; `PRINTLEVEL` with two arguments or a dotted pair |
+| `u9-editor2` | `F` with `&` and `--`; `NIL` as a no-op; `^`; `MARK`, `_`, `__`, `\`, `\P`; negative positions in `BI`/`LO`/`RI`; `(R x y)` with nothing to replace is `NOT FOUND` and copies `y`; a command list is copied; `(S var . loc)`; `EDITF` on a SUBR |
+| `u10-debug-history` | `UNBREAK` removes a trace; `(UNBREAK T)`, `(REBREAK T)`, `(UNADVISE T)`, `(READVISE T)`; `(LISPX form)`; `(REDO -2)`, `(REDO 'TIMES)`, bare `REDO` and `??`; a list typed in a break is recorded; `HELP` is a break (`RETURN x` works) |
+| `u11-clock-time` | `(CLOCK n)` in milliseconds for n = 0-3 and NIL otherwise, `(CLOCK)` and `(TIME)` unchanged, `(TIME form n)` runs the form n times, prints the time and returns its value. Shell case: the figures vary from run to run |
+| `u12-files-by-name` | the file argument of `PRIN1`/`PRIN2`/`PRINT`/`TERPRI`/`SPACES`/`READ`/`RATOM`; a line sent to `T` from inside a redirected section reaches the terminal and leaves the file's own unfinished line whole; `INFILE`/`OUTFILE`/`INPUT`/`OUTPUT`/`CLOSEF`/`CLOSEALL`/`OPENP`/`RENAMEFILE`/`DELFILE`; `PRETTYPRINT` and `PP`; `MAKEFILE` from a `fileCOMS` command list; `DECLARE`, `DECLARE:`, `PRETTYCOMPRINT`, and a file in the manual's layout loading |
+
+`u13-ilisp-a1` covers `ilisp.lisp` -- the "A1" group of
+`.blake/MissingFunctionality.md` -- with the manual's own examples: the `IPLUS` family and
+`EQP`; `FNTYP`/`ARGTYPE`/`NARGS`/`ARGLIST`/`EXPRP`/`SUBRP` on exprs, fexprs, spread and
+nospread, SUBRs and FSUBRs; `MOVD`; `SORT`; `LDIFF`; `MKLIST`; the four-deep `C....R`;
+`STRPOS` with `start`, `skip`, `anchor` and `tail`; `TAB`; `LINELENGTH`;
+`RESETVAR`/`RESETFORM`/`RESETLST`/`RESETSAVE` restoring on a normal exit and on an error;
+`ERROR` (message formats, silent under `NLSETQ`, a break otherwise, `RETURN` from it) and
+`ERROR!`. Its expected output is in the script.
+
+Putting `ilisp.lisp` in the image made it larger than three cases assumed, and they were
+loosened: `e17-listspace`, `i3-exhaust`, `unpack-gc`, `p1-read-gc`, `p27-gbc-blank-line`,
+`b8-truncimg` and `rollin-reject` run with `-c30000` instead of `-c20000`;
+`n5-printfail-nchars` accepts a 4-digit atom index; `i6-corruptimg` sweeps bytes 6000-16000
+for the print-name table instead of aiming at byte 7850. The last could not be re-checked
+against the binary that had the original crash.
+
+With them, `p13-editor-checks` gained a `NOT FOUND` (an `R` that replaces nothing), `u1`
+and `u4` changed a line each (`(RI 2 -1)` is now a position from the end; `BROKENFNS` is
+kept most-recent-first), and `f1-substring` -- a cascade of errors raised while printing a
+forged substring -- reports the same errors under different labels, because the label is
+whatever form `EVAL` reaches next and `PRINT`/`PRIN1` are a line longer.
+
+Three existing cases changed with the Priority 1 fixes, and two were re-tuned:
+
+- `e6-assoc`: `(ASSOC 'A (CONS 1 2))` is now NIL, not the tail `2`.
+- `n44-rplstring-overflow`: a start past the end and a replacement that does not fit are
+  errors now; the float start that N44 is about still goes to the SUBR unchanged.
+- `n6-makefile-ecom`: a bad file command abandons the `MAKEFILE`, so it has a run of its own.
+- `i5-copyoflo`, `j2-eqcycle`, `m5-alias`: `DEFINEQ` prints the names it defined.
+- `p7-break-locals`: the backtrace shows one more `*FORM *PROG`, the one `LISPX` now gives
+  each top-level form so that a stray `RETURN` cannot end the top level.
+- `n1-array-gc`, `n4-prin1-ip`: their filler-string sizes are tuned to the free print-name
+  space in `basic.img`, and the new functions (Priority 1 and 2 together) use 616 characters
+  of it, 1157 with `ilisp.lisp`. Both sizes went down by 1157 (9432 to 8275, 13259 to 12102). **Any change that adds names or strings to the image
+  moves these two**: measure the shift (largest `P` for which `n1`'s `MK` still answers
+  `(1000 0 0)`, before and after) and subtract it. A `(-*- comment)` in an image-loaded
+  `.lisp` file costs an atom per new word, which is why the new code carries none.
 
 ## Variance cases
 

@@ -20,7 +20,7 @@ cat > drv.lsp <<'EOF'
 (DE DEEP2 (N P) (COND ((ZEROP N) (SETQ FILLER (STRALLOC P "f")) (LIST 'BOTTOM (CONCAT "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb") N)) (T (LIST N (DEEP2 (SUB1 N) P)))))
 (DE SETUP (D P) (PROG () (RECLAIM 3) (RPLACD (NTH GS 200) NIL) (RETURN (DEEP2 D P))))
 (DE DOWN (L K) (COND ((EQ (CAR L) (QUOTE BOTTOM)) (LIST K (NCHARS (CADR L)) (CADDR L))) (T (DOWN (CADR L) (ADD1 K)))))
-(PROGN (SETQ R (SETUP 500 13259)) (QUOTE MADE))
+(PROGN (SETQ R (SETUP 500 12102)) (QUOTE MADE))
 (DOWN R 0)
 (PLUS 400 25)
 (EXIT)

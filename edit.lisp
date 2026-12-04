@@ -9,7 +9,7 @@
                         (RETURN (CONS TEMP TRC)))
                       ((SETQ TEMP
                              (EDFIND1ST2 A
-                               (COND ((EQUAL (CAR S) A) (CDR S))
+                               (COND ((EDMATCH A (CAR S)) (CDR S))
                                      (S))
                                TRC))
                         (RETURN TEMP)))
@@ -27,7 +27,7 @@
   [LAMBDA (A S TRC)
           (PROG (RES)
            LOOP (COND ((NLISTP S) (RETURN))
-                      ((EQUAL A (CAR S))
+                      ((EDMATCH A (CAR S))
                         (RETURN (CONS (CAR S) TRC)))
                       ((SETQ RES
                              (EDFIND1ST2 A
@@ -42,6 +42,10 @@
                    (VF (VIRGINFN FN))
                    (EDENV (BINDENV FN))
                    RESULT EXIT-TYPE FN-COPY)
+                 (AND (NULL ESF)
+                      (LISTP VF)
+                      (MEMB (CAR VF) '(SUBR FSUBR))
+                      (PROGN (PRINT "NOT EDITABLE") (RETURN FN)))
                  (SETQ FN-COPY (COPY (OR ESF VF)))
                  (SETQ RESULT (EDITS-INT (OR ESF VF) FN-COPY L))
                  (SELECTQ EXIT-TYPE
@@ -52,6 +56,18 @@
                                (T (PUTD FN RESULT]
                    NIL)
                  (RETURN FN))))
+  
+(EDMATCH
+  (LAMBDA (P X)
+          (COND ((EQ P '&) T)
+                ((NLISTP P) (EQUAL P X))
+                ((EQ (CAR P) '--)
+                  (OR (NULL (CDR P))
+                      (EDMATCH (CDR P) X)
+                      (AND (LISTP X) (EDMATCH P (CDR X)))))
+                ((NLISTP X) NIL)
+                (T (AND (EDMATCH (CAR P) (CAR X))
+                        (EDMATCH (CDR P) (CDR X)))))))
   
 (EDITP
   (NLAMBDA (A . L)
@@ -86,12 +102,12 @@
 
 (EDITS-INT
   (LAMBDA (S S-OLD EDCOM)
-          (PROG (CL CTLS TEMP X A B L EDBATCH)
+          (PROG (CL CTLS TEMP X A B L EDBATCH EDRN EDMARKS EDUNFIND EDLASTP)
                 (AND (NLISTP S)
                      (PRINT "NOT EDITABLE")
                      (SETQ EXIT-TYPE 'CANT-EDIT)
                      (RETURN NIL))
-                [AND EDCOM (SETQ EDBATCH T) (SETQ EDCOM (APPEND EDCOM '(OK]
+                [AND EDCOM (SETQ EDBATCH T) (SETQ EDCOM (APPEND (COPY EDCOM) '(OK]
            START
            B    (SETQ CL S)
                 (SETQ CTLS (LIST CL))
@@ -107,7 +123,25 @@
                                 EDCOM))
                         (GO NEXT))
                       (T (SELECTQ X
-                           (R (EDSUBST (CADR L) (CAR L) CL))
+                           (R (SETQ EDRN 0)
+                              (EDSUBST (CADR L) (CAR L) CL)
+                              (AND (ZEROP EDRN) (EDMSG "NOT FOUND")))
+                           [S (COND ((AND L (LITATOM (CAR L)))
+                                      (SETQ EDCOM
+                                            (CONS
+                                              '(MARK LISPF4-S)
+                                              (APPEND
+                                                (EDLOC (CDR L))
+                                                (CONS
+                                                  (LIST 'LISPF4-SV (CAR L))
+                                                  (CONS '(\ LISPF4-S) EDCOM))))))
+                                    (T (GO ILLG]
+                           (LISPF4-SV
+                             (EVSTK (LIST 'SETQ (CAR L)
+                                          (LIST 'QUOTE
+                                                (COND ((EDTAILP) (CAR CL))
+                                                      (T CL))))
+                                    EDENV))
                            (N (NCONC CL L))
                            [US (COND ((SETQ TEMP
                                             (COPY
@@ -122,26 +156,41 @@
                                                EDCOM)))
                                      (T (GO ILLG]
                            (MARK (PUTPROP (CAR L) 'EDITCHAIN CTLS))
+                           [LISPF4-XS
+                             (SETQ TEMP (GETPROP (CAR L) 'EDITCHAIN))
+                             (COND ((NULL (TAILP TEMP CTLS))
+                                     (SETQ CTLS TEMP)
+                                     (SETQ CL (CAR TEMP))
+                                     (EDMSG "NOT FOUND")))
+                             (PUTPROP (CAR L) 'EDITVALUE
+                               (COND ((EDTAILP) (CAR CL)) (T CL]
                            [\ (COND ((AND (LITATOM (CAR L))
                                           (SETQ TEMP
                                             (GETPROP
                                               (CAR L)
                                               'EDITCHAIN)))
+                                      (SETQ EDUNFIND CTLS)
                                       (SETQ CL (CAR TEMP))
                                       (SETQ CTLS TEMP))
                                     (T (GO ILLG]
                            [: (SETQ EDCOM
                                     (CONS 'UP
                                           (CONS (CONS 1 L) EDCOM]
-                           [MBD (SETQ EDCOM
-                                      (CONS (CONS ': (SUBST CL '* L))
+                           [MBD (OR (EDFIND1ST2 '* L NIL)
+                                    (SETQ L (LIST (APPEND L '(*)))))
+                                (SETQ EDCOM
+                                      (CONS (CONS ':
+                                              (SUBST
+                                                (COND ((EDTAILP) (CAR CL))
+                                                      (T CL))
+                                                '* L))
                                             (CONS 1 EDCOM]
                            (XTR (SETQ EDCOM
                                       (APPEND
                                         [CONS
                                           '(MARK LISPF4-XTR)
                                           (APPEND (EDLOC L)
-                                            '(S LISPF4-XTR
+                                            '((LISPF4-XS LISPF4-XTR)
                                                 (\ LISPF4-XTR)
                                                 (US LISPF4-XTR
                                                     (: LISPF4-XTR]
@@ -168,7 +217,14 @@
                                                      'DEEDITA]
                            (GO CONT]
                 (GO NEXT)
-           CONT (COND ((OR (NULL (NUMBERP (CAR L)))
+           CONT (AND (NUMBERP (CAR L))
+                     (LESSP (CAR L) 0)
+                     (SETQ L (CONS (PLUS (LENGTH CL) 1 (CAR L)) (CDR L))))
+                (AND (EQ X 'BI)
+                     (NUMBERP (CADR L))
+                     (LESSP (CADR L) 0)
+                     (SETQ L (LIST (CAR L) (PLUS (LENGTH CL) 1 (CADR L)))))
+                (COND ((OR (NULL (NUMBERP (CAR L)))
                            (LESSP (CAR L) 1))
                         (GO ILLG)))
                 (OR (SETQ TEMP (NTH CL (CAR L))) (GO EMPTY))
@@ -183,14 +239,19 @@
                   (RO (NCONC (CAR TEMP) (CDR TEMP))
                       (RPLACD TEMP NIL))
                   (RI (OR (NUMBERP (CADR L)) (GO ILLG))
-                      (SETQ A (NTH (CAR TEMP) (CADR L)))
+                      (SETQ A (CADR L))
+                      (AND (LESSP A 0)
+                           (SETQ A (PLUS (LENGTH (CAR TEMP)) 1 A)))
+                      (AND (LESSP A 1) (GO ILLG))
+                      (SETQ A (NTH (CAR TEMP) A))
                       (OR (CDR A) (GO EMPTY))
                       (RPLACD TEMP (NCONC (CDR A) (CDR TEMP)))
                       (RPLACD A NIL))
                   [BO (EDSMASH TEMP
                         (CAAR TEMP)
                         (NCONC (CDAR TEMP) (CDR TEMP]
-                  (BI (AND (NUMBERP (CADR L))
+                  (BI (AND (CDR L) (NULL (NUMBERP (CADR L))) (GO ILLG))
+                      (AND (NUMBERP (CADR L))
                            (LESSP (CADR L) (CAR L))
                            (GO ILLG))
                       (SETQ A
@@ -204,6 +265,7 @@
                 (GO NEXT)
            NUMCARX
                 [COND ((ZEROP X) (GO ILLG))
+                      ((MEMB (CAR L) '(THRU TO)) (GO ILLG))
                       [(LESSP X 0)
                         (COND ((EQ X -1)
                                 [SETQ L
@@ -219,6 +281,13 @@
                                    (CAR L)
                                    (NCONC (CDR L) (CDR CL]
                               ((NLISTP CL) (GO EMPTY))
+                              ((AND (NLISTP (CDR CL)) (EDTAILP))
+                                (SETQ A (EDPREV (CADR CTLS) CL))
+                                (RPLACD A NIL)
+                                (COND ((EQ A (CADR CTLS))
+                                        (SETQ CTLS (CDR CTLS)))
+                                      (T (RPLACA CTLS A)))
+                                (SETQ CL (CAR CTLS)))
                               ((NLISTP (CDR CL))
                                 (OR (SETQ A (MEMB CL (CADR CTLS)))
                                     (GO ILLG))
@@ -238,6 +307,7 @@
                                  (T L]
                 (GO NEXT)
            ATOML
+                (COND ((NULL L) (GO NEXT)))
                 (SETQ X L)
                 [COND [(NUMBERP X)
                         (COND ((ZEROP X)
@@ -253,8 +323,22 @@
                                  (SETQ CL (CAR X))
                                  (SETQ CTLS (CONS CL CTLS]
                       (T (SELECTQ X
-                           (P (EDITPR CL NIL 2))
-                           (PP (EDITPR CL T 2))
+                           (P (SETQ EDLASTP CTLS) (EDITPR CL NIL 2))
+                           (PP (SETQ EDLASTP CTLS) (EDITPR CL T 2))
+                           (MARK (SETQ EDMARKS (CONS CTLS EDMARKS)))
+                           [(_ __)
+                             (OR EDMARKS (GO ILLG))
+                             (SETQ EDUNFIND CTLS)
+                             (SETQ CTLS (CAR EDMARKS))
+                             (SETQ CL (CAR CTLS))
+                             (AND (EQ X '__) (SETQ EDMARKS (CDR EDMARKS]
+                           [(\ \P)
+                             (SETQ TEMP
+                                   (COND ((EQ X '\) EDUNFIND) (T EDLASTP)))
+                             (OR TEMP (GO ILLG))
+                             (SETQ EDUNFIND CTLS)
+                             (SETQ CTLS TEMP)
+                             (SETQ CL (CAR CTLS]
                            (OK (SETQ EXIT-TYPE 'OK) (RETURN S))
                            (STOP (SETQ EXIT-TYPE 'STOP)
                                  (RETURN S-OLD))
@@ -273,11 +357,12 @@
                                       (COM-READ EDCOM *)
                                       CL CTLS))
                               [COND ((NULL TEMP) (EDMSG "NOT FOUND"))
-                                    (T (SETQ CTLS TEMP)
+                                    (T (SETQ EDUNFIND CTLS)
+                                       (SETQ CTLS TEMP)
                                        (SETQ CL (CAR TEMP]
                               (COND ((ATOM CL)
                                       (SETQ EDCOM (CONS 'UP EDCOM]
-                           (! (GO B))
+                           ((! ^) (SETQ EDUNFIND CTLS) (GO B))
                            [NX (COND ((TAILP CL (CADR CTLS))
                                        (OR (LISTP (CDR CL)) (GO EMPTY))
                                        (SETQ CL (CDR CL))
@@ -290,8 +375,8 @@
                                         [SETQ CL
                                           (CADR (MEMB CL (CAR CTLS]
                                         (SETQ CTLS (CONS CL CTLS]
-                           (? (EDITPR CL NIL 100))
-                           (?? (EDITPR CL T 100))
+                           (? (SETQ EDLASTP CTLS) (EDITPR CL NIL 100))
+                           (?? (SETQ EDLASTP CTLS) (EDITPR CL T 100))
                            [S (SETQ A (COM-READ EDCOM *))
                               (COND ((LITATOM A)
                                       (PUTPROP A 'EDITVALUE CL))
@@ -319,11 +404,11 @@
                         (AND L (SETQ R (CONS (CAR L) R)) (SETQ L (CDR L]
                       ((OR (NUMBERP C)
                            (AND (LITATOM C)
-                                (OR (MEMB C '(P PP OK STOP SAVE UP ! NX ? ??))
+                                (OR (MEMB C '(P PP OK STOP SAVE UP ! ^ NX ? ?? MARK _ __ \ \P))
                                     (GETPROP C 'DEEDITA)))
                            (AND (LISTP C)
                                 (OR (NUMBERP (CAR C))
-                                    (MEMB (CAR C) '(R N US MARK \ : MBD XTR B A ESET LO LI RO RI BO BI))
+                                    (MEMB (CAR C) '(R N S US MARK \ : MBD XTR B A ESET LO LI RO RI BO BI LISPF4-XS LISPF4-SV))
                                     (AND (LITATOM (CAR C)) (GETPROP (CAR C) 'DEEDITL)))))
                         (SETQ R (CONS C R)))
                       (T (SETQ R (CONS C (CONS 'F R)))))
@@ -337,14 +422,31 @@
           (SETQ EDCOM)
           (GO NEXT)))
   
+(EDPREV
+  (LAMBDA (L TL)
+          (PROG NIL
+           LP   (COND ((NLISTP L) (RETURN NIL))
+                      ((EQ (CDR L) TL) (RETURN L)))
+                (SETQ L (CDR L))
+                (GO LP))))
+  
 (EDSMASH
   (LAMBDA (X A B) (RPLACA X A) (RPLACD X B)))
+  
+(EDTAILP
+  (LAMBDA NIL
+          (AND (CDR CTLS)
+               (LISTP CL)
+               (NEQ CL (CADR CTLS))
+               (TAILP CL (CADR CTLS)))))
   
 (EDSUBST
   (LAMBDA (NEW OLD S)
           (PROG ((P S))
            LP   (COND ((NLISTP P) (RETURN S))
-                      ((EQUAL OLD (CAR P)) (RPLACA P NEW))
+                      ((EQUAL OLD (CAR P))
+                        (RPLACA P (COPY NEW))
+                        (SETQ EDRN (ADD1 EDRN)))
                       ((LISTP (CAR P)) (EDSUBST NEW OLD (CAR P))))
                 (SETQ P (CDR P))
                 (GO LP))))
@@ -352,8 +454,8 @@
 )
 (PRINT 'EDITFNS)
 (RPAQQ EDITFNS
-       (EDFIND1ST EDFIND1ST2 EDITF EDITP EDITPR EDITS EDITS-INT EDLOC EDMSG EDSMASH
-         EDSUBST))
+       (EDFIND1ST EDFIND1ST2 EDITF EDITP EDITPR EDITS EDITS-INT EDLOC EDMATCH EDMSG EDPREV
+         EDSMASH EDSUBST EDTAILP))
 (RPAQQ EDITCOMS EDIT-PACKAGE)
 (RPAQ EDITGENNR 7)
 (PRINT 'EDITVARS)

@@ -15,18 +15,26 @@ cat > run.lsp <<'EOF'
 (PROGN (PRINT (QUOTE LOADED)) (EXIT))
 EOF
 
-#  The offset the analysis found: inside the PNP print-name index table.
-cp "$LISPF4_IMG" one.img || exit 1
-printf '\356' | dd of=one.img bs=1 seek=7850 conv=notrunc 2>/dev/null
-"$LISPF4" one.img < run.lsp > one.txt 2>&1
-st=$?
-if [ "$st" -ge 128 ]; then
-	echo "a one-byte corruption of the PNP table killed the interpreter (signal, exit status $st)"
-	exit 1
-fi
-if [ "$st" -eq 0 ]; then
-	echo "a corrupt image was accepted without a word"
-	cat one.txt
+#  The print-name index table (PNP) is where the analysis found the crash.
+#  Its offset in the file moves whenever the image gains print names, so do
+#  not aim at one byte: walk a window that covers it and require that no
+#  corruption there kills the interpreter and that some are refused.
+refused=0
+off=6000
+while [ "$off" -lt 16000 ]; do
+	cp "$LISPF4_IMG" one.img || exit 1
+	printf '\356' | dd of=one.img bs=1 seek=$off conv=notrunc 2>/dev/null
+	"$LISPF4" one.img < run.lsp > one.txt 2>&1
+	st=$?
+	if [ "$st" -ge 128 ]; then
+		echo "byte $off set to 0xEE killed the interpreter (signal, exit status $st)"
+		exit 1
+	fi
+	[ "$st" -ne 0 ] && refused=`expr $refused + 1`
+	off=`expr $off + 61`
+done
+if [ "$refused" -eq 0 ]; then
+	echo "no corruption between bytes 6000 and 16000 was refused: the PNP check is not being reached"
 	exit 1
 fi
 

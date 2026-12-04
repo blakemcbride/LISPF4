@@ -52,7 +52,7 @@ for kind in atom string; do
 			printf ")))\n(COND ((NEQ (LENGTH V) 20) (PRINT (LIST (QUOTE LOST) %d (LENGTH V)))))\n", i
 		}
 		print "(PLUS 400 21)"; print "(EXIT)" }' > in.lsp
-	run -c20000 -a1100 -p2500
+	run -c30000 -a1100 -p2500
 	st=$?
 	[ "$st" -ne 0 ] && { echo "$kind forms: exit status $st"; tail -8 out.txt; exit 1; }
 	grep -q 'Bignum/atom GBC' out.txt || { echo "$kind forms: no atom collection happened -- the case no longer tests anything"; exit 1; }

@@ -1,0 +1,56 @@
+--- Illegal argument (subr1)
+CAR - 5
+(CAR BROKEN)
+(5 7)
+--- Illegal argument (subrn)
+PLUS - (1 A)
+(PLUS BROKEN)
+(5 7 6)
+UF
+--- Illegal argument (subr2)
+RPLACA - 5
+(RPLACA BROKEN)
+(1 . Q)
+--- Undefined function
+APPLY - UNDEFFN
+(APPLY BROKEN)
+(5 9)
+--- Illegal argument (subr1)
+CAR - 5
+(CAR BROKEN)
+--- Illegal argument (subr1)
+CDR - 6
+(CDR BROKEN)
+(1 2 3)
+--- Illegal argument (subr1)
+ADD1 - A
+(ADD1 BROKEN)
+(2 0 4)
+--- Illegal argument (subr1)
+CAR - 5
+(CAR BROKEN)
+8
+--- Illegal argument (subrn)
+PLUS - (1 B)
+(PLUS BROKEN)
+(2)
+--- Illegal argument (subr1)
+CAR - 5
+NIL
+NIL
+--- Illegal argument (subr1)
+CAR - 5
+(CAR BROKEN)
+--- Reset
+--- RETURN outside PROG
+RETURN - 5
+(RETURN BROKEN)
+6
+F1
+--- RETURN outside PROG
+RETURN - 2
+(RETURN BROKEN)
+--- Reset
+3
+4
+3

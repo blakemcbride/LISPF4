@@ -43,7 +43,7 @@ CFLAGS = -Dstricmp=strcasecmp $(OPT) $(ALIAS) $(M32) $(PARMS) -DYEAR=$(LAST_UPDA
 # them as prerequisites, editing a .lisp file produced no rebuild and no
 # message, and the stale image was silently kept.
 LISPSRC = basic1.lisp basic2.lisp io1.lisp func1.lisp debug1.lisp \
-          debug2.lisp edit.lisp makef.lisp history.lisp
+          debug2.lisp edit.lisp makef.lisp ilisp.lisp history.lisp
 
 basic.img : bare.img script.2 $(LISPSRC)
 	./lispf4 bare.img <script.2

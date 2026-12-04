@@ -15,6 +15,8 @@
 #include "lispf4.h"
 
 extern time_t start_time;
+extern clock_t f4_gc_ticks;
+extern long f4_clock_ms(int);
 
 /*  Set by the SIGINT handler; polled by the interpreter.  */
 volatile sig_atomic_t f4_break_pending = 0;
@@ -382,6 +384,7 @@ int	main(int argc, char *argv[])
     char *progname = argv[0];	/*  argv walks forward below  */
 
     start_time = time(NULL);
+    (void) f4_clock_ms(1);
 /* -- SET UP INTERRUPT HANDLER */
     brset_();
 
@@ -4866,6 +4869,7 @@ integer garb_(integer *gbctyp)
     static integer ich, len, ipl, max__, njp, ret, ind1, ind2;
 #define SAV_PRBUFLEN ((integer)(sizeof b_1.prbuff / sizeof b_1.prbuff[0]))
     integer sav_prtpos, sav_i, sav_prbuff[sizeof b_1.prbuff / sizeof b_1.prbuff[0]];
+    clock_t gc_t0 = clock();
 
 /* OMMON AND INTEGER DECLARATIONS */
 /* OMMON AND INTEGER DECLARATIONS END */
@@ -5595,6 +5599,7 @@ L802:
     }
     b_1.prtpos = sav_prtpos;
     ret_val = isum;
+    f4_gc_ticks += clock() - gc_t0;
     return ret_val;
 } /* garb_ */
 
@@ -7087,6 +7092,7 @@ integer xcall_(integer *fn, integer *x)
 	case 3:  goto L3000;
 	case 4:  goto L4000;
 	case 5:  goto L5000;
+	case 6:  goto L6000;
     }
     goto L10000;
 L1000:
@@ -7294,6 +7300,24 @@ L5000:
 	goto L10000;
     }
     ret_val = *x;
+    return ret_val;
+/*   U2.48: (XCALL 6 N) IS THE MILLISECOND CLOCK N (0-3, SEE F4_CLOCK_MS).   */
+/*   THE VALUE IS A SMALL INTEGER; A CLOCK PAST THE SMALL-INTEGER RANGE      */
+/*   STAYS AT THE TOP OF IT, AND ANYTHING BUT 0-3 ANSWERS NIL.               */
+L6000:
+    if (*x <= a_1.nfreet || *x > a_1.maxint) {
+	goto L10000;
+    }
+    {
+	long ms = f4_clock_ms((int) getnum_(x));
+	if (ms < 0) {
+	    goto L10000;
+	}
+	if (ms > (long) a_1.ismall) {
+	    ms = (long) a_1.ismall;
+	}
+	ret_val = (integer) ms + a_1.numadd;
+    }
     return ret_val;
 L10000:
     ret_val = b_1.nil;

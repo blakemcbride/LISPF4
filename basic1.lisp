@@ -3,7 +3,14 @@
 (IOTAB 4 150)
 (IOTAB 8 78)
 [PUTPROP 'PUTD 'FNCELL '(LAMBDA (FN DEF) (PUTPROP FN 'FNCELL DEF]
-[PUTD 'DEFINEQ '(NLAMBDA L (MAPC L '(LAMBDA (X) (PUTD (CAR X) (CADR X]
+[PUTD 'DEFINEQ
+      '(NLAMBDA L
+                (MAPCAR L
+                        '(LAMBDA (X)
+                                 (PUTD (CAR X)
+                                       (COND ((NULL (CDDR X)) (CADR X))
+                                             (T (CONS 'LAMBDA (CDR X)))))
+                                 (CAR X]
 [PUTD 'FILEHEADER '(NLAMBDA (A) (PRINT (LIST 'FILEHEADER A]
 (SETQ *RESETLST NIL)
 [PUTD 'READFILE

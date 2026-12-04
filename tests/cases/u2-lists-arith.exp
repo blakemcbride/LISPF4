@@ -1,0 +1,58 @@
+12129
+3211
+3211
+NIL
+(5 4 3 2 1)
+RT1
+54OUT
+RT2
+54OUT
+RT3
+(WENT 3)
+(ZH2 ZH3)
+(3 8)
+(A D B C)
+(A 1 B)
+(A A (A . A) C . A)
+(((X) (X)) NIL)
+NIL
+NIL
+NIL
+(A . 1)
+A
+(B 2)
+NIL
+--- Illegal argument (subr3)
+LISTPUT1 - 5
+NIL
+--- Illegal argument (subr3)
+LISTPUT - 5
+NIL
+(A 1 B 2)
+(1)
+NIL
+--- Illegal argument (subr2)
+RPLACD - NIL
+NIL
+--- Illegal argument (subr2)
+ATTACH - ZAT
+NIL
+(5 NIL)
+(1 2 3)
+(1.5 1 -1 -1.5)
+T
+READY
+--- Illegal argument (subr3)
+RPLSTRING - "LONGER"
+NIL
+--- Illegal argument (subr3)
+RPLSTRING - "Q"
+NIL
+"AXYDEF"
+"AXYDPQ"
+"ZZYDPQ"
+"QTOMX"
+"ZZ12PQ"
+--- Illegal argument (subr3)
+RPLSTRING - 0
+NIL

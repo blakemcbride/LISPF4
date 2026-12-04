@@ -26,7 +26,7 @@ elif ! grep -q '^_42$' reject.out; then
 fi
 
 # --- damaged: a truncated image, whose header and sizes look fine ---
-head -c 20000 "$LISPF4_IMG" > trunc.img || exit 1
+head -c 30000 "$LISPF4_IMG" > trunc.img || exit 1
 printf '(XCALL 1 (LIST 10 "trunc.img" (QUOTE OLD) (QUOTE UNFORMATTED)))\n(ROLLIN 10)\n(PLUS 40 2)\n(EXIT)\n' > damaged.lsp
 "$LISPF4" "$LISPF4_IMG" < damaged.lsp > damaged.out 2> damaged.err
 st=$?

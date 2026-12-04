@@ -23,7 +23,7 @@ FFLAGS =  -onetrip -A -h
 
 # basic.img is built by loading these into bare.img -- see script.2.
 LISPSRC = basic1.lisp basic2.lisp io1.lisp func1.lisp debug1.lisp \
-          debug2.lisp edit.lisp makef.lisp history.lisp
+          debug2.lisp edit.lisp makef.lisp ilisp.lisp history.lisp
 
 basic.img : bare.img script.2 $(LISPSRC)
 	lispf4 bare.img <script.2
