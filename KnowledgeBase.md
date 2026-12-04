@@ -874,6 +874,12 @@ four Lows (N17-N26).
   a break), inside a user `PROG` the rest of the caller.  The test is a `COND` clause now.
   Any `RETURN` written outside a `PROG` of its own -- in a `MAPCAR`/`MAPC` lambda above all
   -- has this shape; the other `RETURN`s in `debug2.lisp` are inside `PROG`s.
+- **`SUBSET` returns the elements, in order (N20).** It collected `TMP`, the predicate's
+  value, instead of `(CAR A)`, and stepped `F2` along `(REVERSE L)`, so a step of `CDDR`
+  visited the wrong half.  `Bugs5.md` had passed it with `NUMBERP`, which returns its
+  argument.  It now walks `L` forward while it is a list, conses the elements the predicate
+  accepts and `DREVERSE`s at the end.  `F1` and `F2` still run in the caller's environment
+  (`APPLYSTK ... (BINDENV L)`), so a predicate's free variables are the caller's.
 
 ---
 

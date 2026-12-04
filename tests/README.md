@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 127   failed: 0   known failures: 0   unexpected passes: 0
+passed: 128   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -445,6 +445,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n17-makefile-star` | `(VARS * ZLIST)` writes the variables named in `ZLIST` and they reload | `(RPAQQ * NIL)` written; `ZA`, `ZB` omitted |
 | `n18-edit-delete` | `(n)` on a one-element sublist turns that sublist into `NIL` in place: `(A (B) C)` → `(A NIL C)` | the parent's last element is deleted: `(A (B))` |
 | `n19-trace-return` | `(TRACE NOSUCHFN)` at top level and inside a `PROG` leaves the caller alone; tracing a defined function still works | `--- LISPX drop-thru` and a break; the caller's `PROG` returns `NIL` early |
+| `n20-subset` | `SUBSET` returns the elements the predicate accepts, in order, and steps `L` forward with `F2` | `(T T)` for `(GREATERP X 2)`; `(2 4)` for a `CDDR` step |
 
 ## Variance cases
 

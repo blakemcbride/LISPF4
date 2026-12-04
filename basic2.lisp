@@ -703,13 +703,13 @@
 (SUBSET
   [LAMBDA (L F1 F2)
           (AND (NULL F2) (SETQ F2 'CDR))
-          (PROG ((A (REVERSE L)) (ENV (BINDENV L)) TMP R)
-           LOOP (COND (A (AND (SETQ TMP
-                                    (APPLYSTK F1 (LIST (CAR A)) ENV))
-                              (SETQ R (CONS TMP R)))
-                         (SETQ A (APPLYSTK F2 (LIST A) ENV))
-                         (GO LOOP))
-                      ((RETURN R])
+          (PROG ((A L) (ENV (BINDENV L)) R)
+           LOOP (COND ((LISTP A)
+                        (AND (APPLYSTK F1 (LIST (CAR A)) ENV)
+                             (SETQ R (CONS (CAR A) R)))
+                        (SETQ A (APPLYSTK F2 (LIST A) ENV))
+                        (GO LOOP))
+                      ((RETURN (DREVERSE R])
   
 (SUBST
   (LAMBDA (X Y S) (SUBPAIR (CONS Y) (CONS X) S)))
