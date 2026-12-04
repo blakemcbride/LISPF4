@@ -1383,6 +1383,11 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   `LMARG`.  The result no longer depends on `(IOTAB 7)`/`(IOTAB 8)`.
   `tests/cases/p10-concat-layout.lsp`; `p2-concat-gc`'s reference length went from 831 to
   772 with it.
+- **`EDITF`'s second `SAVE` installed the pending edit (P12).** `SAVE` restores the
+  definition with `(PUTD FN FN-COPY)`, right when the definition itself was edited in
+  place; when an `EDIT-SAVE` existed, that was what was edited and `FN-COPY` was a copy of
+  it.  `SAVE` now leaves the definition alone in that case.
+  `tests/cases/p12-editf-save.lsp`.
 
 ## File Structure
 

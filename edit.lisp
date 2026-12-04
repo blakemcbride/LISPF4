@@ -46,7 +46,7 @@
                  (SELECTQ EXIT-TYPE
                    (OK (REMPROP FN 'EDIT-SAVE) (PUTD FN RESULT))
                    (SAVE (PUTPROP FN 'EDIT-SAVE RESULT)
-                         (PUTD FN FN-COPY))
+                         (OR ESF (PUTD FN FN-COPY)))
                    [STOP (COND (ESF (PUTPROP FN 'EDIT-SAVE RESULT))
                                (T (PUTD FN RESULT]
                    NIL)
