@@ -4,7 +4,11 @@
  (DEFINEQ
  (LISPX
    (LAMBDA NIL
-           (PROG NIL
+           (PROG ((E (CAR (ERRORSET '*RESETLST NIL))))
+            CLEAN (COND (E (SETQ *RESETLST (CDR E))
+                           (ERRORSET (CAR E) NIL)
+                           (SETQ E *RESETLST)
+                           (GO CLEAN)))
             LOOP (PRIN0 (EVAL (READ)) T T)
                  (TERPRI)
                  (TERPRI)

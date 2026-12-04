@@ -21,13 +21,20 @@
   
 (LOAD
   [LAMBDA (FILE LDFLG PRINTFLG)
-          (PROG ([AL (SUBST LDFLG '* '((LDFLG . *] FILENR UNIT X EOFU)
+          (PROG ([AL (SUBST LDFLG '* '((LDFLG . *] FILENR UNIT X EOFU RS)
                 (OR (SETQ FILENR (OPEN0 FILE T NIL))
                     (PROGN (PRINTL-SP "CAN NOT OPEN" FILE) (RETURN)))
+                (SETQ RS *RESETLST)
+                (SETQ *RESETLST
+                      (CONS (LIST '(LAMBDA (U F) (CLOSE U) (PRINTL-SP F '- 'ABANDONED))
+                                  FILENR
+                                  (KWOTE FILE))
+                            RS))
                 (SETQ UNIT (INUNIT FILENR))
                 (SETQ EOFU (XCALL 3 FILENR))
                 (IOTAB 2 (IOTAB 4))
                 (SETQ X (ERRORSET '(LOAD-LOOP) NIL))
+                (SETQ *RESETLST RS)
                 (INUNIT UNIT)
                 (XCALL 3 EOFU)
                 (CLOSE FILENR)
@@ -130,7 +137,7 @@
                   (GEN (PACK (LIST FILE 'GENNR)))
                   UNIT FILENR FNSV VARSV COMSV GENV
                   (AL (BINDENV FILE))
-                  GBC TRUNC DEPTH LENGTH DONE TMP)
+                  GBC TRUNC DEPTH LENGTH DONE TMP RS)
                 [COND [(NULL (SETQ COMSV (ERRORSET COMS NIL)))
                         (PRINTL-SP "GIVE VALUE TO VARIABLE" COMS)
                         (SET COMS (SETQ COMSV (READ]
@@ -154,7 +161,20 @@
                 (SETQ DEPTH (PRINTLEVEL 1000000))
                 (SETQ LENGTH (PRINTLENGTH 10000))
                 (AND (GREATERP LENGTH 10000) (PRINTLENGTH LENGTH))
+                (SETQ RS *RESETLST)
+                (SETQ *RESETLST
+                      (CONS (LIST '(LAMBDA (U TF F G TR D L)
+                                           (SYSFLAG 1 G)
+                                           (SYSFLAG 6 TR)
+                                           (PRINTLEVEL D)
+                                           (PRINTLENGTH L)
+                                           (CLOSE U)
+                                           (XCALL 5 TF)
+                                           (PRINTL-SP 'MAKEFILE F 'ABANDONED))
+                                  FILENR TMP (KWOTE FILE) GBC TRUNC DEPTH LENGTH)
+                            RS))
                 (SETQ DONE (ERRORSET '(MAKEFILE-BODY) T))
+                (SETQ *RESETLST RS)
                 (REWIND FILENR)
                 (OUTUNIT UNIT)
                 (SYSFLAG 1 GBC)

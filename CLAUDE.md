@@ -118,7 +118,10 @@ reuses a unit that is already open, so a fixed unit does not merely fail, it pul
 outer file out from under the reader. `READFILE` used to take 15 and `LOAD`/`MAKEFILE`
 both took 20, so a `LOAD` inside a `LOAD` — or a `MAKEFILE` inside a `LOAD` — loaded the
 inner file and then silently dropped everything after that line in the outer one. All
-three now nest. `SYSIN`/`SYSOUT` still take unit 30; nothing nests them.
+three now nest. `SYSIN`/`SYSOUT` still take unit 30; nothing nests them. A reset inside
+`READFILE`, `LOAD` or `MAKEFILE` is cleaned up too: each pushes a cleanup form on
+`*RESETLST`, and `LISPX`, which the interpreter re-enters after every reset, runs whatever
+is still pending.
 
 `SYSATOMS` defines the builtin function tables read by `init2_()` during bare startup: seven SUBR groups (SUBR0, SUBR1, SUBR11, SUBR2, SUBR3, SUBRN, FSUBR), then individual atoms, then the numbered system messages. Atoms are created in file order, and the eval loop dispatches builtins by comparing an atom's index against the group boundary registers — so **adding or reordering entries shifts every subsequent builtin's dispatch group**. `SYSATOMS` is read only during `-x` startup; existing images carry their own atom table and will not pick up the change. Regenerate from the bottom: `make realclean && make`. `init2_()` now checks every read: a
 `SYSATOMS` that runs out mid-table, or whose message section is short of `MAXMES` lines,

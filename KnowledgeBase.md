@@ -920,6 +920,24 @@ four Lows (N17-N26).
   The three lines now sit in `(COND ((NULL ((SUBR . GETD) 'CURFILE)) ...))` -- the SUBR
   directly, because `FUNC1`'s own `GETD` answers `NIL` under `LDFLG`.  The bootstrap is
   unchanged (same `REDEFINED` messages); a reload skips them.
+- **A reset inside `LOAD`, `READFILE` or `MAKEFILE` is cleaned up (N24).** K7 made an
+  *error* inside them clean up, but a reset (list space exhausted, fatal stack overflow,
+  `(RESET)` in a loaded file) unwinds straight to `L1`, which restores `LUNIN`, `LUNUT`,
+  `SYSFLAG 6` and (via `rdreset_`) the `XCALL 3` end-of-file unit, but closes nothing.  So the
+  `OPEN0` unit leaked -- after about 88 resets every `LOAD` said `CAN NOT OPEN` -- and
+  `MAKEFILE` left GC messages off, its print limits (1000000/10000) in force and its `.tmp`
+  file behind, silently.  Now each of the three, once its file is open, pushes a cleanup
+  form on the global `*RESETLST` -- a `((LAMBDA ...) args...)` application with the unit,
+  file name and saved settings as literal arguments -- and restores `*RESETLST` to its saved
+  value when it returns (its `ERRORSET` guarantees that on an error).  `L1` re-enters `LISPX`
+  after every reset (and once at startup), and `history.lisp`'s `LISPX` first runs what is
+  still pending, newest first, each popped before it runs and each under `ERRORSET`, so a
+  reset inside a cleanup cannot loop.  The cleanups close the unit and say `ABANDONED`;
+  `MAKEFILE`'s also restores `SYSFLAG 1`/`6` and the print limits and deletes the `.tmp`.
+  `*RESETLST` is bound in `basic1.lisp`; `LISPX` reads it through `ERRORSET`, so an image
+  without the binding cannot fall into an unbound-variable loop at the top level.  A
+  consequence: calling `(LISPX)` by hand inside a `LOAD` abandons that `LOAD` -- a nested
+  `LISPX` never returns to it anyway.
 
 ---
 
