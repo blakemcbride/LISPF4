@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 163   failed: 0   known failures: 0   unexpected passes: 0
+passed: 164   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -481,6 +481,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n45-float-range` | `(FIX 3.0E9)` is `3.E9`; `(IQUOREM 3.0E9 7)` is `(428571428 . 4)`; `(SETI AR 1 3.0E9)` is error 9 and stores nothing; no UBSan report | `2.1474836E9`, `(306783378 . 1)`, `SETI` stores 2147483647 |
 | `n45-iotab-sysflag` | `(IOTAB 8 78.9)` is an error and leaves 78; `77.0` is taken; `PRINTLEVEL` takes `2.E9` back; `(SYSFLAG 6 'READ)` is an error | `(IOTAB 8 78.9)` accepted as 78; `SYSFLAG 6` set to `READ` |
 | `n46-readvise-stale` | after `UNTRACE`/`TRACE` then `UNADVISE`/`READVISE`, `F1` is traced once and holds 3 pieces of advice; replaced advice is not replayed; two pieces given together both come back | trace printed twice, `(N 6)`, `ADV-A` replayed |
+| `usage-image-required` | `lispf4 -h` shows `FILE.IMG` without brackets, with a separate `-x` form; no image and no `-x` exits non-zero saying an image is required | the usage line `[-h] [-ZN]... [-x] [FILE.IMG]`, which showed the image as optional |
 
 ## Variance cases
 

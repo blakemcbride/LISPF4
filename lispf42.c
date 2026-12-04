@@ -7057,7 +7057,9 @@ L10000:
 
 static void usage(char *cmd) {
 	fprintf(stderr, "Usage:\n");
-	fprintf(stderr, "\t%s  [-h]  [-ZN]...  [-x]  [FILE.IMG]\n\n", cmd);
+	fprintf(stderr, "\t%s  [-ZN]...  FILE.IMG\n", cmd);
+	fprintf(stderr, "\t%s  [-ZN]...  -x\n", cmd);
+	fprintf(stderr, "\t%s  -h\n\n", cmd);
 
 	fprintf(stderr, "\tWhere Z is one of:\n\n");
 	fprintf(stderr, "\tc = car/cdr cells (default %d)\n", CELLS);

@@ -1338,7 +1338,9 @@ Build chain:
 ## Command-Line Options
 
 ```
-lispf4 [-c N] [-a N] [-s N] [-p N] [-x] [FILE.IMG]
+lispf4 [-c N] [-a N] [-s N] [-p N] FILE.IMG
+lispf4 [-c N] [-a N] [-s N] [-p N] -x
+lispf4 -h
 
 -c N   CAR/CDR cells (default 100000)
 -a N   Atoms (default 3000)
