@@ -3643,6 +3643,12 @@ L15015:
     b_1.i1cons = b_1.arg;
     for (ireg = 1; ireg <= 3 || ireg == 1; ++ireg) {
 	b_1.arg = args[ireg - 1];
+/*   P18: AN OMITTED INTEGER OR REAL PART IS EMPTY -- (ARRAY 5) IS A         */
+/*   FIVE-POINTER ARRAY, NOT "ILLEGAL ARGUMENT - NIL".                       */
+	if (ireg > 1 && b_1.arg == b_1.nil) {
+	    args[ireg + 4] = 0;
+	    continue;
+	}
 	if (b_1.arg <= a_1.nfreet) {
 	    goto L25030;
 	}
