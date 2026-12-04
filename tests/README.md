@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 160   failed: 0   known failures: 0   unexpected passes: 0
+passed: 161   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -478,6 +478,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n45-substring-name` | `OPEN0`, `XCALL 4` and `XCALL 5` take `(SUBSTRING "xsub45.txt" 2)` as a file name: the file is written, renamed and deleted | `(U NIL)`: every one refused |
 | `n45-rollout-input` | `ROLLOUT` to a unit opened for input is error 7 and leaves the file alone; to an output unit it still writes a loadable image; `SYSOUT "/dev/full"` fails (where `/dev/full` exists) | `ROLLOUT` returns 20 having written nothing; `/dev/full SAVED` |
 | `n45-float-range` | `(FIX 3.0E9)` is `3.E9`; `(IQUOREM 3.0E9 7)` is `(428571428 . 4)`; `(SETI AR 1 3.0E9)` is error 9 and stores nothing; no UBSan report | `2.1474836E9`, `(306783378 . 1)`, `SETI` stores 2147483647 |
+| `n45-iotab-sysflag` | `(IOTAB 8 78.9)` is an error and leaves 78; `77.0` is taken; `PRINTLEVEL` takes `2.E9` back; `(SYSFLAG 6 'READ)` is an error | `(IOTAB 8 78.9)` accepted as 78; `SYSFLAG 6` set to `READ` |
 
 ## Variance cases
 

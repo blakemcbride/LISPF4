@@ -1183,6 +1183,16 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   A divisor that truncates to 0 is still error 8.  `SETI` (`L15144`), whose slot cannot
   hold the value, makes it error 9.  Other users of `getnum_` (indices, unit numbers)
   keep the saturation: their range checks reject the saturated value anyway.
+- **`IOTAB` refuses a fractional value; `SYSFLAG` takes only `NIL` or `T` (N45).** `IOTAB`
+  (`L12730`) took its value through `getnum_`, which truncates, so `(IOTAB 8 78.9)` set the
+  right margin to 78 without a word.  A float value must now be a whole number
+  (`gtreal_`'s value equal to `getnum_`'s); a whole one stays legal because an integer past
+  the small range is a float, and `(PRINTLEVEL old)` must take one back.  `SYSFLAG`
+  (`L16070`) refused only atoms *after* `T` (`TEMP1 > T`), so every builtin's name, which
+  comes before `T` in `SYSATOMS`, was a legal flag value -- and the C tests the flags two
+  ways, `DREG(4) == T` for upshift and `== NIL` / `!= NIL` for the rest, so such a value was
+  on for some and off for others.  It now takes `NIL` or `T` only, and the two tests agree.
+  Both functions' first argument already refused a float.
 
 ---
 

@@ -3383,6 +3383,18 @@ L12745:
 	goto L25010;
     }
     n2 = getnum_(&b_1.arg2);
+/*                                      ! N45: A FLOAT MUST BE A WHOLE NUMBER */
+/*                                      ! -- (IOTAB 8 78.9) SET 78 WITHOUT A  */
+/*                                      ! WORD.  A WHOLE ONE STAYS LEGAL: AN  */
+/*                                      ! INTEGER PAST THE SMALL RANGE IS A   */
+/*                                      ! FLOAT, SO (PRINTLEVEL OLD) MUST TAKE */
+/*                                      ! ONE BACK.                           */
+    if (b_1.arg2 <= a_1.bignum) {
+	r__ = gtreal_(&b_1.arg2, &i__);
+	if (r__ != (real) n2) {
+	    goto L25010;
+	}
+    }
     if (n2 < 1 || n2 > *n) {
 	goto L25010;
     }
@@ -4036,7 +4048,12 @@ L16070:
 	goto L3300;
     }
     b_1.temp1 = jaan_1.jill[index];
-    if (b_1.temp1 > b_1.t) {
+/*   N45: A FLAG IS NIL OR T.  THE TEST WAS TEMP1 > T, WHICH LET THROUGH    */
+/*   EVERY ATOM BEFORE T IN SYSATOMS -- (SYSFLAG 6 'READ) WAS ACCEPTED --   */
+/*   AND THE C TESTS THE FLAGS TWO WAYS (DREG(4) == T FOR UPSHIFT, != NIL    */
+/*   OR == NIL FOR THE REST), SO SUCH A VALUE WAS ON FOR SOME AND OFF FOR    */
+/*   OTHERS.  WITH ONLY NIL AND T STORABLE THE TWO TESTS AGREE.              */
+    if (b_1.temp1 != b_1.nil && b_1.temp1 != b_1.t) {
 	goto L25040;
     }
     b_1.dreg[*n - 1] = b_1.temp1;
