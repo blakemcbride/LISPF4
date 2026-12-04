@@ -386,7 +386,7 @@ LEQ
 MIN
 MAX
 ABS
-+ - * /
++ - /        (* is the comment function, as in Interlisp; use TIMES)
 = > < >= >=
 
 
@@ -453,7 +453,7 @@ SYSOUT
 GCGAG
 RECLAIM
 EXIT QUIT LOGOUT
--*-      (comment)
+*  -*-   (comment)
 
 
 Debugging

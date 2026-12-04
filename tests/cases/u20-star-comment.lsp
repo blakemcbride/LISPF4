@@ -1,0 +1,6 @@
+(* THIS IS A COMMENT)
+(DE CF (X) (* DOUBLE IT) (TIMES X 2))
+(CF 4)
+(GETD '*)
+(-*- OLD STYLE)
+(EXIT)

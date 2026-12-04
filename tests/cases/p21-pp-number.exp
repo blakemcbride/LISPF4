@@ -9,8 +9,11 @@ BAR
                      DDDDDDDDDDDDDDDDDD EEEEEEEEEEEEEEEEE FFFFFFFFFFFFFFFF)
                 (FOOF AAAAAAAAAAAAAAAA BBBBBBBBBBBBBBBBBBB CCCCCCCCCCCCCCCCCCC
                       DDDDDDDDDDDDDDDDDD EEEEEEEEEEEEEEEEE FFFFFFFFFFFFFFFF)
-                (* THIS IS A COMMENT THAT IS LONG ENOUGH TO NEED MORE THAN ONE
-                   LINE WHEN IT IS PRETTY PRINTED IN THE COMMENT COLUMN)
+                                                   (* THIS IS A COMMENT THAT
+                                                   IS LONG ENOUGH TO NEED MORE
+                                                   THAN ONE LINE WHEN IT IS
+                                                   PRETTY PRINTED IN THE
+                                                   COMMENT COLUMN)
                 (RETURN X))))
 (BAR)
 421

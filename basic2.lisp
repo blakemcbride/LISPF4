@@ -3,7 +3,7 @@
 (PRINT '(VERSION 11))
 (DEFINEQ
 (*
-  (SUBR . TIMES))
+  (FSUBR . QUOTE))
   
 (+
   (SUBR . PLUS))

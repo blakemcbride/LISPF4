@@ -1803,6 +1803,17 @@ pass `-c100000 -a3000 -s1500 -p5000`; `e11-compare` and `i5-copyoflo` carry the 
 `-p5000` explicitly; and the cases that squeeze list space went from `-c30000` to
 `-c40000`.
 
+### `*` is the comment function again (2026-12-04)
+
+`basic2.lisp` defines `*` as `(FSUBR . QUOTE)`, which is what the Interlisp manual says
+(14.44: "equivalent to quote") and what the pretty-printer looks for to put a form in the
+comment column.  It had been `(SUBR . TIMES)` since the comment marker was renamed to
+`-*-`; `-*-` still works.  Statements elsewhere in this file that "`*` is `TIMES`" describe
+the state before this date.  Nothing in the shipped `.lisp` files multiplied with `*`
+(`ifdo.lisp`'s infix `*` maps to `TIMES` by name).  `h4-arity` now multiplies with `TIMES`,
+`p21-pp-number` shows its comment in the comment column, and `u20-star-comment` is the
+new case.  Blake's decision.
+
 ## File Structure
 
 ### C Source Files (the working code)

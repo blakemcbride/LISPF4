@@ -475,6 +475,9 @@ definition (FSUBR . QUOTE) will be treated as comments:  They will
 be printed starting from 20 pos. to the left of the right margin.
 Ex.:  By doing (PUTD '-*- (GETD 'QUOTE)) -*- behaves as QUOTE and
 expressions like (-*- comment comment ...) will be printed as comments.
+* is defined the same way, as in Interlisp:  (* comment ...) is a comment
+and may stand wherever a quoted expression could.  It is not
+multiplication;  use TIMES.
 In addition two functions are defined:
  
       (PRINTL s1 s2 ..)
