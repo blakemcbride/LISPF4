@@ -134,7 +134,7 @@ Development normally happens *inside the image*, not in text files: load an imag
 
 The "package" system is grouping only, no namespaces or visibility: `(CURFILE PKG)` sets the current group and all subsequently defined functions join it; `(MAKEFILE 'PKG "file.lisp" T)` writes the group out; `(LOAD "file.lisp")` reads it back. Per-package variables are `pkgFNS`, `pkgVARS`, `pkgCOMS`, `pkgGENNR`; `CURLIBS` lists loaded packages. Every `.lisp` file in this repo follows that format — a `FILEHEADER`, `DEFINEQ` blocks, and an `RPAQQ pkgFNS` list that must stay in sync with the definitions.
 
-I/O uses FORTRAN logical unit numbers throughout: 5 = stdin, 6 = stdout, 4 = SYSATOMS during init, 10-30 for user files. `(XCALL 1 '(unit "file" OLD|NEW FORMATTED|UNFORMATTED))` opens, `(XCALL 2 unit)` closes, `(IOTAB 1 unit)` redirects input. `(XCALL 3 unit)` makes that unit's end-of-file end a `READ` (as `STOP` between data, an error inside a form) instead of switching to the terminal; `LOAD` and `READFILE` set it around their loops.
+I/O uses FORTRAN logical unit numbers throughout: 5 = stdin, 6 = stdout, 4 = SYSATOMS during init, 10-30 for user files. `(XCALL 1 '(unit "file" OLD|NEW FORMATTED|UNFORMATTED))` opens, `(XCALL 2 unit)` closes, `(IOTAB 1 unit)` redirects input. `(XCALL 3 unit)` makes that unit's end-of-file end a `READ` (as `STOP` between data, an error inside a form) instead of switching to the terminal; `LOAD` and `READFILE` set it around their loops. `(XCALL 4 '(from to))` renames a file and `(XCALL 5 name)` deletes one; `MAKEFILE` writes `<file>.tmp` and renames it into place only when it succeeds.
 
 ## Further documentation
 

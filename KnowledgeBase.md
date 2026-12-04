@@ -822,6 +822,16 @@ then the next ten Mediums (N5-N9, N12-N16).
   exactly `MAXMES` = 40 lines, so a 41st cannot be added without changing the image format.
   `mess_` and `ERRORMESS` now also accept `MAXMES+1 .. MAXMES+NXMESS`, printed from the
   `xmess[]` table in `lispf42.c`.  The one so far is 41, `--- End of file inside a form`.
+- **`MAKEFILE` replaces its file only when it succeeded (N14).** It opened the destination
+  for writing -- truncating it -- before it wrote a byte, so an `ABANDONED` run (an array
+  value, a circular constant, any error in `MAKEFILE-BODY`) had already destroyed the previous
+  good copy and left a file cut off where the failure happened, with no `STOP`.  It now
+  writes `(CONCAT XFILE ".tmp")` beside the destination and, after closing it, renames it over
+  `XFILE` with `(XCALL 4 (LIST TMP XFILE))` when the body succeeded, or deletes it with
+  `(XCALL 5 TMP)` when it did not.  Both are new: `XCALL 4` is `rename()` (on Windows the
+  target is `remove()`d first, because its `rename` will not replace a file) and returns the
+  new name; `XCALL 5` is `remove()` and returns the name; `NIL` means failure.  A failed
+  rename prints `CAN NOT RENAME <tmp> TO <file>` and keeps the complete temporary file.
 
 ---
 
@@ -1420,7 +1430,7 @@ The interpreter uses FORTRAN-style logical unit numbers for I/O:
 | 5 (`LUNIN`/`LUNINS`) | Standard input | `stdin` |
 | 6 (`LUNUT`/`LUNUTS`) | Standard output | `stdout` |
 | 4 (`LUNSYS`) | SYSATOMS file (only during init) | opened/closed by `init2_()` |
-| 10-30 | User files | opened via `(XCALL 1 ...)` / `(OPEN ...)`; `(XCALL 3 n)` makes unit n's end-of-file end a `READ` (N15) |
+| 10-30 | User files | opened via `(XCALL 1 ...)` / `(OPEN ...)`; `(XCALL 3 n)` makes unit n's end-of-file end a `READ` (N15); `(XCALL 4 (from to))` renames and `(XCALL 5 name)` deletes a file (N14) |
 
 `Logical_units[100]` array in auxillary.c maps unit numbers to `FILE*` pointers. Units 5 and 6 are
 set up by `setup()`. All access goes through `f4_fp()`, which range-checks the unit number and

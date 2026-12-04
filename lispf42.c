@@ -6522,6 +6522,8 @@ integer xcall_(integer *fn, integer *x)
 	case 1:  goto L1000;
 	case 2:  goto L2000;
 	case 3:  goto L3000;
+	case 4:  goto L4000;
+	case 5:  goto L5000;
     }
     goto L10000;
 L1000:
@@ -6664,6 +6666,54 @@ L3000:
     }
     ret_val = rd_eofunit + a_1.numadd;
     rd_eofunit = a1;
+    return ret_val;
+/*   N14: MAKEFILE OPENED ITS DESTINATION FOR WRITING -- TRUNCATING IT --  */
+/*   BEFORE IT WROTE A BYTE, SO AN ABANDONED RUN HAD ALREADY DESTROYED THE */
+/*   PREVIOUS GOOD COPY AND LEFT A FILE CUT OFF WHERE THE FAILURE HAPPENED. */
+/*   IT NOW WRITES A TEMPORARY FILE BESIDE IT AND NEEDS TWO PRIMITIVES:    */
+/*   (XCALL 4 (FROM TO)) RENAMES FROM OVER TO AND RETURNS TO;              */
+/*   (XCALL 5 NAME) DELETES NAME AND RETURNS IT.  NIL MEANS IT FAILED.     */
+/*   WINDOWS' RENAME WILL NOT REPLACE AN EXISTING FILE, SO THERE THE       */
+/*   TARGET IS REMOVED FIRST.                                              */
+L4000:
+    if (*x <= a_1.natom || *x > a_1.nfreet) {
+	goto L10000;
+    }
+    a2 = carcdr_1.car[*x - 1];
+    a1 = carcdr_1.cdr[*x - 1];
+    if (a2 <= b_1.nil || a2 > a_1.natomp || a1 <= a_1.natom || a1 >
+	    a_1.nfreet) {
+	goto L10000;
+    }
+    a3 = carcdr_1.car[a1 - 1];
+    if (a3 <= b_1.nil || a3 > a_1.natomp) {
+	goto L10000;
+    }
+    mkcha_(&a2, c2, (ftnlen)XCALL_NAMELEN, &len2);
+    c2[len2] = '\0';
+    mkcha_(&a3, c3, (ftnlen)XCALL_NAMELEN, &len3);
+    c3[len3] = '\0';
+    if (len2 < 1 || len3 < 1) {
+	goto L10000;
+    }
+#ifdef _WIN32
+    remove(c3);
+#endif
+    if (rename(c2, c3) != 0) {
+	goto L10000;
+    }
+    ret_val = a3;
+    return ret_val;
+L5000:
+    if (*x <= b_1.nil || *x > a_1.natomp) {
+	goto L10000;
+    }
+    mkcha_(x, c2, (ftnlen)XCALL_NAMELEN, &len2);
+    c2[len2] = '\0';
+    if (len2 < 1 || remove(c2) != 0) {
+	goto L10000;
+    }
+    ret_val = *x;
     return ret_val;
 L10000:
     ret_val = b_1.nil;

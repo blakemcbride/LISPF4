@@ -131,7 +131,7 @@
                   (GEN (PACK (LIST FILE 'GENNR)))
                   UNIT FILENR FNSV VARSV COMSV GENV
                   (AL (BINDENV FILE))
-                  GBC TRUNC DEPTH LENGTH DONE)
+                  GBC TRUNC DEPTH LENGTH DONE TMP)
                 [COND [(NULL (SETQ COMSV (ERRORSET COMS NIL)))
                         (PRINTL-SP "GIVE VALUE TO VARIABLE" COMS)
                         (SET COMS (SETQ COMSV (READ]
@@ -141,8 +141,9 @@
                 (OR FNSV VARSV
                     (PROGN (PRINTL-SP 'BOTH FNS 'AND VARS 'EMPTY)
                            (RETURN)))
-                (OR (SETQ FILENR (OPEN0 XFILE NIL NIL))
-                    (PROGN (PRINTL-SP "CAN NOT OPEN" XFILE) (RETURN)))
+                (SETQ TMP (CONCAT XFILE ".tmp"))
+                (OR (SETQ FILENR (OPEN0 TMP NIL NIL))
+                    (PROGN (PRINTL-SP "CAN NOT OPEN" TMP) (RETURN)))
                 (COND [(CAR (ERRORSET '(NUMBERP (EVAL GEN)) NIL))
                         (SETQ GENV (ADD1 (EVAL GEN]
                       (T (SETQ GENV 0)))
@@ -162,10 +163,15 @@
                 (PRINTLEVEL DEPTH)
                 (PRINTLENGTH LENGTH)
                 (CLOSE FILENR)
-                (COND (DONE (PRINTL-SP 'MAKEFILE FILE 'COMPLETE.)
-                            (RETURN FILE))
-                      (T (PRINTL-SP 'MAKEFILE FILE 'ABANDONED)
-                         (RETURN))))))
+                (COND ((NULL DONE)
+                        (XCALL 5 TMP)
+                        (PRINTL-SP 'MAKEFILE FILE 'ABANDONED)
+                        (RETURN))
+                      ((NULL (XCALL 4 (LIST TMP XFILE)))
+                        (PRINTL-SP "CAN NOT RENAME" TMP 'TO XFILE)
+                        (RETURN)))
+                (PRINTL-SP 'MAKEFILE FILE 'COMPLETE.)
+                (RETURN FILE))))
   
 (MAKEFILE-BODY
   (LAMBDA NIL
