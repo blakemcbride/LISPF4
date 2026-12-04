@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 136   failed: 0   known failures: 0   unexpected passes: 0
+passed: 137   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -454,6 +454,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n26-rewind-reserved` | `(REWIND 4/5/6)` are refused, standard input is read once, and a user-opened unit still rewinds | the session replayed thousands of times until the timeout |
 | `n27-longline-concat` | `CONCAT`, `PACK`, `UNPACK` and `NCHARS` of a list in the middle of a 100-character pending line leave the line intact | 78 `A`s, then blanks or the packed `B`s |
 | `n28-float-warning` | filling float space under `(ERRORSET '(PLUS 0.5 N) T)`: the warning says `Bignum/atom space almost exhausted` and that `ERRORSET` catches it | `Argument not an array`, then `(SETQ BROKEN)` in the caller |
+| `n29-close-outunit` | after `(OUTUNIT 12)`, `(XCALL 2 12)` puts the pending partial line in the file and later values on the terminal | `(VISIBLE 1)` never printed |
 
 ## Variance cases
 

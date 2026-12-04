@@ -968,6 +968,13 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   `ERRFORM` and returns it as a second statement, whose evaluation polls while the
   `ERRORSET` label is still on the stack; no new variable is bound, so the user's form sees
   nothing new.
+- **Closing the selected output unit gives output back to the terminal (N29).** `XCALL 2`
+  refused units 4, 5 and 6 (F10) but not the current `LUNUT`, so after `(OUTUNIT U)` and
+  `(XCALL 2 U)` every value printed went to a closed unit and was lost until `(OUTUNIT T)`.
+  When the unit being closed is `LUNUT` (and open), `XCALL 2` now writes a pending partial
+  line into it with `terpri_` -- only when `PRTPOS > LMARG` and neither `IFLG1` nor `IFLG2`
+  is set -- and then sets `LUNUT = LUNUTS`.  The input side already fell back: `rda1_`
+  switches to the terminal when the selected input unit is gone.
 
 ---
 

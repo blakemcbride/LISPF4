@@ -6802,6 +6802,18 @@ L2000:
     if (a1 == b_1.lunsys || a1 == b_1.lunins || a1 == b_1.lunuts) {
 	goto L10000;
     }
+/*   N29: CLOSING THE SELECTED OUTPUT UNIT LEFT LUNUT POINTING AT IT, SO    */
+/*   EVERY VALUE PRINTED AFTERWARDS WENT TO A CLOSED UNIT AND WAS LOST UNTIL */
+/*   (OUTUNIT T).  WRITE A PENDING PARTIAL LINE INTO THE FILE, AS A CLOSE   */
+/*   SHOULD, AND HAND OUTPUT BACK TO THE TERMINAL.  (CLOSING THE SELECTED   */
+/*   INPUT UNIT ALREADY FALLS BACK TO THE TERMINAL, IN RDA1.)               */
+    if (a1 == b_1.lunut && f4_isopen(a1)) {
+	if (b_1.prtpos > b_1.lmarg && b_1.iflg1 == b_1.nil
+		&& b_1.iflg2 == b_1.nil) {
+	    terpri_();
+	}
+	b_1.lunut = b_1.lunuts;
+    }
 #ifdef FORTRAN_LIB
     cl__1.cerr = 1;
     cl__1.cunit = a1;
