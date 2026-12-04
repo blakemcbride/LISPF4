@@ -50,4 +50,4 @@ QUOTED
 --- Undefined function
 ADVISE - ZORK
 NIL
-(NIL)
+((ZORK NOT DEFINED))

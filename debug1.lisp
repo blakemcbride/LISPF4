@@ -65,7 +65,7 @@
                ((*BR1 ((SUBR . IOTAB) 1 T))
                  (*BR2 ((SUBR . IOTAB) 5 T))
                  (*BRKFLG T))
-               (RETURN (PROG (*BRKCOM *BRKEVAL
+               (RETURN (PROG (*BRKCOM *BRKEVAL *BRKTY
                                   (*BRKFLG T)
                                   (*BRKAL (BINDENV BRKEXP))
                                   !VALUE
@@ -76,7 +76,8 @@
                         BREAK11LOOP
                              (AND (NEQ *RESETLST BRKRS) (RESET-DRAIN BRKRS))
                              (PRINT (LIST BRKFN 'BROKEN))
-                        L    (SETQ *BRKCOM
+                        L    (SETQ *BRKTY (NULL BRKCOMS))
+                             (SETQ *BRKCOM
                                    (COND (BRKCOMS (COM-READ BRKCOMS :))
                                          (T (BREAK-RECORD
                                               (COM-READ BRKCOMS :)))))
@@ -108,12 +109,12 @@
                                           (APPEND '(!EVAL OK) BRKCOMS)))
                                (!GO (SETQ BRKCOMS
                                           (APPEND '(!EVAL GO) BRKCOMS)))
-                               (UB (UNBREAK1 BRKFN))
+                               (UB (AND (UNBREAK1 BRKFN) *BRKTY (PRINT BRKFN)))
                                (BR (REBREAK1 BRKFN))
                                (BT (BREAK-BT *BRKAL))
                                (BTV (BREAK-BT *BRKAL T))
                                ((LAMBDA *BRKEVAL
-                                  (PRINT
+                                  ((LAMBDA (*BRKV) (AND *BRKTY (PRINT *BRKV)))
                                     (BREAK-EVAL
                                       (COND
                                         ((AND (LISTP *BRKCOM)

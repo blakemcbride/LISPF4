@@ -79,7 +79,8 @@
                 (GO LP])
   
 (ABS
-  (LAMBDA (X) (TIMES X (SIGN X))))
+  (LAMBDA (X)
+          (COND ((NUMBERP X) (TIMES X (SIGN X))) (T (SYSERROR 7 'ABS X NIL)))))
   
 (ADD1VAR
   [NLAMBDA (ADD1X) (SET ADD1X (ADD1 (EVAL ADD1X])
@@ -95,7 +96,15 @@
   
 (APPEND
   (LAMBDA APPL
-          (COND ((NULL (CDDR APPL))
+          (COND ((NULL (CDR APPL))
+                  (PROG ((X (CAR APPL)) R P)
+                        (SETQ R (SETQ P (CONS NIL NIL)))
+                   LP   (COND ((NLISTP X) (RPLACD P X) (RETURN (CDR R))))
+                        (RPLACD P (CONS (CAR X) NIL))
+                        (SETQ P (CDR P))
+                        (SETQ X (CDR X))
+                        (GO LP)))
+                ((NULL (CDDR APPL))
                   ((SUBR . APPEND) (CAR APPL) (CADR APPL)))
                 (T ((SUBR . APPEND) (CAR APPL) (APPLY 'APPEND (CDR APPL)))))))
   
@@ -264,7 +273,8 @@
 (EXPT
   [LAMBDA (M N)
           (PROG ((R 1) NEG)
-                (OR (FIXP N) (RETURN (SYSERROR 8 'EXPT N NIL)))
+                (OR (FIXP N)
+                    (RETURN (OR (XCALL 7 (LIST M N)) (SYSERROR 8 'EXPT N NIL))))
                 (AND (LESSP N 0) (SETQ NEG T) (SETQ N (MINUS N)))
            LOOP (COND ((ZEROP N)
                         (RETURN (COND (NEG (QUOTIENT 1.0 R))
@@ -275,7 +285,8 @@
                 (GO LOOP])
   
 (FIX
-  (LAMBDA (N) (CAR (IQUOREM N 1))))
+  (LAMBDA (N)
+          (COND ((NUMBERP N) (CAR (IQUOREM N 1))) (T (SYSERROR 7 'FIX N NIL)))))
   
 (FLOAT
   (LAMBDA (N) (QUOTIENT N 1.)))
@@ -311,10 +322,12 @@
                                  (GO LP])
   
 (GETPROPLIST
-  (LAMBDA (A) (AND (LITATOM A) (CDR A))))
+  (LAMBDA (A)
+          (COND ((LITATOM A) (CDR A)) (T (SYSERROR 7 'GETPROPLIST A NIL)))))
   
 (GETTOPVAL
-  (LAMBDA (ATM) (AND (LITATOM ATM) (CAR ATM))))
+  (LAMBDA (ATM)
+          (COND ((LITATOM ATM) (CAR ATM)) (T (SYSERROR 7 'GETTOPVAL ATM NIL)))))
   
 (INTERSECTION
   (LAMBDA (X Y)
@@ -409,11 +422,12 @@
           (PROG [(X (OR (LISTP LST) (SYSERROR 9 'LISTPUT1 LST NIL]
            LP   (COND [(NLISTP X)
                         (-*- NOTE NO CHECKS FOR LISTS ENDING IN DOTTED PAIRS.)
-                        (RETURN (NCONC LST (LIST PROP VAL]
+                        (NCONC LST (LIST PROP VAL))
+                        (RETURN VAL))
                       ((EQ (CAR X) PROP)
                         [COND ((CDR X) (RPLACA (CDR X) VAL))
                               (T (RPLACD X (LIST VAL]
-                        (RETURN LST)))
+                        (RETURN VAL)))
                 (SETQ X (CDR X))
                 (GO LP))))
   
@@ -528,7 +542,11 @@
                      (CDR A)
                      (CDR B)
                      (SELECTQ COMPAREFN
-                       ((T NIL) 'ALPHORDER)
+                       (NIL 'ALPHORDER)
+                       (T '(LAMBDA (A B)
+                                   (ALPHORDER
+                                     (COND ((LISTP A) (CAR A)) (T A))
+                                     (COND ((LISTP B) (CAR B)) (T B)))))
                        COMPAREFN)
                      (BINDENV A))
                    (RPLACD (RPLACA A (CADR A)) (CDDR A))
@@ -560,10 +578,12 @@
                 (GO LOOP))))
   
 (MINUS
-  (LAMBDA (X) (DIFFERENCE 0 X)))
+  (LAMBDA (X)
+          (COND ((NUMBERP X) (DIFFERENCE 0 X)) (T (SYSERROR 7 'MINUS X NIL)))))
   
 (MINUSP
-  (LAMBDA (X) (LESSP X 0)))
+  (LAMBDA (X)
+          (COND ((NUMBERP X) (LESSP X 0)) (T (SYSERROR 7 'MINUSP X NIL)))))
   
 (MKATOM
   (LAMBDA (X) (PACK (LIST X))))
@@ -625,6 +645,7 @@
 (PUTASSOC
   (LAMBDA (KEY VAL L)
           (PROG NIL
+                (OR (LISTP L) (RETURN (SYSERROR 9 'PUTASSOC L NIL)))
            LOOP (COND ((EQ KEY (CAAR L))
                         (RPLACD (CAR L) VAL)
                         (RETURN VAL))
@@ -658,7 +679,10 @@
           ((SUBR . RECLAIM) (COND ((NUMBERP N) N) (T 0)))))
   
 (REMAINDER
-  [LAMBDA (A B) (DIFFERENCE A (TIMES B (FIX (QUOTIENT A B])
+  [LAMBDA (A B)
+          (COND ((NULL (NUMBERP A)) (SYSERROR 8 'REMAINDER A NIL))
+                ((OR (NULL (NUMBERP B)) (ZEROP B)) (SYSERROR 8 'REMAINDER B NIL))
+                (T (DIFFERENCE A (TIMES B (FIX (QUOTIENT A B])
   
 (REMOVE
   (LAMBDA (X L L1)
@@ -774,18 +798,27 @@
   
 (SAVEDEF
   [LAMBDA (A P)
-          (PROG ((PR (OR P 'EXPR)) (DEF (GETD A)))
-                (AND DEF (PUTPROP A PR DEF) (RETURN PR])
+          (COND ((LISTP A) (MAPCAR A '(LAMBDA (X) (SAVEDEF X P))))
+                (T (PROG ((PR (OR P 'EXPR)) (DEF (GETD A)))
+                         (AND DEF
+                              (NULL P)
+                              (LISTP DEF)
+                              (MEMB (CAR DEF) '(SUBR FSUBR))
+                              (SETQ PR (CAR DEF)))
+                         (AND DEF (PUTPROP A PR DEF) (RETURN PR])
   
 (SETPROPLIST
-  (LAMBDA (A L) (AND (LITATOM A) (RPLACD A L) L)))
+  (LAMBDA (A L)
+          (COND ((LITATOM A) (RPLACD A L) L)
+                (T (SYSERROR 8 'SETPROPLIST A NIL)))))
   
 (SETQQ
   (NLAMBDA L (APPLYSTK 'SET L (BINDENV L))))
   
 (SETTOPVAL
   (LAMBDA (ATM VAL)
-          (AND (LITATOM ATM) (PROGN (RPLACA ATM VAL) VAL))))
+          (COND ((LITATOM ATM) (RPLACA ATM VAL) VAL)
+                (T (SYSERROR 8 'SETTOPVAL ATM NIL)))))
   
 (SIGN
   (LAMBDA (X)
@@ -893,9 +926,11 @@
   
 (UNSAVEDEF
   [LAMBDA (A P)
-          (PROG ((PR (OR P 'EXPR)) DEF)
-                (SETQ DEF (GETPROP A PR))
-                (AND DEF (PUTPROP A 'FNCELL DEF) (RETURN PR])
+          (COND ((LISTP A) (MAPCAR A '(LAMBDA (X) (UNSAVEDEF X P))))
+                (T (PROG ((PR (OR P 'EXPR)) DEF)
+                         (SETQ DEF (GETPROP A PR))
+                         (AND DEF (PUTPROP A 'FNCELL DEF) (RETURN PR))
+                         (RETURN '(NOTHING FOUND])
   
 )
 (PRINT 'BASIC2FNS)

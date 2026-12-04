@@ -1036,3 +1036,20 @@ More Interlisp functions (ilisp.lisp, part of basic.img)
    (RESETFORM (fn arg) form ...)         value of var, or a system setting,
    (RESETLST form ...) with (RESETSAVE ...)  changed, and put it back however
                           the form ends
+
+Smaller points
+
+   DFNFLG controls what defining an already defined function does:
+   NIL (the default) saves the old definition under EXPR and prints
+   "fn REDEFINED";  T replaces it silently;  PROP stores the new
+   definition under EXPR and leaves the function alone;  ALLPROP does
+   that for every definition.  (LOAD file 'PROP) loads a file that way.
+
+   (EXPT m n) accepts a fractional n and then returns a real.
+   (PRINTDEF x left) prints x with its left margin at column left.
+   (VIRGINFN fn T) unbreaks and unadvises fn and returns its definition.
+   BREAK, UNBREAK, REBREAK and TRACE answer (fn NOT DEFINED),
+   (fn NOT FOUND IN g), (NOT BROKEN) or (fn - NO BREAK INFORMATION SAVED)
+   for a function they could do nothing with.
+   In the editor, (E x) evaluates x and (E x T) prints the value too.
+   In a DO FOR, END is evaluated once, and a negative INC counts down.

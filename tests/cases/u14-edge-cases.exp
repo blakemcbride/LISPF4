@@ -1,0 +1,80 @@
+((A B C . D) B NIL NIL (B C))
+(2 9)
+--- Illegal argument (subr3)
+PUTASSOC - A
+NIL
+((A . 2) (B . 1))
+--- Illegal argument (subr1)
+GETTOPVAL - 5
+NIL
+--- Illegal argument (subr2)
+SETTOPVAL - 5
+NIL
+--- Illegal argument (subr1)
+GETPROPLIST - 5
+NIL
+--- Illegal argument (subr2)
+SETPROPLIST - 5
+NIL
+ZH1
+((EXPR SUBR) (NOTHING FOUND) EXPR)
+--- Illegal argument (subr2)
+PUTD - "str"
+NIL
+--- Illegal argument (subr2)
+PUTD - 5
+NIL
+--- Illegal argument (subr2)
+PUTD - FOO
+NIL
+(1.4142135 2. 81 .5 8.)
+--- Illegal argument (subr2)
+EXPT - .5
+NIL
+--- Illegal argument (subr1)
+MINUS - A
+NIL
+--- Illegal argument (subr1)
+ABS - A
+NIL
+--- Illegal argument (subr1)
+FIX - A
+NIL
+--- Illegal argument (subr2)
+REMAINDER - 0
+NIL
+          (A B)(NIL NIL)
+(1 (LAMBDA (X) (LIST X)))
+(1 . 1)
+(PRINT Y)
+(PROG NIL (PRINT Y) (RETURN Z))
+LIST EMPTY
+(D X Y)
+LIST EMPTY
+(D X Y)
+(D X P Q)
+RED
+PA
+(COLOR BLUE)
+6
+(A B)
+[T (COND ((NULL X) (PRINT Y ZZZ)) (T (PRINT Y]
+FOO
+(((NOSUCH NOT DEFINED))
+  ((CONS NOT FOUND IN FOO))
+  ((NOT BROKEN))
+  ((NOSUCH - NO BREAK INFORMATION SAVED))
+  ((NOSUCH NOT DEFINED)))
+(FOO BROKEN)
+FOO EVALUATED
+(V 3)
+3
+(FOO)
+(FOO BROKEN)
+FOO
+(1 1)
+(FOO)
+FOO UNBROKEN
+FOO REDEFINED
+(FOO)
+3

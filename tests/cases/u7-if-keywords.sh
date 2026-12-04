@@ -27,6 +27,8 @@ cat > drv.lsp <<'EOF'
 (LIST (QUOTE J) (ERRORSET (QUOTE (IF A THEN 1 THEN 2)) NIL))
 (DE CF (N) (IF ZEROP N THEN 1 ELSE (TIMES N (CF (SUB1 N)))))
 (COMPILE (QUOTE (CF)))
+(LIST (QUOTE L) (DO FOR VAR I BEG 10 END 7 INC -1 RET LIST DO I))
+(PROGN (SETQ CNT 0) (DO FOR VAR I BEG 1 END (PROGN (SETQ CNT (ADD1 CNT)) 3) DO I) (LIST (QUOTE M) CNT))
 (LIST (QUOTE K) (CF 4) (EQUAL (GETD (QUOTE CF)) (QUOTE (LAMBDA (N) (COND ((ZEROP N) 1) (T (TIMES N (CF (SUB1 N)))))))))
 (EXIT)
 EOF
@@ -47,5 +49,7 @@ chk '(H 2 1)' "the keyword-less form"
 chk '(I (COND (A B C) (D) (T G)))' "the README example"
 chk '(J NIL)' "a misplaced THEN is an error"
 chk '(K 24 T)' "COMPILE of an IF"
+chk '(L (10 9 8 7))' "DO FOR with a negative INC counts down (U3.24)"
+chk '(M 1)' "DO FOR evaluates END once (U3.24)"
 [ $rc -ne 0 ] && tail -30 out.txt
 exit $rc

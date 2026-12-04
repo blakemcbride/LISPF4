@@ -93,7 +93,7 @@
   
 (LOAD
   [LAMBDA (FILE LDFLG PRINTFLG)
-          (PROG ([AL (SUBST LDFLG '* '((LDFLG . *] FILENR UNIT X EOFU RS
+          (PROG ([AL (SUBST LDFLG '* '((LDFLG . *) (DFNFLG . *] FILENR UNIT X EOFU RS
                  (OLD (CAR (ERRORSET 'CURFILE NIL))))
                 (OR (SETQ FILENR (OPEN0 FILE T NIL))
                     (PROGN (PRINTL-SP "CAN NOT OPEN" FILE) (RETURN)))

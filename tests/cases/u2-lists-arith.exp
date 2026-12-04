@@ -28,7 +28,7 @@ NIL
 --- Illegal argument (subr3)
 LISTPUT - 5
 NIL
-(A 1 B 2)
+2
 (1)
 NIL
 --- Illegal argument (subr2)

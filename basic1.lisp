@@ -13,6 +13,7 @@
                                  (CAR X]
 [PUTD 'FILEHEADER '(NLAMBDA (A) (PRINT (LIST 'FILEHEADER A]
 (SETQ *RESETLST NIL)
+(SETQ DFNFLG NIL)
 [PUTD 'READFILE
       '(LAMBDA (FILE)
                (PROG (LFN TEMP OK EOFU RS)

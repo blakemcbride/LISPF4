@@ -99,8 +99,12 @@
                                  (EQ (CAR FN) 'QUOTE)
                                  (SETQ FN (CADR FN)))
                             (COND ((AND (LISTP FN) (NEQ (CADR FN) 'IN))
-                                    (APPLY 'BREAK0 FN))
-                                  (T (BREAK0 FN T])
+                                    (OR (APPLY 'BREAK0 FN)
+                                        (LIST (CAR FN) 'NOT 'DEFINED)))
+                                  ((BREAK0 FN T))
+                                  ((LISTP FN)
+                                    (LIST (CAR FN) 'NOT 'FOUND 'IN (CADDR FN)))
+                                  (T (LIST FN 'NOT 'DEFINED])
   
 (BREAK-BODY
   (LAMBDA (NEW)
@@ -181,9 +185,11 @@
                          'ARGS
                          (LIST 'APPLY (LIST 'QUOTE NEW) 'ARGS])
   
-(PUTD
+(PUTD1
   (LAMBDA (FN DEF)
-          (COND ((GETD FN) (SAVEDEF FN) (PRIN2L-SP FN 'REDEFINED)))
+          (COND ((AND (GETD FN) (NEQ DFNFLG T))
+                  (SAVEDEF FN)
+                  (PRIN2L-SP FN 'REDEFINED)))
           (MAPC (GETPROP FN 'NAMESCHANGED)
                 '(LAMBDA (INX)
                          (SETQ INX (INNAME INX FN))
@@ -205,6 +211,16 @@
           (PUTPROP FN 'FNCELL DEF)
           (SET CURFILEFNS (ADDLIST FN (EVAL CURFILEFNS)))
           DEF))
+  
+(PUTD
+  (LAMBDA (FN DEF)
+          (COND ((OR (NULL (LITATOM FN)) (AND DEF (NLISTP DEF)))
+                  (SYSERROR 8 'PUTD (COND ((LITATOM FN) DEF) (T FN)) NIL))
+                ((AND (MEMB DFNFLG '(PROP ALLPROP))
+                      (OR (EQ DFNFLG 'ALLPROP) ((SUBR . GETD) FN)))
+                  (PUTPROP FN 'EXPR DEF)
+                  DEF)
+                (T (PUTD1 FN DEF)))))
   
 (READVISE
   [NLAMBDA L
@@ -232,7 +248,9 @@
                            (LIST (DEBUG-LAST BROKENFNS 'BROKEN NIL)))
                          (L)
                          (T BROKENFNS))
-                   'REBREAK1)))
+                   '(LAMBDA (FN)
+                            (OR (REBREAK1 FN)
+                                (LIST FN '- 'NO 'BREAK 'INFORMATION 'SAVED))))))
   
 (REBREAK1
   [LAMBDA (FN)
@@ -281,6 +299,8 @@
                                     (SETQ FN (CAR FN))))
                             (SETQ IFN (THEINNAME FN))
                             (COND ((GETPROP IFN 'TRACED) NIL)
+                                  ((AND (LITATOM FN) (NULL (GETD FN)))
+                                    (LIST FN 'NOT 'DEFINED))
                                   ((NULL (ADVISE1 FN
                                            (LIST 'TRACE-PRINT
                                              (KWOTE IFN)
@@ -348,7 +368,8 @@
                                     (UNBREAK1 FN)
                                     (REMPROP (THEINNAME FN) 'TRACED)
                                     (UNADVISE1 FN))
-                                  (T (UNBREAK1 FN)))))))
+                                  ((UNBREAK1 FN))
+                                  (T '(NOT BROKEN)))))))
   
 (UNBREAK1
   (LAMBDA (FN)
@@ -379,13 +400,13 @@
 (RPAQQ DEBUG2FNS
        (ADDINNAME ADVISE ADVISE1 ADVISE-BODY BREAK BREAK-BODY BREAK0 DEBUG-INLIST DEBUG-LAST
          DEBUG-TRACED INNAME LAMBDAEQV 
-         PUTD READVISE REBREAK REBREAK1 REMINNAME THEINNAME TRACE TRACE-PRINT 
+         PUTD PUTD1 READVISE REBREAK REBREAK1 REMINNAME THEINNAME TRACE TRACE-PRINT 
          UNADVISE UNADVISE1 UNBREAK UNBREAK1 UNTRACE))
 (RPAQQ DEBUG2COMS (DEBUG PACKAGE 2))
 (RPAQ DEBUG2GENNR 0)
 (PRINT 'DEBUG2VARS)
 [RPAQQ DEBUG2VARS
-       ((P (RPAQ BROKENFNS) (RPAQ *BRKFLG))
+       ((P (RPAQ BROKENFNS) (RPAQ *BRKFLG) (RPAQ DFNFLG))
          (P (RPAQ ADVISEDFNS)
             (RPAQ !ADVISEFLG)
             (RPAQ *TRACEN -1)
@@ -393,6 +414,7 @@
             (RPAQ *PRINTLEVEL 3]
 (RPAQ BROKENFNS)
 (RPAQ *BRKFLG)
+(RPAQ DFNFLG)
 (RPAQ ADVISEDFNS)
 (RPAQ !ADVISEFLG)
 (RPAQ *TRACEN -1)

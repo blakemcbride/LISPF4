@@ -2996,6 +2996,11 @@ L12516:
 	goto L998;
     }
     if (b_1.arg <= a_1.natom || b_1.arg > a_1.nfreet) {
+/*                                      ! U3.5: THE LIST RAN OUT WITH N STILL  */
+/*                                      ! TO GO.  THE ANSWER IS NIL, NOT THE   */
+/*                                      ! ATOM A DOTTED LIST ENDS IN:          */
+/*                                      ! (NTH '(A . B) 2) IS B, WITH 3 NIL.   */
+	*ires = b_1.nil;
 	goto L998;
     }
     b_1.arg = carcdr_1.cdr[b_1.arg - 1];

@@ -7093,6 +7093,7 @@ integer xcall_(integer *fn, integer *x)
 	case 4:  goto L4000;
 	case 5:  goto L5000;
 	case 6:  goto L6000;
+	case 7:  goto L7000;
     }
     goto L10000;
 L1000:
@@ -7317,6 +7318,39 @@ L6000:
 	    ms = (long) a_1.ismall;
 	}
 	ret_val = (integer) ms + a_1.numadd;
+    }
+    return ret_val;
+/*   U3.14: (XCALL 7 (M N)) IS M TO THE POWER N AS A REAL, FOR EXPT WITH A    */
+/*   FRACTIONAL EXPONENT.  NIL IF EITHER IS NOT A NUMBER OR THE RESULT IS NOT  */
+/*   ONE (A NEGATIVE BASE, AN OVERFLOW).                                       */
+L7000:
+    if (*x <= a_1.natom || *x > a_1.nfreet) {
+	goto L10000;
+    }
+    a1 = carcdr_1.car[*x - 1];
+    a2 = carcdr_1.cdr[*x - 1];
+    if (a2 <= a_1.natom || a2 > a_1.nfreet) {
+	goto L10000;
+    }
+    a2 = carcdr_1.car[a2 - 1];
+    if (a1 <= a_1.nfreet || a1 > a_1.maxint || a2 <= a_1.nfreet
+	    || a2 > a_1.maxint) {
+	goto L10000;
+    }
+    {
+	extern doublereal gtreal_(integer *, integer *);
+	extern integer mkreal_(real *);
+	integer dummy;
+	doublereal bm, bn, br;
+	real rr;
+	bm = a1 > a_1.bignum ? (doublereal) getnum_(&a1) : gtreal_(&a1, &dummy);
+	bn = a2 > a_1.bignum ? (doublereal) getnum_(&a2) : gtreal_(&a2, &dummy);
+	br = pow(bm, bn);
+	if (br != br || br > 3.0e38 || br < -3.0e38) {
+	    goto L10000;
+	}
+	rr = (real) br;
+	ret_val = mkreal_(&rr);
     }
     return ret_val;
 L10000:

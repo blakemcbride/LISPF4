@@ -1540,7 +1540,7 @@ fixed here; the `u`-series cases in `tests/` cover them.  Two are in C, the rest
   binds `AL` when `MAKEFILE` has not.  `FILECREATED` prints nothing for a NIL header.
 - **`IF` (U1.31, `ifdo.lisp`).** The keyword form is parsed left to right by `IF-K`.
   The old right-to-left state machine dropped whatever it did not expect.
-- **Print-name space.** The new functions (this pass, the next and `ilisp.lisp`) take 1157 characters of it, and `n1-array-gc`
+- **Print-name space.** The new functions (this pass, the next and `ilisp.lisp`) take 1236 characters of it, and `n1-array-gc`
   and `n4-prin1-ip` are tuned to what is free; see `tests/README.md` before adding names,
   strings or `(-*- ...)` comments to an image-loaded file.
 
@@ -1648,6 +1648,33 @@ something is refused.
   A `RETURN` or `GO` out of the forms skips the drain until the next reset.
 - **`SORT`** is `DSORT` with `comparefn` = T mapped to `ALPHORDER` on the CARs.
 - **`TAB`** takes the print position as `(PRINTPOS)` - 1, so column counts match the manual.
+
+### Fourteenth pass: Interlisp-manual conformance, Priority 3 (2026-12-04)
+
+Edge cases from `.blake/UnmatchedFunctionality.md`; its table says which of the 47 were
+fixed and why the others were not.  Case `u14-edge-cases`.
+
+- **`NTH` (C, `L12516`)** answers NIL when the list runs out before the count does; it
+  returned whatever the walk stopped on, so `(NTH '(A . B) 3)` was `B`.
+- **`(XCALL 7 (m n))`** is `pow(m, n)` as a real, NIL if either is not a number or the
+  result is not one.  `EXPT` uses it for a non-integer exponent only.
+- **`PUTD` is two functions.** `PUTD` checks its arguments and applies `DFNFLG` (`PROP`:
+  store under `EXPR` if the function is defined; `ALLPROP`: always); `PUTD1` is the old
+  body (save, `REDEFINED`, drop break/advice/trace records) and skips the save and the
+  message when `DFNFLG` is T.  **`PUTD1` must come before `PUTD` in `debug2.lisp`**: the
+  file is loaded through `PUTD`, and the new `PUTD` is in force from the moment it is
+  defined.  `DFNFLG` is given its NIL in `basic1.lisp` for the same reason.  `LOAD` binds
+  `DFNFLG` to its `ldflg` beside LISPF4's own `LDFLG`.
+- **`BREAK11` knows whether a command was typed** (`*BRKTY`, set before each read): values
+  of commands taken from `BRKCOMS` are not printed, and `UB` prints the function's name
+  only when typed -- `!EVAL` pushes `UB` onto `BRKCOMS`.
+- **`VIRGINFN fn T`** unbreaks and unadvises (it ignored the flag).  `DEFINE` passes T, so
+  redefining a broken function through `DEFINE` now restores it first.
+- **User-level failure values** are produced in the mapping lambdas of `BREAK`, `UNBREAK`,
+  `REBREAK` and `TRACE`.  `BREAK0`, `UNBREAK1`, `REBREAK1` and `ADVISE1` still answer NIL,
+  which `ADVISE1`, `UNADVISE1` and `TRACE` test.
+- **Withdrawn:** `SUBSTRING` answering NIL for an empty result -- `m8-substring` and
+  `n30-chtab-substring` rely on the empty string, which Bugs-08 M8 chose to keep.
 
 ## File Structure
 

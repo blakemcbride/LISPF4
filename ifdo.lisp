@@ -89,6 +89,10 @@
                                         'CDDR)))
                        (OR EXPR (SETQ EXPR (GENSYM)))
                        (SETQ LVARS (CONS (LIST EXPR B) LVARS))
+                       (AND (LISTP E)
+                            (SETQ LVARS (CONS (LIST (GENSYM) E) LVARS))
+                            (SETQ E (CAAR LVARS)))
+                       (AND (NUMBERP I) (LESSP I 0) (NEQ DIR 'DOWN) (SETQ DIR 'NEG))
                        [SETQ AFTER
                              (COND ((NLISTP AFTER)
                                      (LIST 'SETQ EXPR
@@ -116,7 +120,7 @@
                                                 ('PLUS))
                                               EXPR I]
                        (SETQ EXPR
-                             (LIST (COND ((EQ 'DOWN DIR) 'GEQ)
+                             (LIST (COND ((MEMB DIR '(DOWN NEG)) 'GEQ)
                                          ('LEQ))
                                    EXPR E))
                        (RETURN

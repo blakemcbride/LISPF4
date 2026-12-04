@@ -31,6 +31,9 @@ cat > drv.lsp <<'EOF'
 (LIST (QUOTE ZL) ZL (QUOTE ZNEW) ZNEW (QUOTE GV3) GV3)
 (LIST (QUOTE G2) (GETPROPLIST (QUOTE G2)))
 (LIST (QUOTE G1) (GETPROP (QUOTE G1) (QUOTE SIZE)) (GETPROP (QUOTE G1) (QUOTE COLOR)))
+(DE FOO1 (X) (LIST X))
+(LOAD "foo.out" (QUOTE PROP))
+(LIST (QUOTE P) (FOO1 1) (GETPROP (QUOTE FOO1) (QUOTE EXPR)))
 (PLUS 400 26)
 (EXIT)
 EOF
@@ -55,6 +58,7 @@ grep -q '(ZL (A B C) ZNEW (Q) GV3 (1 2))' out.txt || { echo "ADDVARS / (VARS (va
 grep -q '^_*HELLO$' out.txt || { echo "the P command inside COMS did not round-trip"; rc=1; }
 grep -q '(G2 NIL)' out.txt || { echo "loading the file gave G2 a property it never had:"; grep '(G2 ' out.txt; rc=1; }
 grep -q '(G1 3 RED)' out.txt || { echo "PROP / PROPS did not round-trip:"; grep '(G1 ' out.txt; rc=1; }
+tr '\n' ' ' < out.txt | tr -s ' ' | grep -q '(P (1) (LAMBDA (X) X))' || { echo "(LOAD file 'PROP) did not put the definition on EXPR and keep the current one (U3.12):"; grep '(P ' out.txt; rc=1; }
 grep -q '426' out.txt || { echo "session did not survive"; rc=1; }
 [ $rc -ne 0 ] && tail -30 out.txt
 exit $rc

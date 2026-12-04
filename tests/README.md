@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 206   failed: 0   known failures: 0   unexpected passes: 0
+passed: 207   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -557,6 +557,17 @@ loosened: `e17-listspace`, `i3-exhaust`, `unpack-gc`, `p1-read-gc`, `p27-gbc-bla
 for the print-name table instead of aiming at byte 7850. The last could not be re-checked
 against the binary that had the original crash.
 
+`u14-edge-cases` covers the Priority 3 items that were fixed (the report's table says
+which): `APPEND` of one dotted list, `NTH` past a dotted end, `LISTPUT1`'s value, the
+argument errors of `PUTASSOC`/`GETTOPVAL`/`SETTOPVAL`/`GETPROPLIST`/`SETPROPLIST`/`PUTD`,
+`MERGE` with T, `SAVEDEF`/`UNSAVEDEF` values, `EXPT` with a fractional exponent, the error
+labels of `MINUS`/`ABS`/`FIX`/`REMAINDER`, `SPACES`, `PRINTDEF` with a left margin,
+`DFNFLG`, `XTR` leaving the extracted list current, `(n e)` past the end, `EDITP`'s value,
+`(E x T)`, `MBD` copying, the failure values of `BREAK`/`UNBREAK`/`REBREAK`/`TRACE`,
+`BRKCOMS` values not printed, `UB`, and `DEFINE` unbreaking. `u6` gained `(LOAD file 'PROP)`
+and `u7` the two `DO FOR` points. `p21-pp-number` plants its numeric "definition" with
+`PUTPROP` now that `PUTD` refuses one; `u2`, `u4`, `u5` and `f1-substring` changed lines.
+
 With them, `p13-editor-checks` gained a `NOT FOUND` (an `R` that replaces nothing), `u1`
 and `u4` changed a line each (`(RI 2 -1)` is now a position from the end; `BROKENFNS` is
 kept most-recent-first), and `f1-substring` -- a cascade of errors raised while printing a
@@ -574,7 +585,7 @@ Three existing cases changed with the Priority 1 fixes, and two were re-tuned:
   each top-level form so that a stray `RETURN` cannot end the top level.
 - `n1-array-gc`, `n4-prin1-ip`: their filler-string sizes are tuned to the free print-name
   space in `basic.img`, and the new functions (Priority 1 and 2 together) use 616 characters
-  of it, 1157 with `ilisp.lisp`. Both sizes went down by 1157 (9432 to 8275, 13259 to 12102). **Any change that adds names or strings to the image
+  of it, 1236 with `ilisp.lisp` and the Priority 3 fixes. Both sizes went down by 1236 (9432 to 8196, 13259 to 12023). **Any change that adds names or strings to the image
   moves these two**: measure the shift (largest `P` for which `n1`'s `MK` still answers
   `(1000 0 0)`, before and after) and subtract it. A `(-*- comment)` in an image-loaded
   `.lisp` file costs an atom per new word, which is why the new code carries none.

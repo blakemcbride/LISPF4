@@ -74,7 +74,7 @@
            (PROG ((PL (GETPROPLIST A)) (EDENV (BINDENV A)) EXIT-TYPE VAL)
                  (SETQ VAL (EDITS-INT PL (COPY PL) L))
                  (SELECTQ EXIT-TYPE
-                   ((OK SAVE STOP) (SETPROPLIST A VAL))
+                   ((OK SAVE STOP) (SETPROPLIST A VAL) (RETURN A))
                    NIL)
                  (RETURN VAL))))
   
@@ -156,6 +156,12 @@
                                                EDCOM)))
                                      (T (GO ILLG]
                            (MARK (PUTPROP (CAR L) 'EDITCHAIN CTLS))
+                           (LISPF4-XD
+                             (AND (EDTAILP)
+                                  (LISTP (CAR CL))
+                                  (SETQ EDCOM (CONS 1 EDCOM))))
+                           (E (SETQ TEMP (EVSTK (CAR L) EDENV))
+                              (AND (CADR L) (PRINT TEMP)))
                            [LISPF4-XS
                              (SETQ TEMP (GETPROP (CAR L) 'EDITCHAIN))
                              (COND ((NULL (TAILP TEMP CTLS))
@@ -193,7 +199,8 @@
                                             '((LISPF4-XS LISPF4-XTR)
                                                 (\ LISPF4-XTR)
                                                 (US LISPF4-XTR
-                                                    (: LISPF4-XTR]
+                                                    (: LISPF4-XTR))
+                                                (LISPF4-XD]
                                         EDCOM)))
                            (B (SETQ EDCOM
                                     (APPEND
@@ -272,8 +279,9 @@
                                       (NCONC L
                                         (CONS (CAR CL) (CDR CL]
                                 (EDSMASH CL (CAR L) (CDR L)))
-                              ([NLISTP
-                                 (SETQ A (NTH CL (MINUS (ADD1 X]
+                              ([OR (NLISTP
+                                     (SETQ A (NTH CL (MINUS (ADD1 X)))))
+                                   (NLISTP (CDR A]
                                 (GO EMPTY))
                               (T (RPLACD A (NCONC L (CDR A]
                       [(EQ X 1)
@@ -300,7 +308,8 @@
                                         (LIST 0 (LIST TEMP NIL))
                                         EDCOM)))
                               (T (EDSMASH CL (CADR CL) (CDDR CL]
-                      ([NLISTP (SETQ A (NTH CL (SUB1 X]
+                      ([OR (NLISTP (SETQ A (NTH CL (SUB1 X))))
+                           (NLISTP (CDR A]
                         (GO EMPTY))
                       (T (RPLACD A
                            (COND ((CDR A) (NCONC L (CDDR A)))
@@ -408,7 +417,7 @@
                                     (GETPROP C 'DEEDITA)))
                            (AND (LISTP C)
                                 (OR (NUMBERP (CAR C))
-                                    (MEMB (CAR C) '(R N S US MARK \ : MBD XTR B A ESET LO LI RO RI BO BI LISPF4-XS LISPF4-SV))
+                                    (MEMB (CAR C) '(R N S E US MARK \ : MBD XTR B A ESET LO LI RO RI BO BI LISPF4-XS LISPF4-SV LISPF4-XD))
                                     (AND (LITATOM (CAR C)) (GETPROP (CAR C) 'DEEDITL)))))
                         (SETQ R (CONS C R)))
                       (T (SETQ R (CONS C (CONS 'F R)))))

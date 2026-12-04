@@ -66,7 +66,14 @@
           X))
   
 (PRINTDEF
-  (LAMBDA (X) (PRIN0 X T T) NIL))
+  (LAMBDA (X LEFT)
+          (COND ((AND (FIXP LEFT) (GREATERP LEFT 0))
+                  (SETQ LEFT (IOTAB 7 (ADD1 LEFT)))
+                  (IOTAB 6 (IOTAB 7))
+                  (PRIN0 X T T)
+                  (IOTAB 7 LEFT))
+                (T (PRIN0 X T T)))
+          NIL))
   
 (PRINTL
   (LAMBDA L (MAPC L 'PRIN1) (TERPRI)))
@@ -112,7 +119,7 @@
           (COND (FILE (OUTUNIT (OUTUNIT (FILE-UNIT FILE))
                                (IOTAB 6 (PLUS N (IOTAB 6))))
                       NIL)
-                (T (IOTAB 6 (PLUS N (IOTAB 6])
+                (T (IOTAB 6 (PLUS N (IOTAB 6))) NIL])
   
 (TERPRI
   (LAMBDA (FILE)

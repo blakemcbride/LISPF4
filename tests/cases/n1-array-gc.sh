@@ -40,7 +40,7 @@ grep -q '421' cell.out || { echo "cell-range size: session did not survive"; exi
 cat > atom.lsp <<'EOF'
 (PROGN (SETQ GS NIL) (RPT 300 '(SETQ GS (CONS (GENSYM) GS))) (LENGTH GS))
 (DE MK (P) (PROG () (RECLAIM 3) (RPLACD (NTH GS 200) NIL) (SETQ FILLER (STRALLOC P "f")) (SETQ AR (ARRAY 1000 0 0)) (RETURN (ARRAYSIZE AR))))
-(MK 8275)
+(MK 8196)
 (PLUS 400 22)
 (EXIT)
 EOF
