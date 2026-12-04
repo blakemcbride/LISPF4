@@ -1836,8 +1836,9 @@ L11000:
 /* ERRORMESS */
 
 L11010:
-/*                                      ! N15: MESS KEEPS ONE MORE IN C */
-    if (*n < 1 || *n > a_1.maxmes + 1) {
+/*                                      ! N15, N40: MESS KEEPS NXMESS = 2  */
+/*                                      ! MORE IN C (LISPF42.C)            */
+    if (*n < 1 || *n > a_1.maxmes + 2) {
 	goto L25000;
     }
     mess_(n);

@@ -1079,6 +1079,20 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   failed, the usage text states the rules, and its line about the number (it may be
   attached or the next argument, and the parser has long accepted both) is corrected.
   `CLAUDE.md`'s example is now `-c200000 -a5000 -p6000`.
+- **The read-back print failure has its own message, and no half line leaks (N40).** M2
+  made `PRIN1`, with `SYSFLAG 6` off, give up rather than print what will not read back,
+  and raised `ERRTYP 9`, `--- Illegal argument (subr3)`, next to an argument such as
+  `(PRINTLENGTH 10000)`.  Every `f4_prfail` site now raises `MAXMES+2`, `--- Cannot
+  print for read-back`, the second entry of `xmess` (`NXMESS` = 2; `ERRORMESS` accepts
+  `MAXMES+2`), so `(ERRORN)` is 42.  And when `prinat_` gave up on an array (M9) at the top
+  level, `L2040` went to `L20`, which does not flush, so the half line before it --
+  `MAKEFILE`'s `(RPAQQ ABV ` -- stayed in `PRBUFF` and came out on the terminal in front of
+  the message.  After `prinat_`, an array failure now goes through `L18` (`terpri_` into
+  the file being written), as the depth and length failures do; the cycle failure (N7)
+  does the same, though nothing is pending there in practice.  The third point of the
+  report, `Documentation/UsersGuide.txt:430` calling `SYSFLAG 6` "unused", is left as it
+  is: `Documentation/` is read-only historical material.  `SYSFLAG 6` is the truncation
+  flag: `T` (the default) prints `---`/`...` graphics, `NIL` makes truncation this error.
 
 ---
 

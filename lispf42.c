@@ -226,9 +226,13 @@ static logical rd_eofhit = FALSE_;
     MESSAGES PAST MAXMES ARE KEPT HERE INSTEAD; MESS AND ERRORMESS TAKE
     MAXMES+1 .. MAXMES+NXMESS.  */
 
-#define NXMESS 1
+#define NXMESS 2
 static const char *const xmess[NXMESS] = {
-    "--- End of file inside a form"
+    "--- End of file inside a form",
+/*  N40: MAXMES+2, PRIN1 GIVING UP ON OUTPUT MEANT TO BE READ BACK (M2).  IT  */
+/*  WAS ERRTYP 9, "ILLEGAL ARGUMENT (SUBR3)", NEXT TO AN ARG LIKE             */
+/*  (PRINTLENGTH 10000) -- WHICH SAID NOTHING ABOUT WHAT HAD HAPPENED.        */
+    "--- Cannot print for read-back"
 };
 
 /*  M2: WHY THE LAST PRIN1 GAVE UP, WHEN SYSFLAG 6 IS NIL AND IT DID.
@@ -238,7 +242,8 @@ static const char *const xmess[NXMESS] = {
     3 = AN ARRAY, WHICH HAS NO READABLE FORM (F4_PRFVAL = THE ARRAY);
     4 = A CYCLE, FOUND BEFORE PRINTING BY PRCYC_ (N7);
     5 = THE NODE BUDGET (F4_PRFVAL = THE BUDGET), REPORTED AS (NODES N).
-    PRIN1 SETS IT AND RAISES ERRTYP 9; PRIN0'S ENTRY IN LISPF4 TURNS IT
+    PRIN1 SETS IT AND RAISES ERRTYP MAXMES+2 ("CANNOT PRINT FOR READ-BACK";
+    9 BEFORE N40); PRIN0'S ENTRY IN LISPF4 TURNS IT
     INTO A SYSERROR WHOSE ARG SAYS WHICH.  TRANSIENT, LIKE THE READER
     STATE ABOVE: IT DESCRIBES ONE CALL AND NO IMAGE CARRIES IT.  */
 
@@ -2510,9 +2515,12 @@ static int prcyc_(integer root)
 	case 1:
 	    f4_prfail = 4;
 	    f4_prfval = 0;
-	    b_1.errtyp = 9;
+	    b_1.errtyp = a_1.maxmes + 2;
 	    b_1.ibreak = TRUE_;
-	    goto L20;
+	    /*   N40: L18, NOT L20 -- FLUSH A HALF LINE ALREADY IN PRBUFF (MAKEFILE'S */
+/*   "(RPAQQ X ") TO THE FILE IT WAS MEANT FOR, AS THE DEPTH AND LENGTH    */
+/*   CASES DO, RATHER THAN LEAVE IT TO COME OUT IN FRONT OF THE MESSAGE.   */
+	    goto L18;
 	case 0:
 	    acyc = TRUE_;
 	    if (glbudg < PRACYC) {
@@ -2715,7 +2723,7 @@ L2000:
 	if (b_1.dreg[5] == b_1.nil) {
 	    f4_prfail = 1;
 	    f4_prfval = levelm;
-	    b_1.errtyp = 9;
+	    b_1.errtyp = a_1.maxmes + 2;
 	    b_1.ibreak = TRUE_;
 	    goto L18;
 	}
@@ -2771,6 +2779,14 @@ L2025:
 /*                                      PRINAT(X) */
 L2030:
     prinat_(&x, &glnkw, &jpold);
+/*   N40: PRINAT GAVE UP ON AN ARRAY (M9).  AT THE TOP LEVEL L2040 GOES TO  */
+/*   L20, WHICH DOES NOT FLUSH, SO THE HALF LINE BEFORE IT -- MAKEFILE'S    */
+/*   "(RPAQQ ABV " -- STAYED IN PRBUFF AND CAME OUT ON THE TERMINAL IN FRONT */
+/*   OF THE ERROR MESSAGE.  FLUSH IT TO THE FILE THROUGH L18, AS THE DEPTH  */
+/*   AND LENGTH CASES DO.                                                   */
+    if (b_1.ibreak && f4_prfail == 3) {
+	goto L18;
+    }
     gllbef = b_1.nil;
 L2040:
     if (gllev <= 0) {
@@ -3023,7 +3039,7 @@ L5150:
     if (b_1.dreg[5] == b_1.nil) {
 	f4_prfail = (! acyc && li >= b_1.levell) ? 2 : 5;
 	f4_prfval = f4_prfail == 2 ? b_1.levell : glbudg;
-	b_1.errtyp = 9;
+	b_1.errtyp = a_1.maxmes + 2;
 	b_1.ibreak = TRUE_;
 	goto L18;
     }
@@ -3151,7 +3167,7 @@ L295:
     if (b_1.dreg[5] == b_1.nil) {
 	f4_prfail = 3;
 	f4_prfval = *x;
-	b_1.errtyp = 9;
+	b_1.errtyp = a_1.maxmes + 2;
 	b_1.ibreak = TRUE_;
 	return 0;
     }
