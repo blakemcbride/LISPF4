@@ -147,10 +147,10 @@ The command line options are as follows:
 	lispf4  [-cN]  [-aN]  [-sN] [-pN]  [FILE.IMG]
 
 	N = a number (no space between the option and N)
-	c = car/cdr cells (default 100000)
-	a = atoms (default 3000)
-	s = stack space (default 1500)
-	p = print names / strings / reals / arrays (default 5000)
+	c = car/cdr cells (default 200000)
+	a = atoms (default 6000)
+	s = stack space (default 3000)
+	p = print names / strings / reals / arrays (default 12000)
 	x = no image file (used for system generation)
 	FILE.IMG = an image file name
 

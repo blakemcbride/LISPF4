@@ -41,7 +41,7 @@ cat > drv.lsp <<'EOF'
 (EXIT)
 EOF
 
-"$LISPF4" -c 30000 "$LISPF4_IMG" < drv.lsp > out.txt 2>&1
+"$LISPF4" -c 40000 "$LISPF4_IMG" < drv.lsp > out.txt 2>&1
 st=$?
 
 if [ "$st" -ne 0 ]; then

@@ -17,10 +17,10 @@ cat > circ.lsp <<'EOF'
 EOF
 
 if command -v timeout > /dev/null 2>&1; then
-	timeout 45 "$LISPF4" -c30000 "$LISPF4_IMG" < circ.lsp > circ.txt 2>&1
+	timeout 45 "$LISPF4" -c40000 "$LISPF4_IMG" < circ.lsp > circ.txt 2>&1
 	st=$?
 else
-	"$LISPF4" -c30000 "$LISPF4_IMG" < circ.lsp > circ.txt 2>&1
+	"$LISPF4" -c40000 "$LISPF4_IMG" < circ.lsp > circ.txt 2>&1
 	st=$?
 fi
 if [ "$st" -ne 0 ]; then

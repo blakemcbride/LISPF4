@@ -8,9 +8,9 @@
 [ -x "$LISPF4" ] || { echo "interpreter $LISPF4 is not executable"; exit 1; }
 
 rc=0
-"$LISPF4" -c200000 -a5000 "$LISPF4_IMG" < /dev/null > bad.txt 2>&1
+"$LISPF4" -c200000 -a5000 -p5000 "$LISPF4_IMG" < /dev/null > bad.txt 2>&1
 st=$?
-[ "$st" -eq 1 ] || { echo "-a5000 with the default -p: exit status $st, not 1"; rc=1; }
+[ "$st" -eq 1 ] || { echo "-a5000 -p5000: exit status $st, not 1"; rc=1; }
 grep -q 'print names (-p) must be at least atoms (-a) + 100' bad.txt || { echo "the message did not say which rule failed:"; head -3 bad.txt; rc=1; }
 grep -q 'no space between' bad.txt && { echo "the usage text still says the number must be attached"; rc=1; }
 "$LISPF4" -s100 -a50 "$LISPF4_IMG" < /dev/null > bad2.txt 2>&1

@@ -10,9 +10,9 @@
 
 run() {
 	if command -v timeout > /dev/null 2>&1; then
-		timeout 60 "$LISPF4" "$LISPF4_IMG" < "$1" > "$2" 2>&1
+		timeout 60 "$LISPF4" -c100000 -a3000 -s1500 -p5000 "$LISPF4_IMG" < "$1" > "$2" 2>&1
 	else
-		"$LISPF4" "$LISPF4_IMG" < "$1" > "$2" 2>&1
+		"$LISPF4" -c100000 -a3000 -s1500 -p5000 "$LISPF4_IMG" < "$1" > "$2" 2>&1
 	fi
 }
 

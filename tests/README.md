@@ -552,7 +552,7 @@ nospread, SUBRs and FSUBRs; `MOVD`; `SORT`; `LDIFF`; `MKLIST`; the four-deep `C.
 
 Putting `ilisp.lisp` in the image made it larger than three cases assumed, and they were
 loosened: `e17-listspace`, `i3-exhaust`, `unpack-gc`, `p1-read-gc`, `p27-gbc-blank-line`,
-`b8-truncimg` and `rollin-reject` run with `-c30000` instead of `-c20000`;
+`b8-truncimg` and `rollin-reject` run with `-c40000` (first `-c20000`, then `-c30000`);
 `n5-printfail-nchars` accepts a 4-digit atom index; `i6-corruptimg` sweeps bytes 6000-16000
 for the print-name table instead of aiming at byte 7850. The last could not be re-checked
 against the binary that had the original crash.
@@ -588,6 +588,11 @@ separator/break-set functions; it writes `w.tmp` and `e.tmp` in the work directo
 `EXTRACT`, `EMBED`, `LC`), `I`, `COMS`, `LP`, `ORR`, `IF`, `M`, `NTH`, `SW`, `(P n)`,
 `(_ pat)`, `$` patterns, the `F` variants and print-order search, `!NX`, `TTY:`, `(A e)`
 after the last element, and `EDITV`/`EDITE`/`EDITFNS`/`EDIT4E`/`EDITFINDP`/`ESUBST`.
+
+The compiled-in default sizes were doubled on 2026-12-04. A case that depends on how much
+room there is pins the old sizes (`-c100000 -a3000 -s1500 -p5000`): on its command line
+if it is a `.sh` case, or in a `NAME.opts` file if it is a `.lsp` case (`e11-compare`,
+`i5-copyoflo`). `run-tests.sh` passes the contents of `NAME.opts` to the interpreter.
 
 With them, `p13-editor-checks` gained a `NOT FOUND` (an `R` that replaces nothing), `u1`
 and `u4` changed a line each (`(RI 2 -1)` is now a position from the end; `BROKENFNS` is

@@ -15,9 +15,9 @@ cat > in.lsp <<'EOF2'
 (EXIT)
 EOF2
 if command -v timeout > /dev/null 2>&1; then
-	timeout 120 "$LISPF4" -c30000 "$LISPF4_IMG" < in.lsp > out.txt 2>&1
+	timeout 120 "$LISPF4" -c40000 "$LISPF4_IMG" < in.lsp > out.txt 2>&1
 else
-	"$LISPF4" -c30000 "$LISPF4_IMG" < in.lsp > out.txt 2>&1
+	"$LISPF4" -c40000 "$LISPF4_IMG" < in.lsp > out.txt 2>&1
 fi
 st=$?
 [ "$st" -ne 0 ] && { echo "exit status $st"; tail -5 out.txt; exit 1; }

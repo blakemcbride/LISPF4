@@ -14,7 +14,8 @@
 #
 #   NAME.lsp    fed to the interpreter on stdin.  Always checked for a clean
 #               exit (no signal, no timeout).  If NAME.exp exists, the
-#               normalised output must match it exactly.
+#               normalised output must match it exactly.  NAME.opts, if
+#               present, holds interpreter options for the case.
 #   NAME.sh     shell script run in a scratch directory with $LISPF4,
 #               $LISPF4_IMG and $ROOT exported.  Exit 0 means pass.
 #
@@ -134,7 +135,11 @@ run_lsp_case() {
 	lsp="$here/cases/$name.lsp"
 	out="$work/$name.out"
 
-	( cd "$work" && run_limited "$LISPF4" "$LISPF4_IMG" ) < "$lsp" > "$out" 2>&1
+	# NAME.opts: interpreter options for this case (memory sizes), for a
+	# case that depends on how much room there is.
+	opts=
+	[ -f "$here/cases/$name.opts" ] && opts=`cat "$here/cases/$name.opts"`
+	( cd "$work" && run_limited "$LISPF4" $opts "$LISPF4_IMG" ) < "$lsp" > "$out" 2>&1
 	st=$?
 
 	if [ "$st" -ge 128 ]; then

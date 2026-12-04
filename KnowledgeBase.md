@@ -1788,6 +1788,21 @@ All in `edit.lisp`; case `u19-editor3`.
 - The image is about 27,400 cells and 1,280 atoms; the `-c30000` cases still pass but have
   under 3,000 cells to spare.
 
+### Default sizes doubled (2026-12-04)
+
+`PARMS` in both Makefiles is now `CELLS=200000 ATOMS=6000 STACK=3000 ARRAY=12000` (it was
+100000/3000/1500/5000).  `basic.img` with every optional package loaded uses about 39,000
+cells and 1,600 atoms, so the old sizes already held it; the point is headroom for user
+programs on top.  A larger `-c`/`-a` shrinks the small-integer range slightly (the
+banner's second number).  Images written at the old sizes still load.
+
+Tests that depend on how much room there is now say so instead of assuming the defaults:
+`k5-deepread`, `n28-float-warning`, `p9-read-exhaust` and the float half of `p1-read-gc`
+pass `-c100000 -a3000 -s1500 -p5000`; `e11-compare` and `i5-copyoflo` carry the same in a
+`NAME.opts` file, which `run-tests.sh` now reads for `.lsp` cases; `n39-config-reason` gives
+`-p5000` explicitly; and the cases that squeeze list space went from `-c30000` to
+`-c40000`.
+
 ## File Structure
 
 ### C Source Files (the working code)
@@ -1864,10 +1879,10 @@ make basic.img # full image (needs bare.img + .lisp files)
 
 Default compile-time parameters (set in Makefile):
 ```
-CELLS=100000    # CAR/CDR array size (cons cells + atoms)
-ATOMS=3000      # number of atoms
-STACK=1500      # stack + parameter stack size
-ARRAY=5000      # print names / strings / reals / arrays
+CELLS=200000    # CAR/CDR array size (cons cells + atoms)
+ATOMS=6000      # number of atoms
+STACK=3000      # stack + parameter stack size
+ARRAY=12000     # print names / strings / reals / arrays
 ```
 
 Build chain:
@@ -1884,10 +1899,10 @@ lispf4 [-c N] [-a N] [-s N] [-p N] FILE.IMG
 lispf4 [-c N] [-a N] [-s N] [-p N] -x
 lispf4 -h
 
--c N   CAR/CDR cells (default 100000)
--a N   Atoms (default 3000)
--s N   Stack space (default 1500, minimum 500)
--p N   Print names/strings/reals/arrays (default 5000)
+-c N   CAR/CDR cells (default 200000)
+-a N   Atoms (default 6000)
+-s N   Stack space (default 3000, minimum 500)
+-p N   Print names/strings/reals/arrays (default 12000)
 -x     No image file (reads SYSATOMS for system generation)
 ```
 

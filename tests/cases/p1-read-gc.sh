@@ -33,7 +33,7 @@ cat > in.lsp <<'EOF2'
 (LIST 'LEN (LENGTH D) (CAR (LAST D)))
 (EXIT)
 EOF2
-run
+run -c100000 -a3000 -s1500 -p5000
 st=$?
 [ "$st" -ne 0 ] && { echo "float file: exit status $st"; tail -8 out.txt; exit 1; }
 grep -q 'Big number GBC' out.txt || { echo "float file: no float collection happened -- the case no longer tests anything"; exit 1; }
@@ -52,7 +52,7 @@ for kind in atom string; do
 			printf ")))\n(COND ((NEQ (LENGTH V) 20) (PRINT (LIST (QUOTE LOST) %d (LENGTH V)))))\n", i
 		}
 		print "(PLUS 400 21)"; print "(EXIT)" }' > in.lsp
-	run -c30000 -a1500 -p2900
+	run -c40000 -a1500 -p2900
 	st=$?
 	[ "$st" -ne 0 ] && { echo "$kind forms: exit status $st"; tail -8 out.txt; exit 1; }
 	grep -q 'Bignum/atom GBC' out.txt || { echo "$kind forms: no atom collection happened -- the case no longer tests anything"; exit 1; }

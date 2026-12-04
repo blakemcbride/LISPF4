@@ -17,7 +17,7 @@ cat > drv.lsp <<'EOF'
 (EXIT)
 EOF
 
-"$LISPF4" "$LISPF4_IMG" < drv.lsp > out.txt 2>&1
+"$LISPF4" -c100000 -a3000 -s1500 -p5000 "$LISPF4_IMG" < drv.lsp > out.txt 2>&1
 st=$?
 rc=0
 [ "$st" -ne 0 ] && { echo "exit status $st"; rc=1; }
