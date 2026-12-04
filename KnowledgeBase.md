@@ -1160,6 +1160,12 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   UBSan.  `I - 1 >= IPL` is now tested first; every start past the end returns the string
   unchanged, as before.  A float start is still truncated (`2.5` is 2), as `getnum_` does
   for every builtin.  The case only fails on the pre-fix code under `make testdebug`.
+- **A substring is a file name too (N45).** A substring's own print name is empty: its
+  characters are in the string it is a substring of.  `mkcha_`, which turns a name into C
+  characters for `OPEN0` (`openf_`) and `XCALL` 1, 4 and 5, read `PNP` directly, so
+  `(OPEN0 (SUBSTRING "xfile" 2) ...)`, a rename and a delete all refused a substring name.
+  It now decodes the atom through `getpn_`, as every string operation does (the dead
+  `FORTRAN_LIB` branch still reads `PNP`).
 
 ---
 

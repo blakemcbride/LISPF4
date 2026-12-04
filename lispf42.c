@@ -6994,9 +6994,19 @@ L10000:
 
     int	iqqr, iqqn, i__1, n;
     char	*p;
+    integer smain, sjb, sipl;
+    extern integer getpn_(integer *, integer *, integer *, integer *);
 
-    iqqr = b_1.pnp[*addr__ - 1];
-    iqqn = b_1.pnp[*addr__];
+/*  N45: A SUBSTRING'S OWN PRINT NAME IS EMPTY -- ITS CHARACTERS ARE IN THE
+    STRING IT IS A SUBSTRING OF -- SO READING PNP DIRECTLY MADE OPEN0 AND
+    XCALL REFUSE (SUBSTRING "xfile.lisp" 2) AS A FILE NAME.  GETPN, THE
+    DECODER EVERY STRING OPERATION USES, GIVES THE RIGHT BYTES.  */
+    if (getpn_(addr__, &smain, &sjb, &sipl) < 0) {
+	sjb = 1;
+	sipl = 0;
+    }
+    iqqr = sjb;
+    iqqn = sjb + sipl;
 
     i__1 = iqqn - iqqr;
 /*  Never write past the caller's buffer.  LEN reports what was actually
