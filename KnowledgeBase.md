@@ -1125,6 +1125,15 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   (through `APPLYSTK` in `AL`, as before, so the lambda's own `X` and `V` are not what it
   sees), writes nothing for an unbound variable and prints `X IS UNBOUND - NOT WRITTEN` on
   the terminal.  The variable stays in `pkgVARS`, so the file still lists it.
+- **`OPEN` and `CLOSE` reject a unit that is not a number (N43).** `UsersGuide.txt`
+  (530-543) documents `(OPEN file io no)` and `(CLOSE file)`, the association of a symbolic
+  name with a logical unit on systems without symbolic file names.  This build has no such
+  association; the functions (`makef.lisp`) are `(OPEN unit file OLD|NEW
+  FORMATTED|UNFORMATTED)` and `(CLOSE unit)`, and called as documented they returned `NIL`
+  -- `XCALL 1`/`2` refuse a non-number unit without a word.  `Documentation/` is read-only,
+  so the functions say it instead: a non-number unit is now `SYSERROR` 10 (`OPEN`) or 7
+  (`CLOSE`), naming the argument.  A file that cannot be opened still gives `NIL`, which
+  `SYSIN`/`SYSOUT` test for.
 
 ---
 

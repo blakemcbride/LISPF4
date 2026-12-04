@@ -3,7 +3,9 @@
 (PRINT '(VERSION 8))
 (DEFINEQ
 (CLOSE
-  (LAMBDA (LFN) (XCALL 2 LFN)))
+  (LAMBDA (LFN)
+          (COND ((NUMBERP LFN) (XCALL 2 LFN))
+                (T (SYSERROR 7 'CLOSE LFN)))))
   
 (CURFILE
   (NLAMBDA (FILE)
@@ -252,7 +254,8 @@
   
 (OPEN
   (LAMBDA (LFN FILE STATUS FORM)
-          (COND ((XCALL 1 (LIST LFN FILE STATUS FORM)))
+          (COND ((NULL (NUMBERP LFN)) (SYSERROR 10 'OPEN LFN))
+                ((XCALL 1 (LIST LFN FILE STATUS FORM)))
                 ((XCALL 2 LFN) NIL))))
   
 (PP
