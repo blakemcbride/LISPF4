@@ -483,6 +483,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n46-readvise-stale` | after `UNTRACE`/`TRACE` then `UNADVISE`/`READVISE`, `F1` is traced once and holds 3 pieces of advice; replaced advice is not replayed; two pieces given together both come back | trace printed twice, `(N 6)`, `ADV-A` replayed |
 | `usage-image-required` | `lispf4 -h` shows `FILE.IMG` without brackets, with a separate `-x` form; no image and no `-x` exits non-zero saying an image is required | the usage line `[-h] [-ZN]... [-x] [FILE.IMG]`, which showed the image as optional |
 | `p1-read-gc` | a 1500-float list read from a file after 2400 garbage floats is 1500 long and ends in `6500.5`; 600 forms of 20 new atoms, and of 20 new strings, at `-c20000 -a1100 -p2500` all come back 20 long | the float list was 588 long (`LOAD` still said `LOADED`); every atom collection inside a form cut the list being read |
+| `p19-longtoken` | on one line: a 300- and a 700-character string read back whole, a 160-character atom is an atom, a 161- and a 3000-character one come back as strings of that length, a `%`-continued 210-character token likewise; the session and the exit banner survive | SIGSEGV on the 3000-character atom; the 300-character string mangled and followed by `Unbound variable`; under UBSan `index 160 out of bounds` at `shift_` |
 
 ## Variance cases
 

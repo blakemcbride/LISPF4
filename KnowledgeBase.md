@@ -1257,6 +1257,20 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   `LOADED` with the third list 587 long instead of 1500.  `sn` is pushed on the A-stack
   across the call; if the A-stack is full the push does not happen, and `iread_` leaves by
   K5's overflow exit rather than pop a slot it did not push.
+- **A token longer than `ABUFF` overflowed it (P19).** `shift_`'s `L1001` stored each
+  character with `++abup1; abuff[abup1-1] = chr` and no bound; `ABUFF` is `IOBUFF` = 160
+  words.  A token used to end at the card edge, so it could not get there; K1 (a cut card
+  continues the token) and N41 (a `%` at a line end continues it) removed that limit, and
+  a string is flushed to `PNAME` only at a line end.  161 characters on one line ran on
+  through `RDBUFF`, `PRBUFF`, `BUFF`, the message table and the `pname` pointer.  A full
+  buffer is now moved to `PNAME` before the store: inside a string (`rd_instr`) it is
+  appended to the string, exactly as entry 3 does at a line end; in any other token it
+  starts a string (`rd_longtok`) that later full buffers are appended to and that
+  `ratom_` returns at `L5100`.  So **a name of more than 160 characters reads as a
+  string**, not a literal atom -- the same answer `PACK` gives for one -- upshifted if
+  `SYSFLAG 4` is on, as the atom would have been.  A numeric token that long is still a
+  number (the scanner does not use `ABUFF`), and the string started for it is garbage.
+  Both flags are cleared by `rdreset_()`.  `tests/cases/p19-longtoken.sh`.
 
 ## File Structure
 

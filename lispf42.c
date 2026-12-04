@@ -203,6 +203,11 @@ static integer c__30 = 30;
 static integer rd_lineend = 0;
 static logical rd_linecut = FALSE_;
 static logical rd_eolsent = FALSE_;
+/*   P19: RD_INSTR IS SET WHILE RATOM IS INSIDE A STRING, RD_LONGTOK ONCE ANY */
+/*   OTHER TOKEN HAS OUTGROWN ABUFF AND IS BEING COLLECTED IN A STRING.  SEE  */
+/*   SHIFT'S L1001.                                                           */
+static logical rd_instr = FALSE_;
+static logical rd_longtok = FALSE_;
 
 /*  N15: END-OF-FILE ON A FILE UNIT USED TO BE INVISIBLE TO READ -- SHIFT
     SWITCHED TO THE TERMINAL AND THE READ CARRIED ON FROM THERE -- SO LOAD
@@ -294,6 +299,8 @@ void rdseek_(void)
 
 void rdreset_(void)
 {
+    rd_instr = FALSE_;
+    rd_longtok = FALSE_;
     rd_eofunit = 0;
     rd_eofhit = FALSE_;
 }
@@ -4099,6 +4106,9 @@ L2060:
 L3000:
     shift_(&c__4);
     b_1.i1cons = matom_(&c__0);
+/*                                      ! P19: SHIFT FLUSHES ABUFF TO THIS  */
+/*                                      ! STRING WHEN IT FILLS              */
+    rd_instr = b_1.i1cons != b_1.nil;
     i__1 = a_1.maxint;
     for (i__ = 1; i__ <= i__1 || i__ == 1; ++i__) {
 	k = 1;
@@ -4119,9 +4129,11 @@ L3000:
 /*                                      WHOLE STRING READ */
 L3100:
     shift_(&c__3);
+    rd_instr = FALSE_;
     *x = b_1.i1cons;
     return ret_val;
 L3150:
+    rd_instr = FALSE_;
     b_1.errtyp = a_1.maxmes + 1;
     b_1.ibreak = TRUE_;
     *x = b_1.i1cons;
@@ -4334,6 +4346,23 @@ L5000:
     shift_(&c__1);
 /*                                      RETURN STRING OR LITATOM */
 L5100:
+/*   P19: THE TOKEN OUTGREW ABUFF AND SHIFT HAS BEEN COLLECTING IT IN A      */
+/*   STRING (SEE L1001).  ADD WHAT IS STILL IN ABUFF AND RETURN THE STRING.  */
+    if (rd_longtok) {
+	rd_longtok = FALSE_;
+	if (b_1.i1cons != b_1.nil && b_1.abup1 > 0) {
+	    if (b_1.dreg[3] == b_1.t) {
+		upcase_(b_1.abuff, &b_1.abup1);
+	    }
+	    i__1 = -b_1.abup1;
+	    if (b_1.nil != matom_(&i__1)) {
+		--a_1.natomp;
+		b_1.pnp[a_1.natomp] = b_1.pnp[a_1.natomp + 1];
+	    }
+	}
+	*x = b_1.i1cons;
+	goto L6000;
+    }
     *x = matom_(&b_1.abup1);
 /*                                      SIGNAL IF IT IS A  .  WITHOUT  % */
     if (*x == b_1.dotat && chtsav == 9) {
@@ -4341,6 +4370,9 @@ L5100:
     }
 L6000:
     b_1.abup1 = 0;
+/*                                      ! P19: A LONG TOKEN THAT TURNED OUT */
+/*                                      ! TO BE A NUMBER LEAVES NO STRING   */
+    rd_longtok = FALSE_;
     return ret_val;
 /*                                      ! N15: END OF THE FILE LOAD OR */
 /*                                      ! READFILE IS READING.  INSIDE A */
@@ -4409,6 +4441,36 @@ L7000:
     }
 /*                                      STORE PREVIOUS CHAR */
 L1001:
+/*   P19: ABUFF HOLDS IOBUFF (160) CHARACTERS AND THIS STORE HAD NO BOUND.   */
+/*   IT NEEDED NONE WHILE A TOKEN ENDED AT THE EDGE OF THE CARD; K1 MADE A   */
+/*   CUT CARD CONTINUE THE TOKEN AND N41 MADE A % AT A LINE END CONTINUE IT, */
+/*   AND A STRING IS FLUSHED TO PNAME ONLY AT A LINE END (ENTRY 3), SO 161   */
+/*   CHARACTERS OF EITHER ON ONE LINE RAN ON THROUGH RDBUFF, PRBUFF, BUFF,   */
+/*   THE MESSAGE TABLE AND THE PNAME POINTER -- A 300-CHARACTER STRING CAME  */
+/*   BACK MANGLED AND A 3000-CHARACTER ATOM WAS A SIGSEGV.  WHEN THE BUFFER  */
+/*   IS FULL, MOVE IT TO PNAME FIRST:                                        */
+/*     - INSIDE A STRING (RD_INSTR), APPEND IT TO THE STRING, AS 1003 DOES;  */
+/*     - IN ANY OTHER TOKEN, START A STRING WITH IT (RD_LONGTOK) AND APPEND  */
+/*       TO THAT FROM THEN ON.  RATOM RETURNS THE STRING AT 5100 -- A NAME   */
+/*       LONGER THAN ABUFF CANNOT BE A LITERAL ATOM, AND PACK ALREADY        */
+/*       ANSWERS A STRING FOR ONE (L12525 IN LISPF41).                       */
+/*   I1CONS HOLDS THE STRING IN BOTH CASES; NOTHING CONSES INSIDE A TOKEN.   */
+/*   IN PACK MODE (IFLG2) THE TEXT IS AT MOST IOBUFF LONG AND NEVER GETS     */
+/*   HERE FULL.                                                              */
+    if (b_1.abup1 >= b_1.iobuff) {
+	if (! rd_instr && b_1.dreg[3] == b_1.t) {
+	    upcase_(b_1.abuff, &b_1.abup1);
+	}
+	i__1 = -b_1.abup1;
+	if (! rd_instr && ! rd_longtok) {
+	    rd_longtok = TRUE_;
+	    b_1.i1cons = matom_(&i__1);
+	} else if (b_1.i1cons != b_1.nil && b_1.nil != matom_(&i__1)) {
+	    --a_1.natomp;
+	    b_1.pnp[a_1.natomp] = b_1.pnp[a_1.natomp + 1];
+	}
+	b_1.abup1 = 0;
+    }
     ++b_1.abup1;
     b_1.abuff[b_1.abup1 - 1] = b_1.chr;
 L1010:
