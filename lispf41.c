@@ -157,6 +157,7 @@ static integer c__40 = 40;
 /*   K1: NON-ZERO WHILE AN UNREAD CHARACTER OF THE CURRENT INPUT LINE IS     */
 /*   STILL IN RDBUFF.  DEFINED BESIDE RDA1 IN LISPF42.                       */
     extern integer rdpend_(void);
+    extern void rdseek_(void);
     extern integer matom_(integer *);
     extern /* Subroutine */ int eject_(integer *), lspex_(void);
     extern integer mslft_(integer *);
@@ -3341,6 +3342,7 @@ L12745:
     }
     iotab[n1 - 1] = n2;
     if (n1 == 2) {
+	rdseek_();
 	shift_(&c__2);
     }
     goto L998;

@@ -672,8 +672,9 @@ Deliberately **not** changed:
 
 ### Tenth bug-fix pass (2026-12-03)
 
-`.blake/Bugs-09.md` -- the Critical and High findings, plus the two Mediums that share the
-Critical one's root cause.  One commit per finding.
+`.blake/Bugs-09.md`, in two rounds, one commit per finding: first the Critical and High
+findings plus the two Mediums that share the Critical one's root cause (N1-N4, N10, N11),
+then the next ten Mediums (N5-N9, N12-N16).
 
 - **A root holds pointers; a raw integer in a root is "relocated" too (N1).** See the
   "Roots are relocated by range" note under Garbage Collection.  `ARRAY` decoded its three
@@ -725,6 +726,14 @@ Critical one's root cause.  One commit per finding.
   unrelated string.  `ELTR` now copies the float into a C local first (and clears the raw
   index out of `TEMP1`).  It was the only caller passing a pointer into `PNAME`; any new one
   must copy too.
+- **A rewound line has not had its end delivered (N9, regression from K1).** K1's lazy
+  refill records in `RD_EOLSENT` that `L1200` has handed over the current line's
+  end-of-line.  `READPOS` (`IOTAB 2`) moves `RDPOS` back into that line and left the flag
+  set, so the second time the scanner reached the end it went straight on to the next card
+  with no separator: `(PROGN (READ) (READPOS 1) (READC) 'X)` followed by `abcdef` and `GHI`
+  read the atom `BCDEFGHI`.  `rdseek_()` (`lispf42.c`) clears the flag and `IOTAB 2` calls
+  it before re-priming `CHR`.  `RD_LINECUT` is left alone -- it describes the card, not the
+  position in it.
 
 ---
 

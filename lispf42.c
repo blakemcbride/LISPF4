@@ -232,6 +232,19 @@ integer rdpend_(void)
     return b_1.rdpos <= b_1.margr && b_1.rdpos <= rd_lineend;
 }
 
+/*  N9: READPOS (IOTAB 2) MOVES THE READ POSITION BACK INTO A LINE WHOSE
+    END-OF-LINE SHIFT HAS ALREADY DELIVERED.  RD_EOLSENT STILL SAID SO, SO
+    WHEN THE SCANNER REACHED THE END OF THE LINE THE SECOND TIME IT WENT
+    STRAIGHT ON TO THE NEXT CARD WITH NO SEPARATOR, AND THE LAST TOKEN OF
+    THE REWOUND LINE AND THE FIRST OF THE NEXT WERE READ AS ONE ATOM.  A
+    REPOSITIONED LINE HAS NOT HAD ITS END DELIVERED.  (RD_LINECUT IS LEFT
+    ALONE: IT DESCRIBES THE CARD, NOT THE POSITION IN IT.)  */
+
+void rdseek_(void)
+{
+    rd_eolsent = FALSE_;
+}
+
 /* ******FLOSOR      (AUX ROUTINES FOR INTERPRETER) */
 /* *********************************************************************** */
 /* *                                                                     * */
