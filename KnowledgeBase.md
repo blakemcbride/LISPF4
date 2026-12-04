@@ -1147,6 +1147,12 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   prints `(SETQ var (ARRAY s si sf))` first, from a copy of `ARRAYSIZE`'s list -- the
   function goes on to `RPLACA` that list into the pointer count.  `SETQ` rather than `RPAQ`,
   so the variable is found the same way the `SETA` lines after it find it.
+- **`EDITF`'s value is the function's name, on purpose (N43).** `UsersGuide.txt:652` says
+  `(EDITF fn edcom)` has the value `NIL`; `EDITF` (`edit.lisp`) ends with `(RETURN FN)`,
+  which is what InterLisp's `EDITF` returns too, and it confirms at the terminal which
+  function was edited.  The code is left as it is and `Documentation/` (read-only) keeps its
+  old wording: this note is the record of which one is right.  `EDITS` returns the edited
+  expression and `EDITP` the property list, as documented.
 
 ---
 
