@@ -1134,6 +1134,13 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   so the functions say it instead: a non-number unit is now `SYSERROR` 10 (`OPEN`) or 7
   (`CLOSE`), naming the argument.  A file that cannot be opened still gives `NIL`, which
   `SYSIN`/`SYSOUT` test for.
+- **`HELP` talks to the terminal and can be left (N43).** `HELP` (`debug1.lisp`, called by
+  `DEFINE` on a bad defining form) had no exit but `(RESET)`, and its `(PRINT x T)`,
+  `(PRIN1 x T)` and `(READ T)` lost the `T` -- `PRIN1` and `READ` take no unit -- so it used
+  the current units.  Called during a `LOAD` it took the loaded file's forms as its commands
+  and, at the file's end, prompted forever.  It now saves and switches both units with
+  `(OUTUNIT T)` / `(INUNIT T)`, reads and evaluates on the terminal under `NLSETQ`, and on
+  `OK` restores the units and returns `NIL`, so the `LOAD` resumes where it was.
 
 ---
 

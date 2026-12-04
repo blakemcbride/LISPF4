@@ -138,16 +138,23 @@
   
 (HELP
   (LAMBDA (HELPX HELPY)
-          (PROG NIL
-                (TERPRI T)
-                (PRIN1 "HELP:" T)
-                (TERPRI T)
-                (PRIN1 HELPX T)
-                (TERPRI T)
-                (PRIN1 HELPY T)
-           LOOP (NLSETQ (PROGN (TERPRI T)
-                               (PRIN1 '":" T)
-                               (PRINT (EVAL (READ T)) T)))
+          (PROG ((HELPU (OUTUNIT T))
+                 (HELPI (INUNIT T))
+                 HELPV)
+                (TERPRI)
+                (PRIN1 "HELP:")
+                (TERPRI)
+                (PRIN1 HELPX)
+                (TERPRI)
+                (PRIN1 HELPY)
+           LOOP (TERPRI)
+                (PRIN1 '":")
+                (SETQ HELPV (NLSETQ (READ)))
+                (COND ((AND HELPV (EQ (CAR HELPV) 'OK))
+                        (OUTUNIT HELPU)
+                        (INUNIT HELPI)
+                        (RETURN)))
+                (AND HELPV (NLSETQ (PRINT (EVAL (CAR HELPV)))))
                 (GO LOOP))))
   
 (KWOTE

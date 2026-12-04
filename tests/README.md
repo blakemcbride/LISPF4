@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 154   failed: 0   known failures: 0   unexpected passes: 0
+passed: 155   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -472,6 +472,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n43-compile-quote` | after `COMPILE`, `'(IF A THEN B)` in the function is still that list; the `IF` in code and in a quoted `LAMBDA` became `COND` | `'(COND (A B))` |
 | `n43-makefile-unbound` | `MAKEFILE` of a package with an unbound variable writes no `RPAQQ` for it and warns; `X` and `V` get their own values | `(RPAQQ ZZB NIL)`, no warning |
 | `n43-open-args` | `(OPEN 'FOO 'I 20)` and `(CLOSE 'FOO)` -- the documented forms -- are illegal-argument errors (`ERRORN` 10 and 7); a missing `OLD` file still gives `NIL` | both quietly `NIL` |
+| `n43-help-units` | a bad `DEFINE` in a loaded file: `HELP` reads `(SETQ TYPED 2)` and `OK` from the terminal, then the file's next form runs (`(R 1 2)`) | `HELP` reads the file, then prompts `:` forever |
 
 ## Variance cases
 
