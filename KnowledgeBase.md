@@ -909,6 +909,17 @@ four Lows (N17-N26).
   the forms see the caller's variables (a local of the function that called `PQ`) and
   nothing of the solver's.  `PQUERY` called directly uses its own caller's frame; with no
   `*PENV*` at all (`PSOLVE` called by hand) `PEVAL` falls back to `EVAL`.
+- **Reloading `FUNC1` leaves `PUTD` and the current package alone (N23).** `FUNC1VARS`'s `P`
+  command is bootstrap scaffolding: while `basic.img` is built, `FILEHEADER` is `basic1`'s
+  print-only stub and `CURFILE` does not exist until `makef.lisp`, so `func1.lisp` installs a
+  minimal `PUTD` (save, say `REDEFINED`, record in `CURFILEFNS`) and points `CURFILEFNS` at
+  `CURFNS`; `debug2.lisp` later replaces that `PUTD` with the full one (which also clears
+  `TRACED`, `VIRGINFN`, `ADVISED`, `BROKEN`).  But `(LOAD "func1.lisp")` in a running image
+  ran the command again: the weak `PUTD` came back (so `UNBREAK` restored a stale definition),
+  `CURFILEFNS` was pointed at `CURFNS` while `CURFILE` said `FUNC1`, and `CURFNS` was wiped.
+  The three lines now sit in `(COND ((NULL ((SUBR . GETD) 'CURFILE)) ...))` -- the SUBR
+  directly, because `FUNC1`'s own `GETD` answers `NIL` under `LDFLG`.  The bootstrap is
+  unchanged (same `REDEFINED` messages); a reload skips them.
 
 ---
 

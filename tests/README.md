@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 130   failed: 0   known failures: 0   unexpected passes: 0
+passed: 131   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -448,6 +448,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n20-subset` | `SUBSET` returns the elements the predicate accepts, in order, and steps `L` forward with `F2` | `(T T)` for `(GREATERP X 2)`; `(2 4)` for a `CDDR` step |
 | `n21-ifdo-arith` | `ITP` groups `- / \` left to right, `^` is right-associative and binds tighter than unary minus and juxtaposition; `EXPT`; `DO ... RET LIST` in order | `10 - 3 - 2` = 9, `2 * 3 / 6` = 0, `Undefined function ^`, `(3 2 1)` |
 | `n22-prolog2-vars` | a user variable `?V` works; `LISP`/`IS` forms see the caller's `D` and a local of the function that called `PQ`, not the solver's locals | `(?V 5) = (5)`, `?W = ?W`, `NO` for `(LISP (EQUAL D 10))` |
+| `n23-func1-reload` | `(LOAD "func1.lisp")` in a running image keeps `DEBUG2`'s `PUTD`, files new functions under `FUNC1` and leaves `CURFNS` alone | `(AFTER FUNC1 CURFNS NIL)`; `UNBREAK` restores the old `FOO` |
 
 ## Variance cases
 

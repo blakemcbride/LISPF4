@@ -55,22 +55,22 @@
 (RPAQ FUNC1GENNR 5)
 (PRINT 'FUNC1VARS)
 [RPAQQ FUNC1VARS
-       ((P (RPAQ CURFNS NIL)
-           (RPAQ CURFILEFNS 'CURFNS)
-           (PUTD 'PUTD
-                 '(LAMBDA (FN DEF)
-                          (COND ((GETD FN)
-                                  (SAVEDEF FN)
-                                  (PRINTL-SP FN 'REDEFINED)))
-                          (PUTPROP FN 'FNCELL DEF)
-                          (SET CURFILEFNS
-                               (ADDLIST FN (EVAL CURFILEFNS)))
-                          DEF))
+       ((P (COND ((NULL ((SUBR . GETD) 'CURFILE))
+                   (RPAQ CURFNS NIL)
+                   (RPAQ CURFILEFNS 'CURFNS)
+                   (PUTD 'PUTD
+                         '(LAMBDA (FN DEF)
+                                  (COND ((GETD FN)
+                                          (SAVEDEF FN)
+                                          (PRINTL-SP FN 'REDEFINED)))
+                                  (PUTPROP FN 'FNCELL DEF)
+                                  (SET CURFILEFNS
+                                       (ADDLIST FN (EVAL CURFILEFNS)))
+                                  DEF))))
            (RPAQ LDFLG]
-(RPAQ CURFNS NIL)
-(RPAQ CURFILEFNS 'CURFNS)
-(PUTD 'PUTD '(LAMBDA (FN DEF) (COND ((GETD FN) (SAVEDEF FN) (PRINTL-SP FN 
-'REDEFINED))) (PUTPROP FN 'FNCELL DEF) (SET CURFILEFNS (ADDLIST FN (EVAL 
-CURFILEFNS))) DEF))
+(COND ((NULL ((SUBR . GETD) 'CURFILE)) (RPAQ CURFNS NIL) (RPAQ CURFILEFNS 
+'CURFNS) (PUTD 'PUTD '(LAMBDA (FN DEF) (COND ((GETD FN) (SAVEDEF FN) (
+PRINTL-SP FN 'REDEFINED))) (PUTPROP FN 'FNCELL DEF) (SET CURFILEFNS (ADDLIST 
+FN (EVAL CURFILEFNS))) DEF))))
 (RPAQ LDFLG)
 STOP
