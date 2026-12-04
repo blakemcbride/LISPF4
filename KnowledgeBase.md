@@ -777,6 +777,17 @@ then the next ten Mediums (N5-N9, N12-N16).
   `MARGR` makes `IOTAB 2`'s re-prime deliver the end-of-line (which needs N9's
   `rdseek_()`), and the next read starts on a fresh line.  `m3-rstring-chtab` now insists on
   the top-level prompt; it used to accept the break's.
+- **A float decides where it goes before its first character (N12).** `priflo_` writes
+  the sign, the point and the fraction digits straight into `PRBUFF`; only `priint_`, called
+  for the integer part and the exponent, starts a new line when `PRBUFF` is nearly full
+  (`PRTPOS + 20 > IOBUFF`).  So with a right margin past about 125 (`IOTAB 8` allows 140) a
+  float near the end of the buffer split as `-` / `1.000...E20` -- the atom `-` and a
+  positive number when read back -- and `LIMIT`, computed before the wrap, let the fraction
+  run to 50 digits (F2's double-precision digit loop made that visible).  With a zero
+  integer part `priint_` was never called, so after `(IOTAB 6 155)` the digits went past the
+  end of `PRBUFF`.  `priflo_` now calls `terpri_()` on entry unless 34 columns are free
+  (11 for the longest float before its exponent, 20 for `priint_`'s scratch area, a little
+  slack); nothing inside it can wrap after that.  `IOTAB 6` is not clamped further.
 
 ---
 

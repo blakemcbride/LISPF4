@@ -3151,7 +3151,7 @@ L9100:
 /*   correctly rounded ones and PRINT/READ -- and MAKEFILE/LOAD -- close.     */
     static doublereal s, dr;
     static integer limit, ie;
-    extern /* Subroutine */ int priint_(integer *);
+    extern /* Subroutine */ int priint_(integer *), terpri_(void);
     static integer num;
 /*   F2: IE0 is the decimal exponent as the normalisation loops found it,     */
 /*   kept because L44/L46 zero IE to choose F format and the rounding nudge   */
@@ -3161,6 +3161,21 @@ L9100:
 
 /* OMMON AND INTEGER DECLARATIONS */
 /* OMMON AND INTEGER DECLARATIONS END */
+/*   N12: PRIFLO WRITES THE SIGN, THE POINT AND THE FRACTION DIGITS STRAIGHT */
+/*   INTO PRBUFF, AND ONLY PRIINT -- CALLED FOR THE INTEGER PART AND THE     */
+/*   EXPONENT -- KNOWS TO START A NEW LINE WHEN PRBUFF IS NEARLY FULL.  SO   */
+/*   NEAR THE END OF THE BUFFER (A RIGHT MARGIN SET PAST 125, OR IOTAB 6     */
+/*   MOVING PRTPOS THERE) A FLOAT WAS SPLIT: "-" ENDED ONE LINE AND THE      */
+/*   DIGITS STARTED THE NEXT, WHICH READS BACK AS THE ATOM - AND A POSITIVE   */
+/*   NUMBER; AND LIMIT, COMPUTED BEFORE THE WRAP, LET THE FRACTION RUN TO 50  */
+/*   DIGITS.  WITH A ZERO INTEGER PART PRIINT WAS NOT CALLED AT ALL AND THE   */
+/*   DIGITS WERE WRITTEN PAST THE END OF PRBUFF.  DECIDE ONCE, BEFORE THE    */
+/*   FIRST CHARACTER: THE LONGEST FLOAT IS 11 CHARACTERS BEFORE ITS EXPONENT, */
+/*   AND PRIINT NEEDS 20 COLUMNS FOR THE EXPONENT, SO START A NEW LINE NOW   */
+/*   UNLESS 34 ARE FREE.  NOTHING INSIDE CAN WRAP AFTER THAT.                 */
+    if (b_1.prtpos + 34 > b_1.iobuff) {
+	terpri_();
+    }
     ie = 0;
     dr = (doublereal) (*r__);
 /*   A NEGATIVE ZERO IS NOT LESS THAN ZERO, SO THE PLAIN SIGN TEST DROPPED    */
