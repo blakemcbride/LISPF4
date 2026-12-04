@@ -124,48 +124,49 @@
                   (RETURN (CONS 'PROGN ARG])
   
 (DOWHILE
-  [LAMBDA (EXPR RET VAR LVARS AFTER LIST)
+  (LAMBDA (EXPR RET VAR LVARS AFTER LIST)
           (SELECTQ RET
-                   (LAST (LIST 'PROG
-                               (CONS VAR LVARS)
-                               'LOOP
-                               (LIST 'COND
-                                     (LIST EXPR
-                                           (LIST 'SETQ VAR
-                                             (CONS 'PROGN LIST))
-                                           AFTER
-                                           '(GO LOOP))
-                                     (LIST (LIST 'RETURN VAR)))
-                               'AFTER AFTER
-                               '(GO LOOP)
-                               'END
-                               (LIST 'RETURN VAR)))
-                   (LIST (LIST 'PROG
-                               (CONS VAR LVARS)
-                               'LOOP
-                               (LIST 'COND
-                                     (LIST EXPR
-                                           (LIST 'SETQ VAR
-                                             (LIST 'CONS
-                                               (CONS 'PROGN LIST)
-                                               VAR))
-                                           AFTER
-                                           '(GO LOOP))
-                                     (LIST (LIST 'RETURN (LIST 'DREVERSE VAR))))
-                               'AFTER AFTER
-                               '(GO LOOP)
-                               'END
-                               (LIST 'RETURN (LIST 'DREVERSE VAR))))
-                   (LIST 'PROG LVARS 'LOOP
-                         (LIST 'COND
-                               (APPEND
-                                 (CONS EXPR LIST)
-                                 (LIST AFTER '(GO LOOP)))
-                               (LIST (LIST 'RETURN RET)))
-                         'AFTER AFTER
-                         '(GO LOOP)
-                         'END
-                         (LIST 'RETURN RET])
+                   (LAST (APPEND
+                           (LIST 'PROG
+                                 (CONS VAR LVARS)
+                                 'LOOP
+                                 (LIST 'COND
+                                       (LIST (LIST 'NULL EXPR)
+                                             (LIST 'RETURN VAR))))
+                           (APPEND
+                             (REVERSE (CDR (REVERSE LIST)))
+                             (LIST (LIST 'SETQ VAR (CAR (LAST LIST)))
+                                   'AFTER AFTER
+                                   '(GO LOOP)
+                                   'END
+                                   (LIST 'RETURN VAR)))))
+                   (LIST (APPEND
+                           (LIST 'PROG
+                                 (CONS VAR LVARS)
+                                 'LOOP
+                                 (LIST 'COND
+                                       (LIST (LIST 'NULL EXPR)
+                                             (LIST 'RETURN
+                                                   (LIST 'DREVERSE VAR)))))
+                           (APPEND
+                             (REVERSE (CDR (REVERSE LIST)))
+                             (LIST (LIST 'SETQ VAR
+                                         (LIST 'CONS (CAR (LAST LIST)) VAR))
+                                   'AFTER AFTER
+                                   '(GO LOOP)
+                                   'END
+                                   (LIST 'RETURN (LIST 'DREVERSE VAR))))))
+                   (APPEND
+                     (LIST 'PROG LVARS 'LOOP
+                           (LIST 'COND
+                                 (LIST (LIST 'NULL EXPR)
+                                       (LIST 'RETURN RET))))
+                     (APPEND
+                       LIST
+                       (LIST 'AFTER AFTER
+                             '(GO LOOP)
+                             'END
+                             (LIST 'RETURN RET)))))))
   
 (IF
   (NLAMBDA IF-ARGS- (EVAL (IF-C IF-ARGS-))))

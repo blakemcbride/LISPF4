@@ -504,6 +504,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p13-editor-checks` | `(R NIL T)` and `(R (B C) Z)` replace elements only; `LO`/`BO`/`RO`/`RI` on an atom element are `ILLEGAL COMMAND` and leave the atom's property list alone, on a list element work as before; `(BI 3 2)` is illegal, `(BI 2 5)` is `LIST EMPTY`; `NX` past the last element is `LIST EMPTY` | `(A T B (C T . T) . T)`, `(A . Z)`; `ZIP`'s property list became `(COLOR RED B C B C)`; `(BI 3 2)` deleted `C`; `(BI 2 5)` broke in `RPLACD` |
 | `p14-editor-e` | the editor's `E (PRINT (LIST X L S))` shows the user's globals, and inside a function its parameters; `E (SETQ L ...)` sets the user's `L` and `E (SETQ CL 5)` a global, not the editor's cursor; the same through `EDITF` | `(E E (A B))` -- the editor's own `X`, `L` and `S` |
 | `p15-in-redefine` | after `G` is redefined, `(TRACE (F IN G))` traces both calls in the new `G`, `UNTRACE` restores it, and a `(BREAK (F IN G))` dropped by a redefinition leaves `BROKENFNS` empty | `(TRACE (F IN G))` answered `(NIL)` and traced nothing; `BROKENFNS` kept `F-IN-G` |
+| `p16-do-labels` | in a `DO` body `(GO LBL)` to a label skips forward, a label can end the body, labels work with `RET LIST`; `WHILE`, `UNTIL`, `RET LAST`, `RET expr`, `(GO AFTER)`, `(GO END)` and `RETURN` as before | `Undefined label GO - LBL`, `Unbound variable NXT` |
 
 ## Variance cases
 

@@ -1408,6 +1408,12 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   still in the (new) definition.  `PUTD` now clears each alias named in `NAMESCHANGED`,
   takes it off `ADVISEDFNS`/`BROKENFNS`, and removes the list.
   `tests/cases/p15-in-redefine.lsp`.
+- **Labels in a `DO` body (P16).** `DOWHILE` (`ifdo.lisp`) generates
+  `(PROG vars LOOP (COND ((NULL test) (RETURN ret))) body... AFTER after (GO LOOP) END
+  (RETURN ret))`, the body at `PROG` level, where it used to sit inside a `COND` clause or
+  a `PROGN`.  For `RET LAST`/`RET LIST` the last body form supplies the value.  (`APPEND`
+  takes two arguments here -- a third is silently dropped.)
+  `tests/cases/p16-do-labels.sh`.
 
 ## File Structure
 
