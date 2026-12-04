@@ -3210,6 +3210,11 @@ L12690:
     if (0 > getpn_(&b_1.arg2, &main, &jb, &ipl)) {
 	goto L25010;
     }
+/*   N30: THE FILL IS THE FIRST CHARACTER OF C.  AN EMPTY STRING OR AN ARRAY */
+/*   HAS NONE, AND THE BYTE AT JB THEN BELONGS TO WHATEVER FOLLOWS IT.       */
+    if (i__ > 0 && (ipl < 1 || carcdr_1.car[b_1.arg2 - 1] == b_1.array)) {
+	goto L25010;
+    }
     i__1 = -i__;
     *ires = matom_(&i__1);
     if (*ires == b_1.nil || i__ == 0) {
@@ -3270,7 +3275,16 @@ L12720:
     if (b_1.arg > a_1.natom) {
 	goto L25020;
     }
-    jb = b_1.pnp[b_1.arg - 1];
+/*   N30: THIS READ THE FIRST BYTE AT THE ATOM'S OWN PNP.  FOR A SUBSTRING   */
+/*   THAT IS THE FIRST CHARACTER OF THE WHOLE STRING, NOT OF THE WINDOW --   */
+/*   (CHTAB (SUBSTRING "A(C" 2 2)) ANSWERED 10, NOT 2 -- AND FOR AN EMPTY    */
+/*   STRING OR AN ARRAY IT IS A NEIGHBOURING BYTE.  DECODE WITH GETPN, AS    */
+/*   EVERY OTHER STRING OPERATION DOES, AND REFUSE WHAT HAS NO FIRST         */
+/*   CHARACTER.                                                              */
+    if (carcdr_1.car[b_1.arg - 1] == b_1.array
+	    || 0 > getpn_(&b_1.arg, &main, &jb, &ipl) || ipl < 1) {
+	goto L25020;
+    }
     getch_(b_1.pname, &ich, &jb);
     *ires = getcht_(&ich) + a_1.numadd;
     if (b_1.arg2 == b_1.nil) {

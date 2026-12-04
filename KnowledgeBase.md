@@ -975,6 +975,16 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   line into it with `terpri_` -- only when `PRTPOS > LMARG` and neither `IFLG1` nor `IFLG2`
   is set -- and then sets `LUNUT = LUNUTS`.  The input side already fell back: `rda1_`
   switches to the terminal when the selected input unit is gone.
+- **`CHTAB` and `STRALLOC` use the substring's own first character (N30).** `CHTAB`
+  (`L12720`) read the byte at the atom's own `PNP`: for a substring that is the first
+  character of the whole string, not of the window (`(CHTAB (SUBSTRING "a(c" 2 2))` was 10,
+  not 2, and setting a type through a substring changed the wrong character), and for an
+  empty string or an array it is a neighbouring byte.  It now decodes with `getpn_`, like
+  every other string operation, and refuses an array (`CAR` = `ARRAY`) or a zero-length
+  name with `Illegal argument (subr2)`.  `STRALLOC` (`L12690`) already decoded with
+  `getpn_`, but filled from the byte at `JB` even when the window was empty or `C` was an
+  array, so `(STRALLOC 3 "")` gave whatever followed; that is now refused too (a length of
+  0 still accepts any `C`).
 
 ---
 

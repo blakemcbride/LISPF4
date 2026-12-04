@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 137   failed: 0   known failures: 0   unexpected passes: 0
+passed: 138   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -455,6 +455,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n27-longline-concat` | `CONCAT`, `PACK`, `UNPACK` and `NCHARS` of a list in the middle of a 100-character pending line leave the line intact | 78 `A`s, then blanks or the packed `B`s |
 | `n28-float-warning` | filling float space under `(ERRORSET '(PLUS 0.5 N) T)`: the warning says `Bignum/atom space almost exhausted` and that `ERRORSET` catches it | `Argument not an array`, then `(SETQ BROKEN)` in the caller |
 | `n29-close-outunit` | after `(OUTUNIT 12)`, `(XCALL 2 12)` puts the pending partial line in the file and later values on the terminal | `(VISIBLE 1)` never printed |
+| `n30-chtab-substring` | `CHTAB` reads and sets the substring's own first character; `CHTAB`/`STRALLOC` refuse an empty string and an array | `(A 10 2 10 10)`; `(C 10 ("   ") ("   "))` |
 
 ## Variance cases
 
