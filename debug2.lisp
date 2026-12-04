@@ -4,7 +4,11 @@
 (DEFINEQ
 (ADDINNAME
   [LAMBDA (F)
-          (COND ((NLISTP F) F)
+          (COND [(NLISTP F)
+                  (PROG ((A (GETPROP F 'ALIAS)))
+                        (COND ((AND A (NULL (MEMB (CDR A) (GETPROP (CAR A) 'NAMESCHANGED))))
+                                (RETURN (OR (ADDINNAME (LIST (CDR A) 'IN (CAR A))) F)))
+                              (T (RETURN F]
                 ((EQ (CADR F) 'IN)
                   (PROG (NEW (FN (CAR F)) (IFN (CADDR F)) ND)
                         (OR (GETD FN) (RETURN))
@@ -238,7 +242,7 @@
                 (OR (CAR OLD) (RETURN NIL))
                 (PUTPROP FN 'FNCELL (CAR OLD))
                 (RPLACA OLD NIL)
-                (REMINNAME FN)
+                (OR (CAR (GETPROP FN 'ADVISED)) (REMINNAME FN))
                 (RETURN FN))))
   
 (UNTRACE
@@ -250,6 +254,7 @@
                               (X)
                               (AND (GETPROP X 'TRACED) X]
                    '(LAMBDA (FN)
+                            (SETQ FN (THEINNAME FN))
                             (REMPROP FN 'TRACED)
                             (UNADVISE1 FN])
   

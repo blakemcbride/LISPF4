@@ -1005,6 +1005,18 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   `(HIST RESET 0)` kept one.  The tail now starts at `LN - n + 1`; `n = 0` sets `*HLIST` to
   `NIL` rather than `RPLACA`ing the `TCONC` header to `NIL`, which would leave its tail
   pointer at the old last cell for the next `TCONC` to append to.
+- **`(F IN G)` breaks, traces and advice can be undone and redone (N33).** `ADDINNAME`
+  puts such a break or advice on an alias `F-IN-G`, substituted into `G`'s definition and
+  recorded as `ALIAS` = `(G . F)` on the alias and `F` in `G`'s `NAMESCHANGED`;
+  `REMINNAME` takes the substitution out again.  Three gaps: `UNTRACE` cleared `TRACED` on
+  the list `(F IN G)` rather than on the alias (`THEINNAME` was missing), so a second
+  `TRACE` returned `(NIL)`; `READVISE` and `REBREAK` reach the alias by name, and
+  `ADDINNAME` returned an atom unchanged, so the advice or break went back on the alias
+  while `G` still called plain `F`; and `UNBREAK1` ran `REMINNAME` even when the alias was
+  still advised, so unbreaking dropped the advice from `G`'s calls.  `ADDINNAME` now
+  re-establishes the substitution when handed an alias whose `F` is no longer in `G`'s
+  `NAMESCHANGED` (and returns the alias unchanged if `G` no longer calls `F`), and
+  `UNBREAK1` keeps the substitution while `(CAR (GETPROP FN 'ADVISED))` is set.
 
 ---
 
