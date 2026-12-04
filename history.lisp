@@ -115,8 +115,9 @@
                           (GREATERP 1 N1)
                           (GREATERP N1 LN))
                       (RETURN ''(INVALID PARAMETER)))
-                 [SETQ S
-                       (EDITS (COPY (CAR (NTH (CAR *HLIST) N1]
+                 (SETQ S (COPY (CAR (NTH (CAR *HLIST) N1))))
+                 (AND (NLISTP S) (RETURN ''(NOT EDITABLE)))
+                 (SETQ S (EDITS S))
                  (AND *HIST (TCONC *HLIST S))
                  (PRINT S)
                  (RETURN S))))
