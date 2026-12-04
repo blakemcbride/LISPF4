@@ -1249,7 +1249,8 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
 
 ### Eleventh bug-fix pass (2026-12-04)
 
-`.blake/Bugs-10.md`; the two Critical findings first, one commit each.
+`.blake/Bugs-10.md`, one commit per finding: the two Criticals (P1, P19), then the two
+Highs and three Mediums (P2, P3, P4, P5, P21).
 
 - **`READ` lost the rest of a list when a collection ran inside it (P1).** See "The other
   half" under Garbage Collection.  `iread_`'s `sn` was a C `static` across `ratom_`;
@@ -1271,6 +1272,12 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   `SYSFLAG 4` is on, as the atom would have been.  A numeric token that long is still a
   number (the scanner does not use `ABUFF`), and the string started for it is garbage.
   Both flags are cleared by `rdreset_()`.  `tests/cases/p19-longtoken.sh`.
+- **A `FUNARG` applied through `APPLY` had its arguments evaluated twice (P3).** The
+  `FUNARG` entry (`L1818`) cleared `aplyfl` before re-entering `L1671`, so the function
+  inside the block evaluated an argument list that `APPLY` had marked as values already.
+  `(APPLY closure (QUOTE (A)))` and `(MAPCAR list closure)` only worked for
+  self-evaluating arguments.  The assignment is gone: from `EVAL` the flag is already
+  false, from `APPLY` it has to stay true.  `tests/cases/p3-funarg-apply.lsp`.
 
 ## File Structure
 
