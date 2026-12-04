@@ -152,6 +152,7 @@ static integer c__40 = 40;
     extern integer mknum_(integer *);
     extern /* Subroutine */ int fpush_(integer *);
     static integer local, iprev, iargs, k1;
+    static integer adim[3];
     extern /* Subroutine */ int shift_(integer *);
 /*   K1: NON-ZERO WHILE AN UNREAD CHARACTER OF THE CURRENT INPUT LINE IS     */
 /*   STILL IN RDBUFF.  DEFINED BESIDE RDA1 IN LISPF42.                       */
@@ -3503,8 +3504,17 @@ L15015:
     b_1.arg = b_1.i1cons;
     goto L25030;
 L15017:
-    i__1 = -((b_1.temp1 + 3) * a_1.jbytes + (b_1.temp2 + 1) * a_1.ibytes + (
-	    b_1.temp3 + 1) * a_1.bytes - 3);
+/*   N1: TEMP1-TEMP3 NOW HOLD RAW PART SIZES, AND TEMP1-TEMP3 ARE GC ROOTS   */
+/*   (ARGS(6..8)).  MATOM BELOW CAN COLLECT, AND GARB'S STEP 6 RELOCATES A   */
+/*   ROOT BY ITS NUMERIC RANGE ALONE: A SIZE IN THE ATOM RANGE WENT THROUGH  */
+/*   HTAB AND ONE IN THE CELL RANGE THROUGH THE FORWARDING CDR, SO 3500 CAME */
+/*   BACK AS 89102 AND ARRUTL WROTE THAT MANY NILS PAST THE END OF PNAME.    */
+/*   KEEP THE SIZES IN C LOCALS, WHICH THE COLLECTOR NEVER SEES.            */
+    adim[0] = b_1.temp1;
+    adim[1] = b_1.temp2;
+    adim[2] = b_1.temp3;
+    i__1 = -((adim[0] + 3) * a_1.jbytes + (adim[1] + 1) * a_1.ibytes + (
+	    adim[2] + 1) * a_1.bytes - 3);
     *ires = matom_(&i__1);
     if (*ires == b_1.nil) {
 	goto L998;
@@ -3514,7 +3524,7 @@ L15017:
     a_1.jbp = b_1.pnp[*ires - 1];
     for (ireg = 1; ireg <= 3 || ireg == 1; ++ireg) {
 /* L15019: */
-	arrutl_(ires, &c__4, &ireg, &c__0, &args[ireg + 4]);
+	arrutl_(ires, &c__4, &ireg, &c__0, &adim[ireg - 1]);
     }
     goto L998;
 

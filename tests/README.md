@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 108   failed: 0   known failures: 0   unexpected passes: 0
+passed: 109   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -418,6 +418,15 @@ pass -- see the coverage note above for which pre-fix build each fails against.
 | `m6-edits-exittype` | `(EDITS ...)` does not clobber a global `EXIT-TYPE` (M6) |
 | `m7-getstatic` | `(GET-STATIC F1)` with `F1` unbound answers the static list rather than raising (M7) |
 | `m8-substring` | `SUBSTRING`'s start index refuses `0` the way the end index does -- `(SUBSTRING "abcdef" 0 6)` is `NIL`, not `""` (M8) |
+
+## N-series cases (tenth bug-fix pass, 2026-12-03)
+
+From `.blake/Bugs-09.md`.  `KnowledgeBase.md` -> *Tenth bug-fix pass* explains the fixes,
+and the GC section's "Roots are relocated by range" note gives the rule most of them break.
+
+| Case | What it pins down | How it fails pre-fix |
+|---|---|---|
+| `n1-array-gc` | `ARRAY`'s part sizes survive a collection inside its own `MATOM` -- a cell-range size (`(ARRAY 3001 0 0)` three times) and an atom-range one (after freed gensyms) | SIGSEGV on the first half; `(900 0 0)` for `(ARRAY 1000 0 0)` on the second |
 
 ## Variance cases
 

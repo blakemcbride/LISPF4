@@ -669,6 +669,19 @@ Deliberately **not** changed:
   error, a smaller length limit means a ring produces a small file and a loud diagnostic
   rather than a large one; a variable that legitimately needs more can raise it.
 
+### Tenth bug-fix pass (2026-12-03)
+
+`.blake/Bugs-09.md` -- the Critical and High findings, plus the two Mediums that share the
+Critical one's root cause.  One commit per finding.
+
+- **A root holds pointers; a raw integer in a root is "relocated" too (N1).** See the
+  "Roots are relocated by range" note under Garbage Collection.  `ARRAY` decoded its three
+  part sizes into `TEMP1`-`TEMP3` and then called `matom_` for the space; a collection
+  inside it turned a size of 3500 into 89102 (cell range, forwarding `CDR`) or 1000 into
+  900 (atom range, `HTAB`), and `arrutl_` action 4 -- which trusts its length -- wrote
+  past the end of `PNAME`.  Three `(SETQ A (ARRAY 3001 0 0))` lines were a SIGSEGV at the
+  default parameters.  The sizes now live in a C local (`adim[3]`) across `matom_`.
+
 ---
 
 ## File Structure
@@ -1049,6 +1062,23 @@ state in `prbuff`/`prtpos` across an allocation needs the same care.
 Regression tests: `tests/cases/unpack-gc.sh` (direct) and
 `tests/cases/prolog2-gc.sh` (via `PVARP`, which classifies terms with
 `NTHCHAR`).
+
+**Roots are relocated by range, so a root must never hold a raw integer across an
+allocation.** STEP 6 rewrites every root -- `JACK`/`JILL` where `JACK > 0`,
+`args[1..nargs]` (`ARG`..`I2CONS`, which includes `TEMP1`-`TEMP3`), and the A-stack
+`stack[jp..nstack]` -- purely by the numeric range of the value: `[NIL, NATOM]` goes
+through `HTAB` (GBCTYP 3), `(NFREET, NUMOVE)` through the float forwarding table (2, 3),
+and `[NFREEB, NFREEP]` through the cell forwarding `CDR` (1, 2, 3; the types are
+cumulative, so every compacting collection moves cells).  Nothing marks a slot as "not a
+pointer".  A size, an index, a counter or a saved `IP`/`ENV` left in one of those places
+while something allocates comes back changed whenever its value happens to fall in a
+range that moved -- and low atom indices do move, because gensyms fill holes left in
+`basic.img`'s atom table.  `matom_`, `mkreal_`, `mknum_` (for a big number), `cons_` and
+`terpri_` in `CONCAT`/`PACK` mode (which calls `matom_`) can all collect.  Safe places for a
+raw integer: a C local; the A-stack encoded as a small integer (`value + NUMADD`, which is
+above every relocated range -- the printer already does this with `iret + NUMADD`); or a
+value `<= 0` (left alone by every range test, which is why `JACK` marks frames with
+`-ENV`).  Found by `Bugs-09.md` N1; `tests/cases/n1-array-gc.sh`.
 
 **Marking is depth-bounded, and the fallback matters.** STEP 1 marks
 recursively using the A-stack between `IP` and `JP`; when that runs out
