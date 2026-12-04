@@ -4250,6 +4250,13 @@ L18139:
 /* OR */
 
 L18140:
+/*   N25: (OR) WAS "ILLEGAL ARGUMENT (FSUBR)" -- AND SPECIAL-CASES AN EMPTY  */
+/*   ARGUMENT LIST (L18070) BUT OR DID NOT.  THE EMPTY OR IS NIL, AND ARG    */
+/*   (= IRES) ALREADY HOLDS NIL, SO JUST RETURN IT.  GENERATED CODE BUILDS  */
+/*   (CONS 'OR CLAUSES) WITH NO CLAUSES.                                     */
+    if (b_1.arg == b_1.nil) {
+	goto L999;
+    }
     if (b_1.arg <= a_1.natom || b_1.arg > a_1.nfreet) {
 	goto L25080;
     }

@@ -938,6 +938,11 @@ four Lows (N17-N26).
   without the binding cannot fall into an unbound-variable loop at the top level.  A
   consequence: calling `(LISPX)` by hand inside a `LOAD` abandons that `LOAD` -- a nested
   `LISPX` never returns to it anyway.
+- **`(OR)` is `NIL` (N25).** `AND` special-cases an empty argument list (`L18070`: `NIL`
+  gives `T`), but `OR` (`L18140`) went straight to the "FSUBR arglist must be a list" check,
+  so `(OR)` raised `Illegal argument (fsubr)  OR - NIL`.  It now returns at once when `ARG`
+  is `NIL`; `ARG` is `IRES`, so the `NIL` is already the result.  Generated code -- `(CONS
+  'OR clauses)` with no clauses -- is what hits it.
 
 ---
 
