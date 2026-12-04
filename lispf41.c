@@ -3602,11 +3602,16 @@ L15030:
 /*                                      ! WOULD FAIL AGAIN.  EVERY INTERMEDIATE*/
 /*                                      ! SITS IN A REGISTER, SO A COLLECTION */
 /*                                      ! INSIDE CONS CANNOT LOSE IT.         */
+/*                                      ! N7: 4 = A CYCLE, 5 = THE NODE      */
+/*                                      ! BUDGET, (NODES N)                  */
     if (f4_prfail != 0) {
 	if (f4_prfail == 3) {
 	    b_1.arg = f4_prfval;
+	} else if (f4_prfail == 4) {
+	    b_1.arg = cname_("CIRCULAR");
 	} else {
-	    b_1.arg = cname_(f4_prfail == 1 ? "PRINTLEVEL" : "PRINTLENGTH");
+	    b_1.arg = cname_(f4_prfail == 1 ? "PRINTLEVEL" :
+			     f4_prfail == 2 ? "PRINTLENGTH" : "NODES");
 	    b_1.arg2 = mknum_(&f4_prfval);
 	    b_1.arg2 = cons_(&b_1.arg2, &b_1.nil);
 	    b_1.arg = cons_(&b_1.arg, &b_1.arg2);

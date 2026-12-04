@@ -832,6 +832,23 @@ then the next ten Mediums (N5-N9, N12-N16).
   target is `remove()`d first, because its `rename` will not replace a file) and returns the
   new name; `XCALL 5` is `remove()` and returns the name; `NIL` means failure.  A failed
   rename prints `CAN NOT RENAME <tmp> TO <file>` and keeps the complete temporary file.
+- **Printing for read-back looks for a cycle instead of bounding size (N7).** M2's
+  read-back failures were decided by display limits: `MAKEFILE`'s `PRINTLENGTH` 10 000
+  refused a 15 000-element list, and the 100 000-node budget refused 600 references to one
+  200-element list (800 cells, 120 600 printed nodes) and called it `(PRINTLENGTH 100000)`.
+  With `SYSFLAG 6` off, `prin1_` now first runs `prcyc_()` on the structure: an iterative
+  depth-first walk over `CAR` and `CDR`, two bits of colour per cell in a C-heap bitmap sized
+  to `NFREET` (0 unseen, 1 on the current path, 2 done), an explicit stack and a visited
+  list on the C heap, all colours cleared before it returns.  It allocates no Lisp storage,
+  so no collection can move a cell under it.  A cycle fails at once, before a character is
+  written, as `f4_prfail` 4 (`PRIN0 - CIRCULAR`).  An acyclic structure is printed with no
+  length limit (`acyc` skips `LEVELL` at L5150) and a node budget raised to `PRACYC`
+  (10 000 000): sharing can still unfold exponentially (`(LIST D D)` thirty times is 2^30
+  leaves), and reaching the budget is now reported under its own name, `f4_prfail` 5,
+  `PRIN0 - (NODES n)`, in either mode.  The depth limit stays (it is the A-stack).  If the
+  walk cannot get memory, the old limits apply.  A 2^20-leaf DAG (6 MB) prints and reads
+  back `EQUAL` in about 0.3 s.  `MAKEFILE` still sets `PRINTLENGTH` 10 000; it now matters
+  only in that fallback.
 
 ---
 

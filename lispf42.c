@@ -44,6 +44,15 @@ int     f4_reset_ready = 0;
 
 #define PRNODES		((integer) 100000)
 
+/*  N7: THE BUDGET FOR A STRUCTURE PRCYC_ HAS PROVED ACYCLIC.  PRINTING FOR
+    READ-BACK (SYSFLAG 6 OFF) MUST NOT CUT A STRUCTURE SHORT, SO THE LENGTH
+    LIMIT DOES NOT APPLY TO ONE; BUT A DAG THAT SHARES ITS SUBLISTS UNFOLDS
+    EXPONENTIALLY -- (SETQ X (LIST X X)) FORTY TIMES IS 2**40 NODES -- AND
+    THAT STILL NEEDS A CEILING.  TEN MILLION NODES IS A FILE OF ROUGHLY A
+    HUNDRED MEGABYTES.  */
+
+#define PRACYC		((integer) 10000000)
+
 /*  EQUAL's per-call node budget -- see the note in EQUAL.  E12 gave EQUAL a
     break poll and made it notice APUSH2's overflow marker, which bounded the
     CAR-circular case; a CDR-circular pair never grows the A-stack at all and
@@ -225,8 +234,10 @@ static const char *const xmess[NXMESS] = {
 /*  M2: WHY THE LAST PRIN1 GAVE UP, WHEN SYSFLAG 6 IS NIL AND IT DID.
     0 = IT DID NOT; 1 = THE DEPTH LIMIT (F4_PRFVAL = THE LEVEL IN FORCE,
     WHICH IS THE SMALLER OF PRINTLEVEL AND WHAT THE A-STACK ALLOWS);
-    2 = THE LENGTH LIMIT OR THE NODE BUDGET (F4_PRFVAL = THE COUNT);
-    3 = AN ARRAY, WHICH HAS NO READABLE FORM (F4_PRFVAL = THE ARRAY).
+    2 = THE LENGTH LIMIT (F4_PRFVAL = THE COUNT);
+    3 = AN ARRAY, WHICH HAS NO READABLE FORM (F4_PRFVAL = THE ARRAY);
+    4 = A CYCLE, FOUND BEFORE PRINTING BY PRCYC_ (N7);
+    5 = THE NODE BUDGET (F4_PRFVAL = THE BUDGET), REPORTED AS (NODES N).
     PRIN1 SETS IT AND RAISES ERRTYP 9; PRIN0'S ENTRY IN LISPF4 TURNS IT
     INTO A SYSERROR WHOSE ARG SAYS WHICH.  TRANSIENT, LIKE THE READER
     STATE ABOVE: IT DESCRIBES ONE CALL AND NO IMAGE CARRIES IT.  */
@@ -2285,6 +2296,123 @@ static integer reloc_(integer v, integer nfrepo, integer nfreto,
 #undef args
 
 
+/*  N7: M2 MADE PRINTING FOR READ-BACK FAIL RATHER THAN TRUNCATE, BUT THE
+    LIMITS THAT DECIDED FAILURE WERE DISPLAY LIMITS: MAKEFILE'S PRINTLENGTH
+    OF 10 000 REFUSED A 15 000-ELEMENT LIST, AND THE 100 000-NODE BUDGET
+    REFUSED 600 REFERENCES TO ONE 200-ELEMENT LIST -- AND CALLED IT
+    (PRINTLENGTH 100000).  THOSE LIMITS EXIST TO STOP A CYCLE, SO LOOK FOR
+    ONE DIRECTLY.  AN ITERATIVE DEPTH-FIRST WALK OVER CAR AND CDR WITH THREE
+    COLOURS (0 UNSEEN, 1 ON THE CURRENT PATH, 2 DONE), TWO BITS PER CELL;
+    MEETING A CELL ON THE CURRENT PATH IS A CYCLE.  NOTHING HERE ALLOCATES
+    LISP STORAGE, SO NO COLLECTION CAN MOVE A CELL UNDER IT.  THE COLOURS OF
+    EVERY CELL VISITED ARE CLEARED BEFORE RETURNING.
+    RETURNS 0 = ACYCLIC, 1 = CYCLIC, -1 = COULD NOT TELL (OUT OF MEMORY).  */
+
+static int prcyc_(integer root)
+{
+    typedef struct { integer n, ph; } prcfr;
+    static unsigned char *col = NULL;
+    static size_t ncol = 0;
+    static prcfr *stk = NULL;
+    static size_t nstk = 0;
+    static integer *vis = NULL;
+    static size_t nvis = 0;
+    size_t sp, nv, k, need;
+    integer n, c;
+    int ret = 0;
+
+#define PRC_GET(i) ((col[(size_t) (i) >> 2] >> (((i) & 3) << 1)) & 3)
+#define PRC_SET(i, v) (col[(size_t) (i) >> 2] = (unsigned char) \
+	((col[(size_t) (i) >> 2] & ~(3 << (((i) & 3) << 1))) \
+	 | ((v) << (((i) & 3) << 1))))
+#define PRC_CELL(i) ((i) > a_1.natom && (i) <= a_1.nfreet)
+
+    need = ((size_t) a_1.nfreet >> 2) + 1;
+    if (ncol < need) {
+	unsigned char *p = (unsigned char *) calloc(need, 1);
+	if (p == NULL) {
+	    return -1;
+	}
+	free(col);
+	col = p;
+	ncol = need;
+    }
+    if (nstk == 0) {
+	stk = (prcfr *) malloc(1024 * sizeof *stk);
+	vis = (integer *) malloc(1024 * sizeof *vis);
+	if (stk == NULL || vis == NULL) {
+	    free(stk);
+	    free(vis);
+	    stk = NULL;
+	    vis = NULL;
+	    return -1;
+	}
+	nstk = nvis = 1024;
+    }
+    sp = 0;
+    nv = 0;
+    stk[sp].n = root;
+    stk[sp].ph = 0;
+    ++sp;
+    while (sp > 0) {
+	prcfr *f = &stk[sp - 1];
+	n = f->n;
+	if (f->ph == 0) {
+	    c = PRC_GET(n);
+	    if (c == 1) {
+		ret = 1;
+		break;
+	    }
+	    if (c == 2) {
+		--sp;
+		continue;
+	    }
+	    if (nv == nvis) {
+		integer *p = (integer *) realloc(vis, 2 * nvis * sizeof *vis);
+		if (p == NULL) {
+		    ret = -1;
+		    break;
+		}
+		vis = p;
+		nvis *= 2;
+	    }
+	    vis[nv++] = n;
+	    PRC_SET(n, 1);
+	    f->ph = 1;
+	    c = carcdr_1.car[n - 1];
+	} else if (f->ph == 1) {
+	    f->ph = 2;
+	    c = carcdr_1.cdr[n - 1];
+	} else {
+	    PRC_SET(n, 2);
+	    --sp;
+	    continue;
+	}
+	if (! PRC_CELL(c)) {
+	    continue;
+	}
+	if (sp == nstk) {
+	    prcfr *p = (prcfr *) realloc(stk, 2 * nstk * sizeof *stk);
+	    if (p == NULL) {
+		ret = -1;
+		break;
+	    }
+	    stk = p;
+	    nstk *= 2;
+	}
+	stk[sp].n = c;
+	stk[sp].ph = 0;
+	++sp;
+    }
+    for (k = 0; k < nv; ++k) {
+	PRC_SET(vis[k], 0);
+    }
+#undef PRC_GET
+#undef PRC_SET
+#undef PRC_CELL
+    return ret;
+}
+
 /* Subroutine */ int prin1_(integer *s)
 {
     /* System generated locals */
@@ -2301,6 +2429,7 @@ static integer reloc_(integer v, integer nfrepo, integer nfreto,
     extern /* Subroutine */ int terpri_(void);
     static integer ldepth, lprbrk, llmarg, glnode, glbudg;
     static integer enc1, enc2;
+    static logical acyc;
     extern /* Subroutine */ int prinat_(integer *, integer *, integer *);
     extern integer get_(integer *, integer *);
 
@@ -2357,6 +2486,30 @@ static integer reloc_(integer v, integer nfrepo, integer nfreto,
 	glbudg = levelm;
     }
     jpold = b_1.jp;
+/*   N7: PRINTING FOR READ-BACK, LOOK FOR A CYCLE FIRST (SEE PRCYC_).  A     */
+/*   CYCLE CANNOT BE WRITTEN SO THAT IT READS BACK, SO FAIL NOW, BEFORE A    */
+/*   CHARACTER GOES OUT.  AN ACYCLIC STRUCTURE IS PRINTED WHOLE: NO LENGTH   */
+/*   LIMIT, AND THE NODE BUDGET RAISED TO PRACYC.  THE DEPTH LIMIT STAYS --  */
+/*   IT IS THE A-STACK.  IF THE WALK COULD NOT RUN, THE OLD LIMITS APPLY.    */
+    acyc = FALSE_;
+    if (b_1.dreg[5] == b_1.nil && x > a_1.natom && x <= a_1.nfreet) {
+	switch (prcyc_(x)) {
+	case 1:
+	    f4_prfail = 4;
+	    f4_prfval = 0;
+	    b_1.errtyp = 9;
+	    b_1.ibreak = TRUE_;
+	    goto L20;
+	case 0:
+	    acyc = TRUE_;
+	    if (glbudg < PRACYC) {
+		glbudg = PRACYC;
+	    }
+	    break;
+	default:
+	    break;
+	}
+    }
     gllev = 0;
     ccol = (b_1.marg << 1) / 3;
     jpcom = -10;
@@ -2848,13 +3001,15 @@ L5130:
     goto L5160;
 /*                                      LIST IS NEXT */
 L5150:
-    if (li < b_1.levell && glnode < glbudg) {
+    if ((acyc || li < b_1.levell) && glnode < glbudg) {
 	goto L5100;
     }
 /*                                      M2: SEE 2000 */
+/*                                      N7: AND NAME THE NODE BUDGET (5) */
+/*                                      AS ITSELF, NOT AS PRINTLENGTH */
     if (b_1.dreg[5] == b_1.nil) {
-	f4_prfail = 2;
-	f4_prfval = li >= b_1.levell ? b_1.levell : glbudg;
+	f4_prfail = (! acyc && li >= b_1.levell) ? 2 : 5;
+	f4_prfval = f4_prfail == 2 ? b_1.levell : glbudg;
 	b_1.errtyp = 9;
 	b_1.ibreak = TRUE_;
 	goto L18;
