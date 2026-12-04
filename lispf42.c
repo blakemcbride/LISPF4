@@ -3716,6 +3716,7 @@ integer ratom_(integer *x, integer *iop)
     extern integer matom_(integer *);
     static real s1;
     static integer isign3, ie, irflag, chtsav;
+    static integer ndigm, ndige, nsgn3;
     extern integer mkreal_(real *);
     static integer new__;
     static doublereal sum[3];
@@ -3895,6 +3896,22 @@ L4101:
     new__ = -13;
     div2 = 1.f;
     isign3 = 1;
+/*   N16: A TOKEN STAYED NUMERIC WHILE EVERY CHARACTER WAS A DIGIT, `.', `+',  */
+/*   `-' OR `E', WITH NO DIGIT REQUIRED -- THE LEADING SIGN OR POINT IS       */
+/*   ACCUMULATED BELOW AS A DIGIT 0 -- SO -E, .E, +., -. AND +E5 READ AS ZERO, */
+/*   1E AND 1E+ AS 1., AND 1E+-2 AS .01.  THE PRINTER'S ESCAPE TEST (NUMLIK   */
+/*   IN PRINAT) DOES REQUIRE A DIGIT, SO AN ATOM WITH ONE OF THOSE NAMES      */
+/*   PRINTED BARE AND CAME BACK FROM MAKEFILE/LOAD AS A NUMBER.  COUNT THE    */
+/*   REAL DIGITS OF THE MANTISSA (NDIGM) AND OF THE EXPONENT (NDIGE) AND THE  */
+/*   SIGNS AFTER E (NSGN3): A NUMBER NEEDS A MANTISSA DIGIT, AN E NEEDS A     */
+/*   DIGIT AFTER IT, AND AN E TAKES AT MOST ONE SIGN, BEFORE ITS DIGITS.      */
+/*   ANYTHING ELSE IS A LITERAL ATOM, AS IN INTERLISP.                         */
+    ndigm = 0;
+    if (b_1.cht >= 13 && b_1.cht < 23) {
+	ndigm = 1;
+    }
+    ndige = 0;
+    nsgn3 = 0;
     if (b_1.cht < 13) {
 	b_1.cht = 13;
     }
@@ -3938,21 +3955,28 @@ L4130:
     irflag = 3;
     goto L4110;
 /* +                                    ALLOWED IF IRFLAG = 3 */
+/*                                      ! N16: ONCE, AND BEFORE THE DIGITS */
 L4140:
-    if (irflag - 3 != 0) {
+    if (irflag != 3 || nsgn3 > 0 || ndige > 0) {
 	goto L4100;
-    } else {
-	goto L4110;
     }
+    ++nsgn3;
+    goto L4110;
 /* -                                    ALLOWED IF IRFLAG = 3 */
 L4150:
-    if (irflag != 3) {
+    if (irflag != 3 || nsgn3 > 0 || ndige > 0) {
 	goto L4100;
     }
+    ++nsgn3;
     isign3 = -1;
     goto L4110;
 /* DIGIT */
 L4200:
+    if (irflag == 3) {
+	++ndige;
+    } else {
+	++ndigm;
+    }
     if (irflag == 1 && sum[0] > 0.f) {
 	++idigs;
     }
@@ -3969,6 +3993,10 @@ L4500:
 	goto L5100;
     }
     if (chtsav <= 12 && b_1.abup1 == 1) {
+	goto L5100;
+    }
+/*                                      ! N16: NO DIGIT, OR AN EMPTY EXPONENT */
+    if (ndigm == 0 || (irflag == 3 && ndige == 0)) {
 	goto L5100;
     }
 /*                                      REAL NUMBER */

@@ -788,6 +788,16 @@ then the next ten Mediums (N5-N9, N12-N16).
   end of `PRBUFF`.  `priflo_` now calls `terpri_()` on entry unless 34 columns are free
   (11 for the longest float before its exponent, 20 for `priint_`'s scratch area, a little
   slack); nothing inside it can wrap after that.  `IOTAB 6` is not clamped further.
+- **A number token needs a digit (N16).** `ratom_`'s scanner kept a token numeric while
+  every character was a digit, `.`, `+`, `-` or `E` -- the leading sign or point is
+  accumulated as a digit 0 -- with no digit required, so `-E`, `.E`, `+.`, `-.` and `+E5`
+  read as zero, `1E`/`1E+` as `1.`, and `1E+-2` as `.01`.  `prinat_`'s escape test
+  (`numlik`) does require a digit, so an atom with one of those names printed bare and came
+  back from `MAKEFILE`/`LOAD` as a number.  The scanner now counts mantissa digits (`NDIGM`),
+  exponent digits (`NDIGE`) and signs after `E` (`NSGN3`): a sign is accepted once and only
+  before the exponent's digits, and `L4500` makes the token a literal atom unless there is a
+  mantissa digit and, after an `E`, an exponent digit.  The reader now agrees with the
+  printer; no printer change.  `PACK` goes through the same scanner.
 
 ---
 
