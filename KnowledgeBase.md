@@ -1435,6 +1435,9 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   P25).** `prin1_`'s `L5040` caps a sublist's left margin at `MARG - 3`; `(IOTAB 8 1)` is
   legal, and the next line then began at `PRBUFF(-2)`.  Clamped to 1, as E14 clamped the
   `PROG`-label outdent.  `tests/cases/p28-tiny-margin.sh`.
+- **A cell collection wrote an empty line into redirected output (P27).** `garb_`'s
+  epilogue switched to `LUNUTS` for its message only after the `terpri_()` in front of
+  it.  It switches first.  `tests/cases/p27-gbc-blank-line.sh`.
 
 ## File Structure
 

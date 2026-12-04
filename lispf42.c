@@ -5551,11 +5551,14 @@ L800:
     for (sav_i = 0; sav_i < SAV_PRBUFLEN; ++sav_i) {
 	b_1.prbuff[sav_i] = chars_1.space;
     }
+/*   P27: THE LINE BREAK IN FRONT OF THE MESSAGE WENT TO LUNUT WHILE THE    */
+/*   MESSAGE ITSELF GOES TO THE TERMINAL, SO EVERY COLLECTION PUT AN EMPTY   */
+/*   LINE INTO A FILE SELECTED WITH OUTUNIT.  SWITCH FIRST.                  */
+    i__ = b_1.lunut;
+    b_1.lunut = b_1.lunuts;
     b_1.prtpos = b_1.lmarg;
     terpri_();
     mess_(&messnr);
-    i__ = b_1.lunut;
-    b_1.lunut = b_1.lunuts;
     b_1.prtpos = 12;
     priint_(&isum);
     terpri_();
