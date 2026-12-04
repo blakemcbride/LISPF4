@@ -717,6 +717,14 @@ Critical one's root cause.  One commit per finding.
   them, and the substring pointed at the wrong bytes -- "Bad substring. NIL printed" in the
   ninth-pass build, a wild read of `PNAME` in the shipped one.  The indices now live in C
   locals (`sbeg`, `send`); `ARG2`/`ARG3` keep the Lisp numbers they were given.
+- **`mkreal_` reads its argument after it has made room (N11).** `ELTR` passed it
+  `&PNAME[TEMP1-1]`, the array's float slot.  Making room can run `garb_(3)`, which compacts
+  `PNAME`, so by the time the value was read the pointer was stale: `ELTR` returned the
+  bytes of whatever string had moved there, and when those bytes were not a finite float
+  the non-finite clamp wrote `FLT_MAX` back through the pointer, into the middle of an
+  unrelated string.  `ELTR` now copies the float into a C local first (and clears the raw
+  index out of `TEMP1`).  It was the only caller passing a pointer into `PNAME`; any new one
+  must copy too.
 
 ---
 

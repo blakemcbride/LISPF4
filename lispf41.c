@@ -138,7 +138,7 @@ static integer c__40 = 40;
     static integer i__, j, k, l;
 #define n ((integer *)equiv_2)
     extern integer iread_(integer *);
-    static real r__, s;
+    static real r__, s, eltrv;
 /*   E11: the ordering predicates need a wider comparison than REAL -- see  */
 /*   L12040, L12200 and L12210.                                             */
     static doublereal dr, ds;
@@ -2438,7 +2438,15 @@ L12116:
     if (b_1.ibreak) {
 	goto L2400;
     }
-    *ires = mkreal_(&b_1.pname[b_1.temp1 - 1]);
+/*   N11: MKREAL READS ITS ARGUMENT ONLY AFTER IT HAS MADE ROOM, AND MAKING */
+/*   ROOM CAN RUN GARB(3), WHICH COMPACTS PNAME -- SO A POINTER INTO PNAME   */
+/*   WAS STALE BY THE TIME IT WAS READ (ELTR RETURNED ANOTHER STRING'S BYTES */
+/*   AS A FLOAT), AND WHEN THOSE BYTES WERE NOT A FINITE FLOAT MKREAL'S CLAMP */
+/*   WROTE FLT_MAX THROUGH IT INTO WHATEVER HAD MOVED THERE.  TEMP1 ITSELF IS */
+/*   A RAW PNAME INDEX IN A GC ROOT.  COPY THE VALUE OUT FIRST.              */
+    eltrv = b_1.pname[b_1.temp1 - 1];
+    b_1.temp1 = b_1.nil;
+    *ires = mkreal_(&eltrv);
     goto L998;
 
 /* EQ */
