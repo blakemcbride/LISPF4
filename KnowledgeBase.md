@@ -1326,6 +1326,11 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   `real`: +Inf after 39 digits, so the fraction became 0, and Inf/Inf past 308.  It is a
   `doublereal`, and once the fraction holds 30 significant digits further ones are read
   but not accumulated.  `tests/cases/p24-long-fraction.lsp`.
+- **A quote directly before `)` ate the parenthesis (P26).** `iread_`'s `L230` puts `BRLEV`
+  back when the quote's argument turns out to be a close, because the `)` belongs to the
+  list -- but for a plain `)` nothing gave it to the list (for `]`, `BRFLG` makes `ratom_`
+  deliver virtual closes).  `L230` now sets `rd_reclose`, and `ratom_` delivers one more
+  `)` at its next call.  `(A ')` is `(A (QUOTE NIL))`.  `tests/cases/p26-quote-paren.lsp`.
 
 ## File Structure
 

@@ -1,0 +1,10 @@
+READY
+(A 'NIL)
+(A (B 'NIL) C)
+(A 'NIL)
+(A (B 'NIL) C)
+(A (B 'NIL))
+(A 'B)
+(A '(B) 'C)
+3
+421

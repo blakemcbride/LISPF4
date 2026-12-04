@@ -1,0 +1,11 @@
+(PROGN (SYSFLAG 1 NIL) (QUOTE READY))
+(QUOTE (A '))
+(QUOTE (A (B ') C))
+(QUOTE (A '] 
+(QUOTE (A [B '] C))
+(QUOTE [A (B ')])
+(QUOTE (A ' B))
+(QUOTE (A '(B) 'C))
+(LENGTH (QUOTE (1 2 ')))
+(PLUS 400 21)
+(EXIT)

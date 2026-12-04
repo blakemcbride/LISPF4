@@ -208,6 +208,10 @@ static logical rd_eolsent = FALSE_;
 /*   SHIFT'S L1001.                                                           */
 static logical rd_instr = FALSE_;
 static logical rd_longtok = FALSE_;
+/*   P26: SET BY IREAD WHEN A QUOTE MET A ) -- THE ) HAS BEEN CONSUMED AS    */
+/*   THE QUOTE'S ARGUMENT AND RATOM MUST DELIVER IT ONCE MORE TO CLOSE THE   */
+/*   LIST.                                                                   */
+static logical rd_reclose = FALSE_;
 
 /*  N15: END-OF-FILE ON A FILE UNIT USED TO BE INVISIBLE TO READ -- SHIFT
     SWITCHED TO THE TERMINAL AND THE READ CARRIED ON FROM THERE -- SO LOAD
@@ -317,6 +321,7 @@ void rdreset_(void)
 {
     rd_instr = FALSE_;
     rd_longtok = FALSE_;
+    rd_reclose = FALSE_;
     rd_eofunit = 0;
     rd_eofhit = FALSE_;
 }
@@ -3837,6 +3842,7 @@ integer iread_(integer *n)
     b_1.brlev = a_1.numadd;
     *brstk = b_1.nil;
     b_1.brflg = b_1.nil;
+    rd_reclose = FALSE_;
 /*   K5: I5 ESTABLISHED THE RULE -- APUSH AND FPUSH STOP ONLY AT 100 % FULL, */
 /*   WHILE EVAL REFUSES TO DESCEND ONCE THE A-STACK IS WITHIN MIDDL SLOTS OF */
 /*   FULL, AND THAT MARGIN IS WHAT LEAVES ROOM FOR SYSERROR TO RUN, SO A C   */
@@ -3900,7 +3906,17 @@ L220:
     goto L900;
 /*                                      ') OR '> ENCOUNTERED */
 L230:
+/*   P26: THE QUOTE'S ARGUMENT TURNED OUT TO BE A CLOSING PARENTHESIS, AS IN */
+/*   (A ').  RATOM HAS COUNTED THE ) AND THIS PUTS THE LEVEL BACK, BECAUSE   */
+/*   THE ) BELONGS TO THE LIST, NOT TO THE QUOTE -- BUT IT WAS NEVER GIVEN   */
+/*   TO THE LIST.  FOR ] THE NEXT RATOM DELIVERS A VIRTUAL ) BY ITSELF       */
+/*   (BRFLG); FOR A PLAIN ) NOTHING DID, SO THE LIST STAYED OPEN AND THE     */
+/*   READER ATE THE REST OF THE INPUT.  ASK RATOM TO DELIVER IT AGAIN: THE   */
+/*   VALUE IS (A 'NIL), AS (A '] ALREADY GAVE.                               */
     ++b_1.brlev;
+    if (b_1.brflg == b_1.nil) {
+	rd_reclose = TRUE_;
+    }
     goto L900;
 
 /* --------------------------------------RECURSIVE PROCEDURE READ-L */
@@ -4069,6 +4085,12 @@ integer ratom_(integer *x, integer *iop)
     *x = b_1.nil;
     irflag = 1;
     isign = 1;
+/*                                      ! P26: SEE IREAD'S L230 */
+    if (rd_reclose) {
+	rd_reclose = FALSE_;
+	ret_val = 3;
+	goto L2040;
+    }
     if (b_1.brflg == b_1.nil) {
 	goto L1010;
     }
