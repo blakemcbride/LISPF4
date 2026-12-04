@@ -494,6 +494,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p24-long-fraction` | pi to 50 places reads as `3.1415927`; 40-, 43- and 46-digit fractions keep their value; `2.` + 320 nines is `3.`; 44 leading zeros then `1E46` is `10.` | `3.`, `1.`, `0.`, `-2.`, `3.4028235E38` -- the fraction divided away |
 | `p26-quote-paren` | `(A ')` reads as `(A 'NIL)` and the list closes, nested and inside `[ ]` too; `(A '])`, `'B` and `'(B)` as before; the forms after it are evaluated | the list never closed: every following form was swallowed and the session ended at `EOF read from standard input` |
 | `p11-mapcar-nonlist` | `MAPCAR`/`MAPLIST` of an atom, a number, a string or `NIL` is `NIL`; of `(1 2 . 3)` is a proper two-element list; ordinary and stepped calls, `MAP` and `MAPC` unchanged | `FOO`, `5`, `"abc"`, `(2 3 . 3)` -- the argument or its tail came back as the value |
+| `p9-read-exhaust` | a 4000-float list typed at the top level is `Bignum space empty. 0 returned` / `READ - NIL`; in a `LOAD`ed file the same message precedes `ABANDONED`; `LOAD` of a file ending inside a form says `End of file inside a form`; the session carries on each time | `Bignum/atom space almost exhausted` blaming `SETQ - (AND (LISTP X) ...` (a line of `LISPX`); `LOAD` printed only `ABANDONED` in both file cases |
 
 ## Variance cases
 

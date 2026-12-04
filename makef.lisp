@@ -49,7 +49,7 @@
   
 (LOAD-LOOP
   [LAMBDA NIL
-          (PROG (X)
+          (PROG (X (ERRFLG T))
            LOOP (SELECTQ
                   (SETQ X (READ))
                   (STOP (RETURN T))

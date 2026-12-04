@@ -1335,6 +1335,15 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   ended the result with `SETCDR(tail, ARG)`, and `ARG` is whatever stopped the walk: the
   non-list argument itself, or a dotted tail.  It stores `NIL`.
   `tests/cases/p11-mapcar-nonlist.lsp`.
+- **Space exhaustion inside `READ` blamed something else (P9).** `mkreal_` returns 0 and
+  `matom_` `NIL` when their space is empty and leave `IBREAK` pending; `READ` (`L10100`)
+  surfaced only 12 and `MAXMES+1`, so 25/33 fired at the next `EVAL`.  It raises them
+  itself now (not the warning 37 -- the datum is good then).  And `LOAD-LOOP`
+  (`makef.lisp`) binds `ERRFLG` to `T`: it runs under `(ERRORSET ... NIL)`, which silenced
+  every error raised by its own `READ` -- including N15's end-of-file-inside-a-form -- so
+  `LOAD` said `ABANDONED` and nothing else.  Errors in the file's forms were always
+  printed (they run under `EVALA`, outside that binding).
+  `tests/cases/p9-read-exhaust.sh`.
 
 ## File Structure
 

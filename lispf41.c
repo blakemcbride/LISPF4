@@ -1774,6 +1774,17 @@ L10100:
     if (b_1.ibreak && (b_1.errtyp == 12 || b_1.errtyp == a_1.maxmes + 1)) {
 	goto L2400;
     }
+/*   P9: AND 25 AND 33 -- FLOAT SPACE AND ATOM SPACE EMPTY.  MKREAL HAS THEN */
+/*   RETURNED 0 AND MATOM NIL FOR EVERY TOKEN IT COULD NOT MAKE, SO THE      */
+/*   DATUM IS WRONG.  LEFT PENDING, THE ERROR FIRED AT THE NEXT EVAL AND     */
+/*   BLAMED WHATEVER THAT WAS -- A LINE OF LISPX -- AND INSIDE LOAD THE      */
+/*   FILE WAS JUST "ABANDONED" WITH NO REASON GIVEN.  RAISE IT HERE, AS      */
+/*   READ'S OWN ERROR, BEFORE THE DATUM CAN BE USED.  THE WARNING 37 IS LEFT */
+/*   ALONE: THE DATUM IS GOOD THEN.                                          */
+    if (b_1.ibreak && (b_1.errtyp == 25 || b_1.errtyp == 33)) {
+	b_1.arg = b_1.nil;
+	goto L2400;
+    }
     goto L998;
 
 /* READP */
