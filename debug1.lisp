@@ -111,8 +111,17 @@
                                           (APPEND '(!EVAL GO) BRKCOMS)))
                                (UB (AND (UNBREAK1 BRKFN) *BRKTY (PRINT BRKFN)))
                                (BR (REBREAK1 BRKFN))
+                               (ARGS (OR SYSERROR (PRINT (*ARGLIST BRKFN))))
                                (BT (BREAK-BT *BRKAL))
                                (BTV (BREAK-BT *BRKAL T))
+                               (COND
+                                 ((AND (LITATOM *BRKCOM)
+                                       (ASSOC *BRKCOM BREAKMACROS))
+                                   (SETQ BRKCOMS
+                                         (APPEND
+                                           (CDR (ASSOC *BRKCOM BREAKMACROS))
+                                           BRKCOMS)))
+                                 (T
                                ((LAMBDA *BRKEVAL
                                   ((LAMBDA (*BRKV) (AND *BRKTY (PRINT *BRKV)))
                                     (BREAK-EVAL
@@ -121,7 +130,7 @@
                                               (MEMB (CAR *BRKCOM)
                                                     '(REDO HFIX)))
                                           (EVAL *BRKCOM))
-                                        (T *BRKCOM]
+                                        (T *BRKCOM))))))))]
                              (GO L))
                        (IOTAB 1 *BR1)
                        (IOTAB 5 *BR2))
@@ -238,9 +247,11 @@
        ((P (RPAQ *PRINTLEVEL 3)
            (RPAQ *BRKFLG NIL)
            (RPAQ LASTERRORN NIL)
+           (RPAQ BREAKMACROS NIL)
            (RPAQ ERRFLG T]
 (RPAQ *PRINTLEVEL 3)
 (RPAQ *BRKFLG NIL)
 (RPAQ LASTERRORN NIL)
+(RPAQ BREAKMACROS NIL)
 (RPAQ ERRFLG T)
 STOP

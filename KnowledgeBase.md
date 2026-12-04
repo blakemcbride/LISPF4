@@ -1708,6 +1708,46 @@ plus the character-code functions of A2.  All in `ilisp.lisp`; case `u15-ilisp-b
 - Not done from these tables: `RETFROM`/`RETEVAL`, the `MACRO` property, hash arrays,
   octal input and `RADIX`, `GNC`/`GLC`, `MAKEBITTABLE`.
 
+### Sixteenth pass: missing functions, groups B4-B9 (2026-12-04)
+
+Cases `u16-io-files`, `u17-history-apply`, `u18-for-records`.
+
+- **`PEEKC`** is `READC` followed by `(READPOS (SUB1 (READPOS)))`: `IOTAB 2` is the read
+  position in the line buffer, so stepping it back un-reads.  **`READLINE`** loops on
+  `(READP)`, which is true while the current line has something unread.
+- **The top-level apply format** is in `LISPXREAD`: after reading a non-NIL atom,
+  `LISPX-PAREN` skips blanks (while `READP`) and looks at the next character's `CHTAB`
+  type; 2 or 4 (`(` or `[`) means an argument list follows on the line.  The arguments
+  are quoted unless `ARGTYPE` says the function takes them unevaluated.  `REDO`, `??`,
+  `FIX` and `USE` take the rest of the line through `READLINE` the same way.
+- **Event values** are kept only with `(HIST ON)`, in `*HVALS`, an a-list from the
+  `TCONC` cell of the event in `*HLIST` to its value; `LISPX` notices a new event by
+  `(CDR *HLIST)` changing across the read.  Not kept otherwise, because holding the last
+  value keeps garbage alive (it broke `n1-array-gc` once).  `HIST RESET` clears them.
+- **`CHTAB x 1` also makes x the character the printer uses for a space**, so `CHTSET`
+  (behind `SETSEPR`/`SETBRK`) ends by setting the space back to type 1.  Removing a
+  character from a set gives it type 10; a bracket removed and added again comes back as
+  a user break (8), not as a bracket.
+- **`LOADFNS`** is `LOAD`'s scaffolding with `LOADFNS-LOOP`, which evaluates a `DEFINEQ`
+  one definition at a time and only the wanted ones.  `LOAD` now records the file name in
+  `FILELST` (a string), which is all `LOAD?` looks at.
+- **`FOR`** (`FOR-RUN`) scans keywords into an a-list and builds one `PROG` with the
+  variables `$$LST` `$$END` `$$VAL` and the labels `$$LP` `$$ITER` `$$OUT`, then `EVAL`s
+  it.  A `RETURN` in the body therefore leaves the loop, as in Interlisp.  Nested loops
+  rebind the same names, which is safe because each list and limit is evaluated once,
+  before the loop starts.
+- **Records** keep, on each field name, the property `RECFIELD`: the path to the field as
+  a list of `A`/`D`.  `RECORD` and `TYPERECORD` store the template under `RECORD`;
+  `TYPERECORD` also sets `RECTYPE` and starts every path with `D`.
+- **`BREAKMACROS`** is looked up in `BREAK11`'s default clause: a match pushes its
+  commands on `BRKCOMS`, so, like any `BRKCOMS` command, their values are not printed.
+- The image is now about 25,300 cells and 1,220 atoms: the `-c30000` cases still fit;
+  `p1-read-gc` runs at `-a1500 -p2900`.
+- Not done: `IOFILE`, `OUTFILEP`, `LASTC`, read tables and read macros, `DRIBBLE`,
+  `MAKEFILES`/`FILES?`/`CLEANUP`, `ADDTOFILE`, the editor table B6, the `=` and `?= x`
+  break commands, `BREAKIN`, `UNDO` and the `/` functions, `LISPXUSERFN`, the other
+  record types and `ACCESSFNS`.
+
 ## File Structure
 
 ### C Source Files (the working code)

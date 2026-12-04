@@ -1,0 +1,46 @@
+(A . B)
+(1 (X Y))
+5
+5
+A
+NOARG
+NA
+((HI (PRINT 'HELLO)))
+HELLO
+HELLO
+HIST-ON
+3
+3
+30
+30
+(3 30)
+(PLUS 5 2)
+7
+(DIFFERENCE 1 2)
+-1
+(PLUS 1 2)
+3
+(PLUS 1 2)
+3
+1.  (PLUS 1 2)
+2.  IT
+3.  (TIMES IT 10)
+4.  (VALUEOF -1)
+5.  (LIST (VALUEOF 1) (VALUEOF 3))
+6.  (PLUS 5 2)
+7.  (DIFFERENCE 1 2)
+8.  (PLUS 1 2)
+9.  (PLUS 1 2)
+NIL
+HIST-RESET
+NIL
+HIST-OFF
+((SHOW ARGS ?=))
+BF
+(BF)
+(BF BROKEN)
+(P Q)
+(P Q)
+P = 1
+Q = 2
+(1 2)

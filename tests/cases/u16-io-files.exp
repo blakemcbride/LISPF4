@@ -1,0 +1,47 @@
+NIL
+"w.tmp"
+"w.tmp"
+(WF2)
+(NIL (LAMBDA (X) (SUB1 X)) NIL)
+(WV2)
+(3 NIL NIL)
+WF2 REDEFINED
+(WV1 WV2 WF1 WF2)
+(2 (A "b" C) NIL)
+WF1 REDEFINED
+WF2 REDEFINED
+w.tmp - LOADED
+"w.tmp"
+NIL
+(99 "w.tmp")
+--- Illegal argument (subr1)
+LOADFNS - "nosuch.zz"
+NIL
+"e.tmp"
+T
+e.tmp - LOADED
+"e.tmp"
+"w.tmp"
+((RPAQQ WV1 (A "b" C)) "w.tmp" "w.tmp")
+(7 NIL)
+ABC3      X11
+    4200004242    !    3.14   -3.00001.50012345
+NIL
+(Q Q Q)
+(A (B C) 12)
+NIL
+((ILISP) NIL (MAKEF) LISPX NIL)
+((32) (34 40 41 91 93))
+NIL
+(34 40 41 42 58 91 93)
+(A %* B C %: D)
+NIL
+(34 40 41 58 91 93)
+(A*B C %: D)
+NIL
+((34 40 41 91 93) (A*B C:D))
+NIL
+(A B)
+NIL
+((32) (A,B))
+(T NIL T)

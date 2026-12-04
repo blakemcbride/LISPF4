@@ -1077,6 +1077,65 @@ More Interlisp functions (ilisp.lisp, part of basic.img)
                           PACKC and L-CASE make the atom exactly as asked,
                           even when input is being shifted to upper case.
 
+   Files and input/output:
+   (INFILEP file)         file if it can be opened for input, else NIL
+   (OPENFILE file access) open by name (access INPUT or OUTPUT) without
+                          making it the primary file
+   (POSITION file n)      the column of the next character; n sets it
+   (PRINTNUM format n file)   (FIX width radix 0flg leftflg) or
+                          (FLOAT width decimals e 0flg leftflg);  the
+                          radix and e are ignored
+   (PEEKC file)           the next character, without reading it
+   (READLINE)             the rest of the current input line, as a list
+   (GETSEPR) (GETBRK)     the separator and break characters, as codes
+   (SETSEPR lst flg)  (SETBRK lst flg)   flg NIL: make lst the set,
+                          1: add, 0: remove.  The brackets and the quote
+                          are untouched by flg NIL;  the space is always
+                          a separator.
+   (ESCAPE flg)           turn the escape character % off (NIL) or on
+   (WRITEFILE x file)     write the expressions in x and STOP
+   (ENDFILE file)         write STOP on a file opened by name and close it
+   (LOADFNS fns file ldflg vars)   define only the functions named (T =
+                          all) from a file;  vars T, a name or a list
+                          also takes its RPAQQ/RPAQ/ADDTOVAR forms
+   (LOADVARS vars file)  (LOADFROM file fns)   the same, by another name
+   (LOAD? file)           LOAD unless the file is in FILELST, which LOAD
+                          keeps
+   (WHEREIS name)         the packages whose function list has name
+   (FILEFNSLST pkg)       a package's function list
+
+   At the top level:
+   fn(a b)                a function name followed on the same line by a
+                          list applies the function to those arguments,
+                          unevaluated:  CONS(A B) is (A . B), FOO() calls
+                          FOO with none.
+   REDO n   FIX n   ?? n m   USE new FOR old IN n      history commands
+                          can be typed as a line.  (USE a FOR b IN n)
+                          substitutes in event n (default the last) and
+                          evaluates the result.
+   IT   (VALUEOF n)       with (HIST ON), the value of the last event and
+                          of event n (-1 is the one before this one)
+   LISPXMACROS            a list of (atom form):  typing the atom
+                          evaluates the form
+   In a break, ARGS prints the argument names, and BREAKMACROS is a list
+   of (atom command ...) defining new break commands.
+
+   Iteration and records:
+   (FOR var IN list ...)  the iterative statement.  The variable is
+   followed by IN list, ON list, or FROM a TO b BY c;  then any of
+   WHILE x, UNTIL x, WHEN x, UNLESS x, FIRST forms, FINALLY forms;  and one
+   of DO, COLLECT, SUM, COUNT, JOIN, ALWAYS, NEVER, THEREIS with its forms.
+   (WHILE x DO ...) is the same without a variable.  $$VAL is the value
+   being built;  (RETURN x) leaves the loop.  The keywords are recognised
+   wherever they stand, so a variable cannot be named after one.
+   (PUSH var x ...)  (POP var)  (ADD var n ...)
+   (RECORD name fields)   fields is a list structure of field names
+   (TYPERECORD name fields)   the same, with name as the first element
+   (CREATE name f1 _ v1 f2 _ v2 ...)   (FETCH f OF x)
+   (REPLACE f OF x WITH v)   A field name belongs to one record:  a later
+                          declaration using the same name takes it over.
+   prolog.lisp and schum.lisp define their own PUSH and POP when loaded.
+
 Smaller points
 
    DFNFLG controls what defining an already defined function does:

@@ -551,6 +551,347 @@
                 (T (NULL (SOME (CHCON X)
                                '(LAMBDA (C) (AND (GREATERP C 96) (LESSP C 123)))))))))
 
+(CHTGET
+  (LAMBDA (TYPES)
+          (PROG (R (C 127))
+           LP   (COND ((ZEROP C) (RETURN R)))
+                (AND (MEMB (CHTAB (XCALL 10 C)) TYPES) (SETQ R (CONS C R)))
+                (SETQ C (SUB1 C))
+                (GO LP))))
+
+(CHTSET
+  (LAMBDA (LST FLG TYPE)
+          (OR FLG
+              (MAPC (CHTGET (LIST TYPE))
+                    (FUNCTION (LAMBDA (C) (CHTAB (XCALL 10 C) 10)))))
+          (MAPC LST
+                (FUNCTION
+                  (LAMBDA (C)
+                          (CHTAB (COND ((NUMBERP C) (XCALL 10 C)) (T C))
+                                 (COND ((EQ FLG 0) 10) (T TYPE))))))
+          (CHTAB (XCALL 10 32) 1)
+          NIL))
+
+(ENDFILE
+  (LAMBDA (FILE) (PRINT 'STOP FILE) (CLOSEF FILE)))
+
+(ESCAPE
+  (LAMBDA (FLG)
+          (EQ (CHTAB (XCALL 10 37) (COND (FLG 23) (T 10))) 23)))
+
+(FILEFNSLST
+  (LAMBDA (FILE)
+          (SETQ FILE (PACK (LIST FILE 'FNS)))
+          (AND (BOUNDP FILE) (EVAL FILE))))
+
+(GETBRK
+  (LAMBDA NIL (CHTGET '(2 3 4 5 6 8))))
+
+(GETSEPR
+  (LAMBDA NIL (CHTGET '(1))))
+
+(INFILEP
+  (LAMBDA (FILE)
+          (PROG (U)
+                (COND ((SETQ U (OPEN0 FILE T NIL)) (CLOSE U) (RETURN FILE))))))
+
+(LOAD?
+  (LAMBDA (FILE LDFLG PRINTFLG)
+          (COND ((MEMBER (MKSTRING FILE) FILELST) NIL)
+                (T (LOAD FILE LDFLG PRINTFLG)))))
+
+(LOADFNS
+  (LAMBDA (FNS FILE LDFLG VARS)
+          (PROG (AL U IU EOFU RS X R)
+                (SETQ AL (SUBST LDFLG '* '((LDFLG . *) (DFNFLG . *))))
+                (OR (SETQ U (OPEN0 FILE T NIL)) (SYSERROR 7 'LOADFNS FILE NIL))
+                (SETQ RS *RESETLST)
+                (SETQ *RESETLST (CONS (LIST 'CLOSE U) RS))
+                (SETQ IU (INUNIT U))
+                (SETQ EOFU (XCALL 3 U))
+                (IOTAB 2 (IOTAB 4))
+                (SETQ X (ERRORSET '(LOADFNS-LOOP) T))
+                (SETQ *RESETLST RS)
+                (INUNIT IU)
+                (XCALL 3 EOFU)
+                (CLOSE U)
+                (RETURN (COND (X (DREVERSE R)) (T (ERRORB)))))))
+
+(LOADFNS-LOOP
+  (LAMBDA NIL
+          (PROG (X)
+           LP   (SETQ X (READ))
+                (COND ((EQ X 'STOP) (RETURN T))
+                      ((NLISTP X))
+                      ((EQ (CAR X) 'DEFINEQ)
+                        (MAPC (CDR X)
+                              (FUNCTION
+                                (LAMBDA (D)
+                                        (COND ((OR (EQ FNS T) (EQMEMB (CAR D) FNS))
+                                                (EVALA (LIST 'DEFINEQ D) AL)
+                                                (SETQ R (CONS (CAR D) R))))))))
+                      ((AND VARS
+                            (MEMB (CAR X) '(RPAQQ RPAQ ADDTOVAR))
+                            (OR (EQ VARS T) (EQMEMB (CADR X) VARS)))
+                        (EVALA X AL)
+                        (SETQ R (CONS (CADR X) R))))
+                (GO LP))))
+
+(LOADFROM
+  (LAMBDA (FILE FNS LDFLG) (LOADFNS FNS FILE LDFLG T)))
+
+(LOADVARS
+  (LAMBDA (VARS FILE LDFLG) (LOADFNS NIL FILE LDFLG VARS)))
+
+(OPENFILE
+  (LAMBDA (FILE ACCESS) (FILE-OPEN FILE (NEQ ACCESS 'OUTPUT) 'OPENFILE) FILE))
+
+(PEEKC
+  (LAMBDA (FILE)
+          (COND (FILE (FILE-IN FILE 'PEEKC))
+                (T (PROG1 ((SUBR . READC)) (READPOS (SUB1 (READPOS))))))))
+
+(POSITION
+  (LAMBDA (FILE N)
+          (PROG (P)
+                (AND FILE (SETQ FILE (OUTUNIT (FILE-UNIT FILE))))
+                (SETQ P (SUB1 (PRINTPOS)))
+                (AND N (PRINTPOS (ADD1 N)))
+                (AND FILE (OUTUNIT FILE))
+                (RETURN P))))
+
+(PRINTNUM
+  (LAMBDA (FORMAT NUMBER FILE)
+          (PROG (S W I F (N (CADR FORMAT)) (M (CADDR FORMAT)) (Z (CDDDR FORMAT)))
+                (COND ((NEQ (CAR FORMAT) 'FLOAT) (SETQ S (MKSTRING (FIX NUMBER))))
+                      ((OR (NULL M) (ZEROP M))
+                        (SETQ Z (CDR Z))
+                        (SETQ S (MKSTRING (FLOAT NUMBER))))
+                      (T (SETQ Z (CDR Z))
+                         (SETQ F (ABS (FLOAT NUMBER)))
+                         (SETQ W (EXPT 10 M))
+                         (SETQ I (FIX F))
+                         (SETQ F (FIX (PLUS (TIMES (DIFFERENCE F I) W) .5)))
+                         (COND ((GEQ F W) (SETQ I (ADD1 I)) (SETQ F (DIFFERENCE F W))))
+                         (SETQ S (MKSTRING F))
+                         (RPTQ (DIFFERENCE M (NCHARS S)) (SETQ S (CONCAT 0 S)))
+                         (SETQ S (CONCAT (COND ((MINUSP NUMBER) '-) (T "")) I '%. S))))
+                (AND N
+                     (RPTQ (DIFFERENCE N (NCHARS S))
+                           (SETQ S
+                                 (COND ((CADR Z) (CONCAT S " "))
+                                       ((CAR Z) (CONCAT 0 S))
+                                       (T (CONCAT " " S))))))
+                (PRIN1 S FILE)
+                (RETURN NUMBER))))
+
+(READLINE
+  (LAMBDA NIL
+          (PROG (R)
+           LP   (COND ((READP) (SETQ R (CONS (READ) R)) (GO LP)))
+                (RETURN (DREVERSE R)))))
+
+(SETBRK
+  (LAMBDA (LST FLG) (CHTSET LST FLG 8)))
+
+(SETSEPR
+  (LAMBDA (LST FLG) (CHTSET LST FLG 1)))
+
+(WHEREIS
+  (LAMBDA (NAME)
+          (SUBSET CURLIBS (FUNCTION (LAMBDA (L) (MEMB NAME (FILEFNSLST L)))))))
+
+(WRITEFILE
+  (LAMBDA (X FILE)
+          (PROG (U OU)
+                (AND X (LITATOM X) (SETQ X (EVAL X)))
+                (OR (SETQ U (OPEN0 FILE NIL NIL)) (SYSERROR 7 'WRITEFILE FILE NIL))
+                (SETQ OU (OUTUNIT U))
+                (MAPC X (FUNCTION (LAMBDA (E) (PRIN0 E T T) (TERPRI))))
+                (PRINT 'STOP)
+                (OUTUNIT OU)
+                (CLOSE U)
+                (RETURN FILE))))
+
+(ADD
+  (NLAMBDA ADD$X
+           (SET (CAR ADD$X)
+                (APPLY 'PLUS (CONS (EVAL (CAR ADD$X)) (MAPCAR (CDR ADD$X) 'EVAL))))))
+
+(CREATE
+  (NLAMBDA CRE$X
+           ((LAMBDA (CRE$V)
+                    (COND ((GETPROP (CAR CRE$X) 'RECTYPE) (CONS (CAR CRE$X) CRE$V))
+                          (T CRE$V)))
+             (REC-MAKE (GETPROP (CAR CRE$X) 'RECORD) (CDR CRE$X)))))
+
+(FETCH
+  (NLAMBDA FET$X
+           (PROG (FET$P FET$V)
+                 (SETQ FET$P
+                       (OR (GETPROP (CAR FET$X) 'RECFIELD)
+                           (SYSERROR 7 'FETCH (CAR FET$X) NIL)))
+                 (SETQ FET$V (EVAL (CAR (LAST FET$X))))
+            LP   (COND ((NULL FET$P) (RETURN FET$V)))
+                 (SETQ FET$V (COND ((EQ (CAR FET$P) 'A) (CAR FET$V)) (T (CDR FET$V))))
+                 (SETQ FET$P (CDR FET$P))
+                 (GO LP))))
+
+(FOR
+  (NLAMBDA FOR$X (FOR-RUN FOR$X)))
+
+(FOR-RUN
+  (LAMBDA (L)
+          (PROG (VAR P K OPS OP BODY INIT TEST STEP
+                     (KW '(IN ON FROM TO BY WHILE UNTIL WHEN UNLESS FIRST FINALLY DO
+                              COLLECT SUM COUNT JOIN ALWAYS NEVER THEREIS)))
+                (COND ((NULL (MEMB (CAR L) KW)) (SETQ VAR (CAR L)) (SETQ L (CDR L))))
+           LP   (COND ((NULL L) (GO BUILD)))
+                (SETQ K (CAR L))
+                (SETQ L (CDR L))
+                (SETQ OPS NIL)
+           L2   (COND ((AND L (NULL (MEMB (CAR L) KW)))
+                        (SETQ OPS (NCONC1 OPS (CAR L)))
+                        (SETQ L (CDR L))
+                        (GO L2)))
+                (COND ((MEMB K '(DO COLLECT SUM COUNT JOIN ALWAYS NEVER THEREIS))
+                        (SETQ OP K)
+                        (SETQ BODY (CONS 'PROGN OPS)))
+                      (T (SETQ P (CONS (CONS K OPS) P))))
+                (GO LP)
+           BUILD
+                (COND ((SETQ K (ASSOC 'IN P))
+                        (SETQ INIT (LIST (LIST 'SETQ '$$LST (CADR K))))
+                        (SETQ TEST
+                              (LIST '(COND ((NLISTP $$LST) (GO $$OUT)))
+                                    (LIST 'SETQ VAR '(CAR $$LST))))
+                        (SETQ STEP (LIST '(SETQ $$LST (CDR $$LST)))))
+                      ((SETQ K (ASSOC 'ON P))
+                        (SETQ INIT (LIST (LIST 'SETQ VAR (CADR K))))
+                        (SETQ TEST (LIST (LIST 'COND (LIST (LIST 'NLISTP VAR) '(GO $$OUT)))))
+                        (SETQ STEP (LIST (LIST 'SETQ VAR (LIST 'CDR VAR)))))
+                      ((OR (ASSOC 'FROM P) (ASSOC 'TO P) (ASSOC 'BY P))
+                        (SETQ K (OR (CADR (ASSOC 'BY P)) 1))
+                        (SETQ INIT (LIST (LIST 'SETQ VAR (OR (CADR (ASSOC 'FROM P)) 1))))
+                        (COND ((ASSOC 'TO P)
+                                (SETQ INIT
+                                      (NCONC1 INIT (LIST 'SETQ '$$END (CADR (ASSOC 'TO P)))))
+                                (SETQ TEST
+                                      (LIST (LIST 'COND
+                                                  (LIST (LIST (COND ((AND (NUMBERP K) (MINUSP K))
+                                                                      'LESSP)
+                                                                    (T 'GREATERP))
+                                                              VAR
+                                                              '$$END)
+                                                        '(GO $$OUT)))))))
+                        (SETQ STEP (LIST (LIST 'SETQ VAR (LIST 'PLUS VAR K))))))
+                (AND (SETQ K (ASSOC 'WHILE P))
+                     (SETQ TEST (NCONC1 TEST (LIST 'OR (CADR K) '(GO $$OUT)))))
+                (AND (SETQ K (ASSOC 'UNTIL P))
+                     (SETQ TEST (NCONC1 TEST (LIST 'AND (CADR K) '(GO $$OUT)))))
+                (AND (SETQ K (ASSOC 'WHEN P))
+                     (SETQ TEST (NCONC1 TEST (LIST 'OR (CADR K) '(GO $$ITER)))))
+                (AND (SETQ K (ASSOC 'UNLESS P))
+                     (SETQ TEST (NCONC1 TEST (LIST 'AND (CADR K) '(GO $$ITER)))))
+                (SETQ BODY
+                      (SELECTQ OP
+                        (COLLECT (LIST 'SETQ '$$VAL (LIST 'CONS BODY '$$VAL)))
+                        (JOIN (LIST 'SETQ '$$VAL (LIST 'NCONC '$$VAL BODY)))
+                        (SUM (LIST 'SETQ '$$VAL (LIST 'PLUS '$$VAL BODY)))
+                        (COUNT (LIST 'AND BODY '(SETQ $$VAL (ADD1 $$VAL))))
+                        (ALWAYS (LIST 'OR BODY '(RETURN NIL)))
+                        (NEVER (LIST 'AND BODY '(RETURN NIL)))
+                        (THEREIS (LIST 'AND BODY (LIST 'RETURN (OR VAR T))))
+                        BODY))
+                (RETURN
+                  (EVAL (CONS 'PROG
+                              (CONS (APPEND (AND VAR (LIST VAR))
+                                            (LIST '$$LST
+                                                  '$$END
+                                                  (LIST '$$VAL
+                                                        (SELECTQ OP
+                                                          ((SUM COUNT) 0)
+                                                          ((ALWAYS NEVER) T)
+                                                          NIL))))
+                                    (APPEND INIT
+                                            (CDR (ASSOC 'FIRST P))
+                                            '($$LP)
+                                            TEST
+                                            (LIST BODY '$$ITER)
+                                            STEP
+                                            '((GO $$LP) $$OUT)
+                                            (CDR (ASSOC 'FINALLY P))
+                                            (LIST (COND ((EQ OP 'COLLECT)
+                                                          '(RETURN (DREVERSE $$VAL)))
+                                                        (T '(RETURN $$VAL))))))))))))
+
+(POP
+  (NLAMBDA (POP$V)
+           (PROG1 (CAR (EVAL POP$V)) (SET POP$V (CDR (EVAL POP$V))))))
+
+(PUSH
+  (NLAMBDA PUSH$X
+           (MAPC (CDR PUSH$X)
+                 (FUNCTION
+                   (LAMBDA (PUSH$E)
+                           (SET (CAR PUSH$X) (CONS (EVAL PUSH$E) (EVAL (CAR PUSH$X)))))))
+           (EVAL (CAR PUSH$X))))
+
+(REC-FIELDS
+  (LAMBDA (F PATH)
+          (COND ((NULL F))
+                ((LITATOM F) (PUTPROP F 'RECFIELD (REVERSE PATH)))
+                ((LISTP F)
+                  (REC-FIELDS (CAR F) (CONS 'A PATH))
+                  (REC-FIELDS (CDR F) (CONS 'D PATH))))))
+
+(REC-MAKE
+  (LAMBDA (F ASG)
+          (COND ((NULL F) NIL)
+                ((LITATOM F)
+                  (PROG NIL
+                   LP   (COND ((NULL ASG) (RETURN NIL))
+                              ((EQ (CAR ASG) F) (RETURN (EVAL (CADDR ASG)))))
+                        (SETQ ASG (CDDDR ASG))
+                        (GO LP)))
+                ((LISTP F) (CONS (REC-MAKE (CAR F) ASG) (REC-MAKE (CDR F) ASG))))))
+
+(RECORD
+  (NLAMBDA (REC$N REC$F)
+           (PUTPROP REC$N 'RECORD REC$F)
+           (REMPROP REC$N 'RECTYPE)
+           (REC-FIELDS REC$F NIL)
+           REC$N))
+
+(REPLACE
+  (NLAMBDA REP$X
+           (PROG (REP$P REP$C REP$V)
+                 (SETQ REP$P
+                       (OR (GETPROP (CAR REP$X) 'RECFIELD)
+                           (SYSERROR 7 'REPLACE (CAR REP$X) NIL)))
+                 (SETQ REP$X (CDR REP$X))
+                 (AND (EQ (CAR REP$X) 'OF) (SETQ REP$X (CDR REP$X)))
+                 (SETQ REP$C (EVAL (CAR REP$X)))
+                 (SETQ REP$V (EVAL (CAR (LAST REP$X))))
+            LP   (COND ((CDR REP$P)
+                         (SETQ REP$C
+                               (COND ((EQ (CAR REP$P) 'A) (CAR REP$C)) (T (CDR REP$C))))
+                         (SETQ REP$P (CDR REP$P))
+                         (GO LP)))
+                 (COND ((EQ (CAR REP$P) 'A) (RPLACA REP$C REP$V))
+                       (T (RPLACD REP$C REP$V)))
+                 (RETURN REP$V))))
+
+(TYPERECORD
+  (NLAMBDA (REC$N REC$F)
+           (PUTPROP REC$N 'RECORD REC$F)
+           (PUTPROP REC$N 'RECTYPE T)
+           (REC-FIELDS REC$F '(D))
+           REC$N))
+
+(WHILE
+  (NLAMBDA FOR$X (FOR-RUN (CONS 'WHILE FOR$X))))
+
 )
 (PRINT 'ILISPFNS)
 (RPAQQ ILISPFNS
@@ -566,7 +907,13 @@
          LDIFFERENCE LLSH LOG LOGAND LOGOP LOGOR LOGXOR LRSH LSH
          MAPATOMS MATHFN MOVD? NILL PACK* PACKC PUTDQ?
          RAND RANDSET RESETVARS RSH SIN SMALLP SQRT STRPOSL SUBATOM
-         TAN U-CASE U-CASEP))
+         TAN U-CASE U-CASEP
+         CHTGET CHTSET ENDFILE ESCAPE FILEFNSLST GETBRK GETSEPR
+         INFILEP LOAD? LOADFNS LOADFNS-LOOP LOADFROM LOADVARS OPENFILE
+         PEEKC POSITION PRINTNUM READLINE SETBRK SETSEPR WHEREIS
+         WRITEFILE
+         ADD CREATE FETCH FOR FOR-RUN POP PUSH REC-FIELDS REC-MAKE
+         RECORD REPLACE TYPERECORD WHILE))
 (RPAQQ ILISPCOMS (INTERLISP FUNCTIONS))
 (RPAQ ILISPGENNR 0)
 (PRINT 'ILISPVARS)

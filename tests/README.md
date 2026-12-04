@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 208   failed: 0   known failures: 0   unexpected passes: 0
+passed: 211   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -574,6 +574,14 @@ helpers (`COUNT`, `LDIFFERENCE`, `EQMEMB`, `PUTDQ?`, `MOVD?`, `RESETVARS`, `DSUB
 their domain errors, `RAND`/`RANDSET` (a fixed seed gives a fixed sequence), and the
 character functions (`CHCON`, `CHARACTER`, `PACKC`, `L-CASE`, `U-CASE`). With it `n1` and
 `n4` were re-tuned again and `p1-read-gc` went from `-a1100 -p2500` to `-a1300 -p2700`.
+
+`u16-io-files` covers `INFILEP`, `WRITEFILE`, `LOADFNS`/`LOADVARS`/`LOADFROM`/`LOAD?`,
+`ENDFILE`, `OPENFILE`, `POSITION`, `PRINTNUM`, `PEEKC`, `READLINE`, `WHEREIS` and the
+separator/break-set functions; it writes `w.tmp` and `e.tmp` in the work directory.
+`u17-history-apply` covers the `fn(args)` top-level format, `LISPXMACROS`, `IT`,
+`VALUEOF`, `USE`, line-typed `REDO`, and the `ARGS` and `BREAKMACROS` break commands.
+`u18-for-records` covers `FOR`/`WHILE`, `PUSH`/`POP`/`ADD` and records. `n1`, `n4` and
+`p1-read-gc` (`-a1500 -p2900`) moved once more.
 
 With them, `p13-editor-checks` gained a `NOT FOUND` (an `R` that replaces nothing), `u1`
 and `u4` changed a line each (`(RI 2 -1)` is now a position from the end; `BROKENFNS` is
