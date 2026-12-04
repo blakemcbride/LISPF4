@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 145   failed: 0   known failures: 0   unexpected passes: 0
+passed: 146   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -463,6 +463,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n34-advise-break` | `BREAK` then `ADVISE` (or `TRACE`) leaves the function broken; `UNBREAK` then keeps the advice and `UNADVISE` restores the definition | `(B1 PROG NIL)`, `(B3 PROG)` |
 | `n35-free-vars` | predicates for `EVERY`, `SOME`, `NOTANY`, `NOTEVERY`, `DSORT` and `MERGE` see the caller's global `X`/`A`/`B` and a calling function's locals | `LESSP - (1 2 3)` |
 | `n36-editor-doc` | `(XTR (PRINT L))`, `(XTR PRINT)`, `(XTR 3 2)`, `(XTR F PRINT)` extract; a failing command list ends the edit unchanged without reading input; `-4` on three elements says `LIST EMPTY` | `ILLEGAL COMMAND` repeated until `EOF read from standard input` |
+| `n37-match-empty` | trailing min-0 `?` and `??` segments (one or two) match nothing and set their variable to `NIL`; min-1 still needs an element | `NIL` and `Unbound variable V` |
 
 ## Variance cases
 

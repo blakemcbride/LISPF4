@@ -1051,6 +1051,16 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   headed by `NIL`, so the current expression became `NIL`; it now says `LIST EMPTY`.
   `XTR` still cannot replace the top-level expression itself: it ends in `:`, which goes
   `UP` first.
+- **A `match` segment with minimum 0 matches nothing at the end of the data (N37).**
+  `MATCH`'s branch for an exhausted (atomic) datum only handled a pattern that is itself
+  `(? ...)`/`(?? ...)` -- an atom datum taken as a one-element segment -- so a trailing
+  segment *element* was never tried empty: `(MATCH '(A (? (0 T NIL V T))) '(A))` was `NIL`
+  and left `V` unbound, while the same segment before a `B` matched `(A B)`.  When the
+  datum is `NIL` and the pattern's first element is a segment, it now calls
+  `MATCHA`/`MATCHP` with the rest of the pattern and no data.  And `MATCHA1`/`MATCHP1`
+  accepted an exhausted datum only when no pattern followed (`(NULL M-P-)`), so two
+  trailing min-0 segments failed; they now require `(MATCH M-P- NIL)`.  `*` and `**` still
+  need at least one element.
 
 ---
 

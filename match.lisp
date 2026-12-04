@@ -33,7 +33,12 @@
                             (CADR M-P-)
                             (CADDR M-P-)
                             NIL
-                            (CONS M-D-]
+                            (CONS M-D-)))
+                        ((OR M-D- (NLISTP (SETQ M-AP- (CAR M-P-)))) NIL)
+                        ((EQ (CAR M-AP-) '?)
+                          (MATCHA (CADR M-AP-) (CADDR M-AP-) (CDR M-P-) NIL))
+                        ((EQ (CAR M-AP-) '??)
+                          (MATCHP (CADR M-AP-) (CADDR M-AP-) (CDR M-P-) NIL]
                 [(NLISTP (SETQ M-AP- (CAR M-P-)))
                   (COND ((OR (EQUAL M-AP- (CAR M-D-))
                              (EQ M-AP- '*))
@@ -67,7 +72,7 @@
   
 (MATCHA1
   [LAMBDA (M-P- M-D-)
-          (COND ((NULL M-D-) (AND (LESSP M-F- 1) (NULL M-P-)))
+          (COND ((NULL M-D-) (AND (LESSP M-F- 1) (MATCH M-P- NIL)))
                 ((AND (LESSP M-F- 1) (EQUAL M-TO- 0))
                   (MATCH M-P- M-D-))
                 [(LESSP M-F- 1)
@@ -119,7 +124,7 @@
   
 (MATCHP1
   [LAMBDA (M-P- M-D-)
-          (COND ((NULL M-D-) (AND (LESSP M-F- 1) (NULL M-P-)))
+          (COND ((NULL M-D-) (AND (LESSP M-F- 1) (MATCH M-P- NIL)))
                 ((AND (LESSP M-F- 1) (EQUAL M-TO- 0))
                   (MATCH M-P- M-D-))
                 [(LESSP M-F- 1)
