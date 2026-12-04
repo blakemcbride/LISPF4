@@ -703,6 +703,15 @@ Critical one's root cause.  One commit per finding.
   before.  The F-stack would also have been safe (the collector never scans it, and the
   `PROG` machinery already keeps raw `IP`/`JP`/`TOPS` there), but the encoding keeps the
   A-stack layout -- and what a backtrace sees in that slot -- unchanged.
+- **The printer can collect, so it must not keep raw integers on the A-stack (N4).**
+  `prin1_` saved `IP` and `LMARG` there for its whole run, and `LI` (the element counter),
+  `LPRBRK` and `LLMARG` at every list level.  `CONCAT`, `PACK` and `UNPACK` print into a
+  growing atom, and when a line fills `terpri_` calls `matom_`, which can collect: with
+  `-s5000` a saved `IP` of 1016 came back as 916 and the interpreter unwound 100 F-stack
+  slots too far.  All five are now saved as `value + NUMADD`, the way `X2` and the
+  `PRINT-C` return code already were.  The only raw integers left on the A-stack inside
+  `prin1_` are the depth/length counters of its internal `NCHARS` walk (`L1500`), which
+  only counts and never allocates.
 
 ---
 

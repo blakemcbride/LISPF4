@@ -2250,6 +2250,7 @@ static integer reloc_(integer v, integer nfrepo, integer nfreto,
     static integer ic, li, gllbef, xx, glcoun, levelm;
     extern /* Subroutine */ int terpri_(void);
     static integer ldepth, lprbrk, llmarg, glnode, glbudg;
+    static integer enc1, enc2;
     extern /* Subroutine */ int prinat_(integer *, integer *, integer *);
     extern integer get_(integer *, integer *);
 
@@ -2264,7 +2265,16 @@ static integer reloc_(integer v, integer nfrepo, integer nfreto,
 /* --------------------------------------MAIN ENTRY */
     x = *s;
     f4_prfail = 0;
-    apush2_(&b_1.ip, &b_1.lmarg);
+/*   N4: THE A-STACK IS A GC ROOT, AND GARB'S STEP 6 RELOCATES IT BY NUMERIC */
+/*   RANGE.  PRIN1 CAN BE ENTERED FROM CONCAT/PACK/UNPACK, WHOSE TERPRI CALLS */
+/*   MATOM AND SO CAN COLLECT, AND A SAVED IP OF 1016 CAME BACK AS 916 WHEN   */
+/*   ATOMS MOVED.  EVERY RAW INTEGER PRIN1 KEEPS ON THE A-STACK -- IP AND     */
+/*   LMARG HERE, LI, LPRBRK AND LLMARG AT PRINT-L -- IS SAVED AS A SMALL      */
+/*   INTEGER (VALUE + NUMADD), WHICH IS ABOVE EVERY RELOCATED RANGE.  (X2 AND */
+/*   THE PRINT-C RETURN CODE WERE ALREADY KEPT THAT WAY.)                     */
+    enc1 = b_1.ip + a_1.numadd;
+    enc2 = b_1.lmarg + a_1.numadd;
+    apush2_(&enc1, &enc2);
 /*                                      STACK OVERFLOW PREVENTION */
     if (b_1.stack[b_1.ip - 1] == 16) {
 	return 0;
@@ -2310,7 +2320,11 @@ L18:
 /* --FROM PRINT-S */
 L20:
     b_1.jp = jpold;
-    apop2_(&b_1.lmarg, &b_1.ip);
+    enc1 = b_1.lmarg + a_1.numadd;
+    enc2 = b_1.ip + a_1.numadd;
+    apop2_(&enc1, &enc2);
+    b_1.lmarg = enc1 - a_1.numadd;
+    b_1.ip = enc2 - a_1.numadd;
     return 0;
 
 /* --------------------------------------ENTRY LASTDEPTH(X) */
@@ -2500,9 +2514,13 @@ L2000:
 	--x2;
     }
     if (b_1.dreg[1] != b_1.nil) {
-	apush2_(&lprbrk, &llmarg);
+/*                                      N4: SAVED AS SMALL INTEGERS */
+	enc1 = lprbrk + a_1.numadd;
+	enc2 = llmarg + a_1.numadd;
+	apush2_(&enc1, &enc2);
     }
-    apush3_(&li, &x2, &x);
+    enc1 = li + a_1.numadd;
+    apush3_(&enc1, &x2, &x);
     if (b_1.jp == jpcom) {
 	b_1.dreg[1] = b_1.nil;
     }
@@ -2512,9 +2530,15 @@ L2020:
     if (b_1.jp == jpcom) {
 	b_1.dreg[1] = b_1.t;
     }
-    apop3_(&x, &x2, &li);
+    enc1 = li + a_1.numadd;
+    apop3_(&x, &x2, &enc1);
+    li = enc1 - a_1.numadd;
     if (b_1.dreg[1] != b_1.nil) {
-	apop2_(&llmarg, &lprbrk);
+	enc1 = llmarg + a_1.numadd;
+	enc2 = lprbrk + a_1.numadd;
+	apop2_(&enc1, &enc2);
+	llmarg = enc1 - a_1.numadd;
+	lprbrk = enc2 - a_1.numadd;
     }
     gllbef = b_1.t;
     if (b_1.jp - idiv != jpcom) {
