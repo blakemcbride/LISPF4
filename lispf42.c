@@ -464,9 +464,22 @@ int	main(int argc, char *argv[])
 	a_1.nfreet < a_1.natom + 1000       ||
 	(double) a_1.nfreet + (double) a_1.natom > 1.0e9) {
 	    fprintf(stderr, "Invalid memory configuration "
-			    "(cells=%d atoms=%d stack=%d pnames=%d).\n",
+			    "(cells=%d atoms=%d stack=%d pnames=%d):\n",
 		    (int) a_1.nfreet, (int) a_1.natom,
 		    (int) a_1.nstack, (int) a_1.npname);
+/*  N39: say which rule failed.  The NPNAME one is the easy one to trip --  */
+/*  -a5000 with the default -p5000 -- and was stated nowhere but above.     */
+	    if (a_1.natom < 100)
+		fprintf(stderr, "\tatoms (-a) must be at least 100\n");
+	    if (a_1.nstack < 500)
+		fprintf(stderr, "\tstack (-s) must be at least 500\n");
+	    if (a_1.npname < a_1.natom + 100)
+		fprintf(stderr, "\tprint names (-p) must be at least atoms (-a) + 100\n");
+	    if (a_1.nfreet < a_1.natom + 1000)
+		fprintf(stderr, "\tcells (-c) must be at least atoms (-a) + 1000\n");
+	    if ((double) a_1.nfreet + (double) a_1.natom > 1.0e9)
+		fprintf(stderr, "\tcells (-c) + atoms (-a) must not exceed 1000000000\n");
+	    fprintf(stderr, "\n");
 	    usage(progname);
 	    exit(1);
     }
@@ -7001,11 +7014,13 @@ static void usage(char *cmd) {
 
 	fprintf(stderr, "\tWhere Z is one of:\n\n");
 	fprintf(stderr, "\tc = car/cdr cells (default %d)\n", CELLS);
-	fprintf(stderr, "\ta = atoms (default %d)\n", ATOMS);
+	fprintf(stderr, "\ta = atoms (default %d, minimum 100)\n", ATOMS);
 	fprintf(stderr, "\ts = stack space (default %d, minimum 500)\n", STACK);
 	fprintf(stderr, "\tp = print names / strings / reals / arrays (default %d)\n\n", ARRAY);
+	fprintf(stderr, "\tp must be at least a + 100, and c at least a + 1000,\n");
+	fprintf(stderr, "\tso raising -a may mean raising -p too.\n\n");
 
-	fprintf(stderr, "\tN = a number (no space between the option and N)\n\n");
+	fprintf(stderr, "\tN = a number, attached (-c200000) or as the next argument (-c 200000)\n\n");
 	
 	fprintf(stderr, "\t-x = do not load an image, however, require SYSATOMS file\n");
 	fprintf(stderr, "\t-h = display this help message\n");

@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 147   failed: 0   known failures: 0   unexpected passes: 0
+passed: 148   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -465,6 +465,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n36-editor-doc` | `(XTR (PRINT L))`, `(XTR PRINT)`, `(XTR 3 2)`, `(XTR F PRINT)` extract; a failing command list ends the edit unchanged without reading input; `-4` on three elements says `LIST EMPTY` | `ILLEGAL COMMAND` repeated until `EOF read from standard input` |
 | `n37-match-empty` | trailing min-0 `?` and `??` segments (one or two) match nothing and set their variable to `NIL`; min-1 still needs an element | `NIL` and `Unbound variable V` |
 | `n38-history-reload` | after `MAKEFILE` and `LOAD` of `HISTORY` with history on, later entries are recorded and the `TCONC` tail is shared | `(H ('OLD1 (MAKEFILE ...)) NIL)` |
+| `n39-config-reason` | `-c200000 -a5000` exits 1 naming the `-p >= -a + 100` rule, `-s100 -a50` names both rules, the usage text no longer says "no space", and `-p6000` runs | the bare `Invalid memory configuration (...)` line |
 
 ## Variance cases
 

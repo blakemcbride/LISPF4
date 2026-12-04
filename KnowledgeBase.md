@@ -1070,6 +1070,15 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   reload leaves the live history (and its shared tail) alone.  The general point: an
   `RPAQQ` cannot carry shared structure, so a variable that holds any must be initialised
   by a `P` command instead.
+- **A rejected memory configuration says why (N39).** `main()` refuses `-a` below 100, `-s`
+  below 500, `-p` below `-a` + 100 (`DPNP = NPNAME - NATOM` maps atom indices into `PNAME`),
+  `-c` below `-a` + 1000, and `-c` + `-a` above 10^9 -- but said only `Invalid memory
+  configuration (cells=... atoms=... stack=... pnames=...)`, and the `-p` rule was written
+  down nowhere but in a source comment, so `CLAUDE.md`'s own example `-c200000 -a5000` (with
+  the default `-p5000`) failed with no explanation.  The message now lists each rule that
+  failed, the usage text states the rules, and its line about the number (it may be
+  attached or the next argument, and the parser has long accepted both) is corrected.
+  `CLAUDE.md`'s example is now `-c200000 -a5000 -p6000`.
 
 ---
 
