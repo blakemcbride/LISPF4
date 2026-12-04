@@ -507,6 +507,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p16-do-labels` | in a `DO` body `(GO LBL)` to a label skips forward, a label can end the body, labels work with `RET LIST`; `WHILE`, `UNTIL`, `RET LAST`, `RET expr`, `(GO AFTER)`, `(GO END)` and `RETURN` as before | `Undefined label GO - LBL`, `Unbound variable NXT` |
 | `p17-prolog-query-cut` | `(PQ (P ?X) ! (P ?Y))` gives the three solutions with `?X = 1`; a cut at the end gives one, at the start all three; a cut inside a clause still works and the next query is unaffected | `NO` for every query containing `!` |
 | `p25-image-area` | fourteen single-byte changes to `basic.img` -- three header words (a sign bit, the saved `NUMADD`) and eleven in the register area (a register, system atoms, `IOBUFF`, units, margins, a flag) -- each either load harmlessly or end with a non-zero exit, no signal, no hang, no sanitizer report | SIGSEGV at byte 1893; hangs and wild reads at the others |
+| `p28-tiny-margin` | printing a nested list, a pretty-printed `PROG` and a `CONCAT` at right margins 1 to 5 exits 0, and the next form is read correctly; no sanitizer report | under UBSan `index -3 out of bounds for type 'integer [160]'` in `prin1_` at margins 1 and 3 (silent in the release build: the write lands in `RDBUFF`) |
 
 ## Variance cases
 

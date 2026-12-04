@@ -3117,6 +3117,12 @@ L5040:
     if (b_1.lmarg > b_1.marg - 3) {
 	b_1.lmarg = b_1.marg - 3;
     }
+/*   P28: WITH A RIGHT MARGIN OF 3 OR LESS -- (IOTAB 8 1) IS LEGAL -- THAT   */
+/*   WAS ZERO OR NEGATIVE, AND THE NEXT LINE STARTED AT PRBUFF(-2).  E14'S   */
+/*   CLAMP, FOR THE SAME REASON.                                             */
+    if (b_1.lmarg < 1) {
+	b_1.lmarg = 1;
+    }
 L5050:
     ++gllev;
 /*                                      THE 'BIG' LOOP */

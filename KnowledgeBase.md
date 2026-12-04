@@ -1431,6 +1431,10 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   is bounded on both sides from `NFREET`, `NATOMP` and the 200 000 000 ceiling.  Not
   detectable: a system atom changed to *another valid atom* -- the image is then a
   different Lisp, and can loop.  `tests/cases/p25-image-area.sh`.
+- **A right margin of 3 or less sent the left margin negative (P28, found while fixing
+  P25).** `prin1_`'s `L5040` caps a sublist's left margin at `MARG - 3`; `(IOTAB 8 1)` is
+  legal, and the next line then began at `PRBUFF(-2)`.  Clamped to 1, as E14 clamped the
+  `PROG`-label outdent.  `tests/cases/p28-tiny-margin.sh`.
 
 ## File Structure
 
