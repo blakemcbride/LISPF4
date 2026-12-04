@@ -1,0 +1,36 @@
+READY
+T1
+EARLY
+T2
+EARLY
+T3
+FOUND3
+LATE
+T4
+LATE
+OUT
+OUT
+LATE
+T5
+(OUT B)
+(OUT B)
+T6
+OUT
+T8
+OUT
+(3)
+NIL
+(7)
+T7
+(INNER (NIL))
+(2 3)
+T
+NIL
+(1 3)
+(1 1 2 2)
+(2 1)
+((1 . A) (2 . B))
+(1 A)
+(2 B)
+NIL
+421

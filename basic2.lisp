@@ -235,16 +235,18 @@
                         (NLISTP (CDR X])
   
 (EVERY
-  [LAMBDA (X FN1 FN2 ENV)
+  (LAMBDA (X FN1 FN2 ENV MAPDONE MAPVAL)
           (OR ENV (SETQ ENV (BINDENV X)))
-          (PROG NIL
-           A    (COND ((NULL X) (RETURN T))
-                      ((APPLYSTK FN1 (LIST (CAR X)) ENV)
-                        [SETQ X
-                              (COND ((NULL FN2) (CDR X))
-                                    (T (APPLYSTK FN2 (LIST X) ENV]
-                        (GO A))
-                      (T (RETURN])
+          (SETQ MAPVAL
+                (PROG NIL
+                 A    (COND ((NULL X) (SETQ MAPDONE T) (RETURN T))
+                            ((APPLYSTK FN1 (LIST (CAR X)) ENV)
+                              (SETQ X
+                                    (COND ((NULL FN2) (CDR X))
+                                          (T (APPLYSTK FN2 (LIST X) ENV))))
+                              (GO A))
+                            (T (SETQ MAPDONE T) (RETURN)))))
+          (COND (MAPDONE MAPVAL) (T (RETURN MAPVAL)))))
   
 (EXPT
   [LAMBDA (M N)
@@ -412,65 +414,76 @@
                          (LSUBST NEW OLD (CDR EXPR])
   
 (MAP2C
-  (LAMBDA (MAPX MAPY MAPFN1 MAPFN2)
-          (PROG NIL
-           LP   (COND ((OR (NLISTP MAPX) (NLISTP MAPY)) (RETURN)))
-                (APPLY* MAPFN1 (CAR MAPX) (CAR MAPY))
-                [COND (MAPFN2
-                        (SETQ MAPX (APPLY* MAPFN2 MAPX))
-                        (SETQ MAPY (APPLY* MAPFN2 MAPY)))
-                      (T (SETQ MAPX (CDR MAPX))
-                         (SETQ MAPY (CDR MAPY]
-                (GO LP))))
+  (LAMBDA (MAPX MAPY MAPFN1 MAPFN2 MAPDONE MAPVAL)
+          (SETQ MAPVAL
+                (PROG NIL
+                 LP   (COND ((OR (NLISTP MAPX) (NLISTP MAPY))
+                              (SETQ MAPDONE T)
+                              (RETURN)))
+                      (APPLY* MAPFN1 (CAR MAPX) (CAR MAPY))
+                      (COND (MAPFN2
+                              (SETQ MAPX (APPLY* MAPFN2 MAPX))
+                              (SETQ MAPY (APPLY* MAPFN2 MAPY)))
+                            (T (SETQ MAPX (CDR MAPX))
+                               (SETQ MAPY (CDR MAPY))))
+                      (GO LP)))
+          (COND (MAPDONE MAPVAL) (T (RETURN MAPVAL)))))
   
 (MAP2CAR
-  (LAMBDA (MAPX MAPY MAPFN1 MAPFN2)
-          (PROG (MAPL MAPE)
-           LP   (COND ((OR (NLISTP MAPX) (NLISTP MAPY))
-                        (RETURN MAPL)))
-                (SETQ MAPE
-                      (CONS (APPLY* MAPFN1 (CAR MAPX) (CAR MAPY))
-                            MAPE))
-                (COND (MAPL (RPLACD (CDR MAPE) (RPLACD MAPE)))
-                      (T (SETQ MAPL MAPE)))
-                [COND (MAPFN2
-                        (SETQ MAPY (APPLY* MAPFN2 MAPY))
-                        (SETQ MAPX (APPLY* MAPFN2 MAPX)))
-                      (T (SETQ MAPY (CDR MAPY))
-                         (SETQ MAPX (CDR MAPX]
-                (GO LP))))
+  (LAMBDA (MAPX MAPY MAPFN1 MAPFN2 MAPDONE MAPVAL)
+          (SETQ MAPVAL
+                (PROG (MAPL MAPE)
+                 LP   (COND ((OR (NLISTP MAPX) (NLISTP MAPY))
+                              (SETQ MAPDONE T)
+                              (RETURN MAPL)))
+                      (SETQ MAPE
+                            (CONS (APPLY* MAPFN1 (CAR MAPX) (CAR MAPY))
+                                  MAPE))
+                      (COND (MAPL (RPLACD (CDR MAPE) (RPLACD MAPE)))
+                            (T (SETQ MAPL MAPE)))
+                      (COND (MAPFN2
+                              (SETQ MAPY (APPLY* MAPFN2 MAPY))
+                              (SETQ MAPX (APPLY* MAPFN2 MAPX)))
+                            (T (SETQ MAPY (CDR MAPY))
+                               (SETQ MAPX (CDR MAPX))))
+                      (GO LP)))
+          (COND (MAPDONE MAPVAL) (T (RETURN MAPVAL)))))
   
 (MAPCON
-  (LAMBDA (MAPX MAPFN1 MAPFN2)
-          (PROG (MAPL MAPE MAPY)
-           LP   [COND ((NLISTP MAPX) (RETURN MAPL))
-                      ((LISTP (SETQ MAPY (APPLY* MAPFN1 MAPX)))
-                        [COND (MAPE (RPLACD MAPE MAPY))
-                              (T (SETQ MAPL (SETQ MAPE MAPY]
-                        (PROG NIL
-                         LP   (COND ((SETQ MAPY (CDR MAPE))
-                                      (SETQ MAPE MAPY)
-                                      (GO LP]
-                [SETQ MAPX
-                      (COND (MAPFN2 (APPLY* MAPFN2 MAPX))
-                            (T (CDR MAPX]
-                (GO LP))))
+  (LAMBDA (MAPX MAPFN1 MAPFN2 MAPDONE MAPVAL)
+          (SETQ MAPVAL
+                (PROG (MAPL MAPE MAPY)
+                 LP   (COND ((NLISTP MAPX) (SETQ MAPDONE T) (RETURN MAPL))
+                            ((LISTP (SETQ MAPY (APPLY* MAPFN1 MAPX)))
+                              (COND (MAPE (RPLACD MAPE MAPY))
+                                    (T (SETQ MAPL (SETQ MAPE MAPY))))
+                              (PROG NIL
+                               LP   (COND ((SETQ MAPY (CDR MAPE))
+                                            (SETQ MAPE MAPY)
+                                            (GO LP))))))
+                      (SETQ MAPX
+                            (COND (MAPFN2 (APPLY* MAPFN2 MAPX))
+                                  (T (CDR MAPX))))
+                      (GO LP)))
+          (COND (MAPDONE MAPVAL) (T (RETURN MAPVAL)))))
   
 (MAPCONC
-  (LAMBDA (MAPX MAPFN1 MAPFN2)
-          (PROG (MAPL MAPE MAPY)
-           LP   [COND ((NLISTP MAPX) (RETURN MAPL))
-                      ([LISTP (SETQ MAPY (APPLY* MAPFN1 (CAR MAPX]
-                        [COND (MAPE (RPLACD MAPE MAPY))
-                              (T (SETQ MAPL (SETQ MAPE MAPY]
-                        (PROG NIL
-                         LP   (COND ((SETQ MAPY (CDR MAPE))
-                                      (SETQ MAPE MAPY)
-                                      (GO LP]
-                [SETQ MAPX
-                      (COND (MAPFN2 (APPLY* MAPFN2 MAPX))
-                            (T (CDR MAPX]
-                (GO LP))))
+  (LAMBDA (MAPX MAPFN1 MAPFN2 MAPDONE MAPVAL)
+          (SETQ MAPVAL
+                (PROG (MAPL MAPE MAPY)
+                 LP   (COND ((NLISTP MAPX) (SETQ MAPDONE T) (RETURN MAPL))
+                            ((LISTP (SETQ MAPY (APPLY* MAPFN1 (CAR MAPX))))
+                              (COND (MAPE (RPLACD MAPE MAPY))
+                                    (T (SETQ MAPL (SETQ MAPE MAPY))))
+                              (PROG NIL
+                               LP   (COND ((SETQ MAPY (CDR MAPE))
+                                            (SETQ MAPE MAPY)
+                                            (GO LP))))))
+                      (SETQ MAPX
+                            (COND (MAPFN2 (APPLY* MAPFN2 MAPX))
+                                  (T (CDR MAPX))))
+                      (GO LP)))
+          (COND (MAPDONE MAPVAL) (T (RETURN MAPVAL)))))
   
 (MAX
   (LAMBDA A
@@ -699,15 +712,19 @@
           (COND ((ZEROP X) 0) ((LESSP 0 X) 1) (T -1))))
   
 (SOME
-  [LAMBDA (X FN1 FN2 ENV)
+  (LAMBDA (X FN1 FN2 ENV MAPDONE MAPVAL)
           (OR ENV (SETQ ENV (BINDENV X)))
-          (PROG NIL
-           A    (COND ((NULL X) (RETURN))
-                      ((APPLYSTK FN1 (LIST (CAR X)) ENV) (RETURN X))
-                      (T [SETQ X
-                               (COND ((NULL FN2) (CDR X))
-                                     (T (APPLYSTK FN2 (LIST X) ENV]
-                         (GO A])
+          (SETQ MAPVAL
+                (PROG NIL
+                 A    (COND ((NULL X) (SETQ MAPDONE T) (RETURN))
+                            ((APPLYSTK FN1 (LIST (CAR X)) ENV)
+                              (SETQ MAPDONE T)
+                              (RETURN X))
+                            (T (SETQ X
+                                     (COND ((NULL FN2) (CDR X))
+                                           (T (APPLYSTK FN2 (LIST X) ENV))))
+                               (GO A)))))
+          (COND (MAPDONE MAPVAL) (T (RETURN MAPVAL)))))
   
 (STREQUAL
   (LAMBDA (X Y) (AND (STRINGP X) (STRINGP Y) (EQUAL X Y))))
@@ -719,15 +736,17 @@
   (LAMBDA (A S) (SUBPAIR (MAPCAR A 'CAR) (MAPCAR A 'CDR) S)))
   
 (SUBSET
-  [LAMBDA (L F1 F2)
+  (LAMBDA (L F1 F2 MAPDONE MAPVAL)
           (AND (NULL F2) (SETQ F2 'CDR))
-          (PROG ((A L) (ENV (BINDENV L)) R)
-           LOOP (COND ((LISTP A)
-                        (AND (APPLYSTK F1 (LIST (CAR A)) ENV)
-                             (SETQ R (CONS (CAR A) R)))
-                        (SETQ A (APPLYSTK F2 (LIST A) ENV))
-                        (GO LOOP))
-                      ((RETURN (DREVERSE R])
+          (SETQ MAPVAL
+                (PROG ((A L) (ENV (BINDENV L)) R)
+                 LOOP (COND ((LISTP A)
+                              (AND (APPLYSTK F1 (LIST (CAR A)) ENV)
+                                   (SETQ R (CONS (CAR A) R)))
+                              (SETQ A (APPLYSTK F2 (LIST A) ENV))
+                              (GO LOOP))
+                            (T (SETQ MAPDONE T) (RETURN (DREVERSE R))))))
+          (COND (MAPDONE MAPVAL) (T (RETURN MAPVAL)))))
   
 (SUBST
   (LAMBDA (X Y S) (SUBPAIR (CONS Y) (CONS X) S)))

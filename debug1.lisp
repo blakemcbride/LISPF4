@@ -128,13 +128,17 @@
   (LAMBDA NIL LASTERRORN))
   
 (ERRORSET
-  (LAMBDA (ERRFORM ERRFLG)
-          (PROG ((ERRMARK *RESETLST))
-                (SETQ ERRFORM (LIST (EVAL ERRFORM)))
-                (RETURN ERRFORM)
-           ERRORSET
-                (AND (NEQ *RESETLST ERRMARK) (RESET-DRAIN ERRMARK))
-                (RETURN NIL))))
+  (LAMBDA (ERRFORM ERRFLG ERRDONE ERRVAL)
+          (SETQ ERRVAL
+                (PROG ((ERRMARK *RESETLST))
+                      (SETQ ERRFORM (LIST (EVAL ERRFORM)))
+                      (SETQ ERRDONE T)
+                      (RETURN ERRFORM)
+                 ERRORSET
+                      (AND (NEQ *RESETLST ERRMARK) (RESET-DRAIN ERRMARK))
+                      (SETQ ERRDONE T)
+                      (RETURN NIL)))
+          (COND (ERRDONE ERRVAL) (T (RETURN ERRVAL)))))
   
 (ERSETQ
   (NLAMBDA (ERSETX) (ERRORSET ERSETX T)))

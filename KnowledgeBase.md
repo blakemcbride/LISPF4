@@ -1360,6 +1360,15 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   the printer calls is traced.  Tracing `SETQ`, `COND` or `PROG` still loops, as it does
   in the shipped build -- the guard itself is written with them.
   `tests/cases/p6-trace-builtins.sh`.
+- **`RETURN` was swallowed by a wrapper's own `PROG` (P8).** `RETURN` is dynamic: it leaves
+  the nearest `PROG` on the stack.  `ERRORSET` (so `NLSETQ`, `ERSETQ`) and `MAP2C`,
+  `MAP2CAR`, `MAPCON`, `MAPCONC`, `SOME`, `EVERY`, `SUBSET` are written with a `PROG`, so a
+  `RETURN` in the protected form or the functional argument ended only that.  Each now
+  sets a flag (`ERRDONE`, `MAPDONE`) on every exit of its own and, when its `PROG` comes
+  back without it, re-issues `(RETURN value)` from outside the `PROG` -- which reaches the
+  caller's.  **A library function written with `PROG` that evaluates caller code needs
+  this**; `MAPC`, `MAPCAR` and `RPT` are C and never had the problem.
+  `tests/cases/p8-return-through.lsp`.
 
 ## File Structure
 

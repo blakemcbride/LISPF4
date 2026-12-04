@@ -497,6 +497,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p9-read-exhaust` | a 4000-float list typed at the top level is `Bignum space empty. 0 returned` / `READ - NIL`; in a `LOAD`ed file the same message precedes `ABANDONED`; `LOAD` of a file ending inside a form says `End of file inside a form`; the session carries on each time | `Bignum/atom space almost exhausted` blaming `SETQ - (AND (LISTP X) ...` (a line of `LISPX`); `LOAD` printed only `ABANDONED` in both file cases |
 | `p23-makefile-full` | under a 4-block file-size limit `MAKEFILE` says `CAN NOT WRITE` and `ABANDONED`, the previous `ed.lisp` is byte-for-byte intact and no `.tmp` is left; closing a unit on `/dev/full` answers `NIL`, a good one its unit | `MAKEFILE EDIT COMPLETE.` with `ed.lisp` replaced by a 2048-byte fragment |
 | `p6-trace-builtins` | `(TRACE CONS)` and one `CONS` print one entry and one exit line; a function stays traced after an error inside a traced call; `(TRACE CAR)`, `CDR` and `LIST` end with the right value in under 20 KB | `Parameter stack owerflow` and a reset for `CONS`; 303 KB and 135 KB for `CAR` and `CDR` |
+| `p8-return-through` | a `RETURN` inside `NLSETQ`, `ERSETQ`, or the function given to `SOME`, `EVERY`, `SUBSET`, `MAPCONC`, `MAP2C`, `MAP2CAR` leaves the calling function's `PROG` (`EARLY`, `FOUND3`, `OUT`); ordinary values of all of them, nested `NLSETQ` and caught errors unchanged | `CONTINUED` / `LATE` -- the `RETURN` left only the wrapper's own `PROG` |
 
 ## Variance cases
 
