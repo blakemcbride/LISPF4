@@ -1247,6 +1247,17 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
 
 ---
 
+### Eleventh bug-fix pass (2026-12-04)
+
+`.blake/Bugs-10.md`; the two Critical findings first, one commit each.
+
+- **`READ` lost the rest of a list when a collection ran inside it (P1).** See "The other
+  half" under Garbage Collection.  `iread_`'s `sn` was a C `static` across `ratom_`;
+  `matom_` and `mkreal_` compact list space.  A file of three float lists loaded as
+  `LOADED` with the third list 587 long instead of 1500.  `sn` is pushed on the A-stack
+  across the call; if the A-stack is full the push does not happen, and `iread_` leaves by
+  K5's overflow exit rather than pop a slot it did not push.
+
 ## File Structure
 
 ### C Source Files (the working code)
@@ -1644,6 +1655,20 @@ raw integer: a C local; the A-stack encoded as a small integer (`value + NUMADD`
 above every relocated range -- the printer already does this with `iret + NUMADD`); or a
 value `<= 0` (left alone by every range test, which is why `JACK` marks frames with
 `-ENV`).  Found by `Bugs-09.md` N1; `tests/cases/n1-array-gc.sh`.
+
+**The other half: a C variable must never hold a pointer across a compacting collection.**
+`cons_` runs only `garb_(0)`, which moves nothing and frees nothing reachable, so a cell
+index in a C local or `static` survives it.  `matom_` runs `garb_(3)`, and `mkreal_` (so
+also `mknum_` for a value beyond `ISMALL`) runs `garb_(2)` or `(3)`; those move every cons
+cell and every float, and type 3 moves atoms and print names as well.  A cell, float or
+atom index, or a `PNAME` byte offset, held in a C variable across one of those calls is
+stale afterwards -- and a cell that was reachable *only* from the C variable is gone.
+Keep it in an `ARGS` register or on the A-stack, or re-fetch it after the call.  `iread_`
+held `sn`, the last cell of the list it was building, in a `static` across `ratom_`: every
+atom or float collection inside `READ` cut the list off at that point, silently
+(`Bugs-10.md` P1; `tests/cases/p1-read-gc.sh`).  `sn` is now pushed around the `ratom_`
+call at `L300`.  Still open in `Bugs-10.md`: the printer in `CONCAT`/`PACK`/`UNPACK` mode
+(P2) and `IQUOREM`'s two-float result (P4).
 
 **Marking is depth-bounded, and the fallback matters.** STEP 1 marks
 recursively using the A-stack between `IP` and `JP`; when that runs out

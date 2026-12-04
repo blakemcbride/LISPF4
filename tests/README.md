@@ -482,6 +482,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n45-iotab-sysflag` | `(IOTAB 8 78.9)` is an error and leaves 78; `77.0` is taken; `PRINTLEVEL` takes `2.E9` back; `(SYSFLAG 6 'READ)` is an error | `(IOTAB 8 78.9)` accepted as 78; `SYSFLAG 6` set to `READ` |
 | `n46-readvise-stale` | after `UNTRACE`/`TRACE` then `UNADVISE`/`READVISE`, `F1` is traced once and holds 3 pieces of advice; replaced advice is not replayed; two pieces given together both come back | trace printed twice, `(N 6)`, `ADV-A` replayed |
 | `usage-image-required` | `lispf4 -h` shows `FILE.IMG` without brackets, with a separate `-x` form; no image and no `-x` exits non-zero saying an image is required | the usage line `[-h] [-ZN]... [-x] [FILE.IMG]`, which showed the image as optional |
+| `p1-read-gc` | a 1500-float list read from a file after 2400 garbage floats is 1500 long and ends in `6500.5`; 600 forms of 20 new atoms, and of 20 new strings, at `-c20000 -a1100 -p2500` all come back 20 long | the float list was 588 long (`LOAD` still said `LOADED`); every atom collection inside a form cut the list being read |
 
 ## Variance cases
 

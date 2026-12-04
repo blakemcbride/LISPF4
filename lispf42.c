@@ -3735,6 +3735,7 @@ integer iread_(integer *n)
     /* Local variables */
     extern integer cons_(integer *, integer *);
     extern /* Subroutine */ int apop2_(integer *, integer *);
+    extern /* Subroutine */ int apush_(integer *), apop_(integer *);
     static integer i__;
 #define x ((integer *)&b_1.temp1)  /*  ((integer *)&b_1 + 5)  */
     static integer y;
@@ -3835,7 +3836,27 @@ L290:
     *s1 = b_1.nil;
     sn = b_1.nil;
 L300:
+/*   P1: SN -- THE LAST CELL OF THE LIST BEING BUILT -- IS A C STATIC, NOT A  */
+/*   REGISTER.  X AND S1 ARE TEMP1 AND TEMP2, WHICH GARB RELOCATES, BUT SN WAS */
+/*   SAVED ON THE A-STACK ONLY WHILE READ-L RECURSED.  RATOM MAKES ATOMS AND  */
+/*   FLOATS, AND MATOM RUNS GARB(3) AND MKREAL GARB(2) OR (3) -- BOTH COMPACT */
+/*   LIST SPACE -- SO AFTER A COLLECTION INSIDE A TOKEN SN NAMED THE CELL'S   */
+/*   OLD ADDRESS, BY THEN A FREE CELL.  L360 HUNG THE NEXT ELEMENT ON THAT    */
+/*   AND EVERY LATER ONE ON THE ORPHAN: THE LIST CAME BACK CUT OFF AT THE     */
+/*   ELEMENT READ BEFORE THE COLLECTION, WITH NO ERROR -- A 1500-FLOAT LIST   */
+/*   LOADED AS 587.  CONS RUNS ONLY GARB(0), WHICH MOVES NOTHING, SO THIS IS  */
+/*   THE ONE CALL SN HAS TO BE ROOTED ACROSS.  SN IS NIL OR A CELL, WHICH THE */
+/*   A-STACK RELOCATES CORRECTLY.                                             */
+/*   APUSH DOES NOT PUSH WHEN THE A-STACK IS FULL -- IT LEAVES THE MARKER 16  */
+/*   IN THE F-STACK INSTEAD -- SO AN UNCONDITIONAL APOP WOULD TAKE BACK A     */
+/*   SLOT THAT IS NOT OURS.  THAT IS K5'S OVERFLOW; LEAVE BY ITS EXIT.        */
+    i__ = b_1.jp;
+    apush_(&sn);
+    if (b_1.jp == i__) {
+	goto L9000;
+    }
     it = ratom_(x, &c__1);
+    apop_(&sn);
 /*                                      E-O-LIST */
     if (it == 3) {
 	goto L390;
