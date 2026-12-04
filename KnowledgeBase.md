@@ -880,6 +880,22 @@ four Lows (N17-N26).
   argument.  It now walks `L` forward while it is a list, conses the elements the predicate
   accepts and `DREVERSE`s at the end.  `F1` and `F2` still run in the caller's environment
   (`APPLYSTK ... (BINDENV L)`), so a predicate's free variables are the caller's.
+- **`ITP`'s arithmetic groups left to right, and `^` works (N21).** `ITP-C` split an infix
+  list with `MATCH` patterns `((? (1 T NIL L T)) op (? (1 T NIL R T)))`.  `MATCH`'s segments
+  are minimal, so that splits at the *first* operator and groups right to left: `10 - 3 - 2`
+  was 9, `8 / 4 / 2` was 4, `2 * 3 / 6` was 0.  `^` could not work: the implicit-
+  multiplication rule (one element not in `(- ^)`, then the rest) took `(2 ^ 3)` as
+  `2 * (^ 3)`, and the `EXPT` the `^` rule emitted was defined nowhere.  The logical and
+  comparison rules are unchanged; below them, `ITP-B` finds the *last* binary operator of a
+  level (one that is not first and does not follow another operator, so a unary minus is not
+  taken for a binary one) and the additive level (`+ -`) and then the multiplicative level
+  (`* / \`) split there.  What is left is a run of factors for `ITP-PT`/`ITP-PF`: an optional
+  unary `-`, a primary, an optional right-associative `^ factor`, then juxtaposition as
+  `TIMES`.  So `- 2 ^ 2` is -4, `2 X ^ 2` is `2*(X^2)`, `2 ^ 3 ^ 2` is 512.  `EXPT` (integer
+  exponents by squaring; a negative one gives a float reciprocal; anything else is
+  `SYSERROR 8`) is in `basic2.lisp`, so compiled `ITP` code runs without `ifdo`.  `ITP-S` is
+  gone.  Separately, `DOWHILE`'s `RET LIST` consed its results and returned them reversed;
+  both returns now `DREVERSE`.
 
 ---
 

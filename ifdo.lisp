@@ -146,11 +146,11 @@
                                                VAR))
                                            AFTER
                                            '(GO LOOP))
-                                     (LIST (LIST 'RETURN VAR)))
+                                     (LIST (LIST 'RETURN (LIST 'DREVERSE VAR))))
                                'AFTER AFTER
                                '(GO LOOP)
                                'END
-                               (LIST 'RETURN VAR)))
+                               (LIST 'RETURN (LIST 'DREVERSE VAR))))
                    (LIST 'PROG LVARS 'LOOP
                          (LIST 'COND
                                (APPEND
@@ -265,61 +265,67 @@
                                     (? (1 T NIL R T)))
                                  ARG)
                                 (LIST 'GEQ (ITP-C L) (ITP-C R)))
-                              ((MATCH
-                                 '((? (1 T NIL L T))
-                                    +
-                                    (? (1 T NIL R T)))
-                                 ARG)
-                                (LIST 'PLUS (ITP-C L) (ITP-C R)))
-                              ((MATCH
-                                 '((? (1 T NIL L T))
-                                    -
-                                    (? (1 T NIL R T)))
-                                 ARG)
-                                (LIST 'DIFFERENCE
-                                      (ITP-C L)
-                                      (ITP-C R)))
-                              ((MATCH
-                                 '((? (1 T NIL L T))
-                                    (?? (1 1 NIL NIL NIL OR)
-                                        (ITP-S))
-                                    (? (1 T NIL R T)))
-                                 ARG)
-                                (LIST 'TIMES (ITP-C L) (ITP-C R)))
-                              ((MATCH
-                                 '((? (1 T NIL L T))
-                                    /
-                                    (? (1 T NIL R T)))
-                                 ARG)
-                                (LIST 'QUOTIENT (ITP-C L) (ITP-C R)))
-                              ((MATCH
-                                 '((? (1 T NIL L T))
-                                    \
-                                    (? (1 T NIL R T)))
-                                 ARG)
-                                (LIST 'REMAINDER (ITP-C L) (ITP-C R)))
-                              ((MATCH
-                                 '((? (1 1 NIL L T) (- ^))
-                                    (? (1 T NIL R T)))
-                                 ARG)
-                                (LIST 'TIMES (ITP-C L) (ITP-C R)))
-                              ((MATCH
-                                 '((? (1 T NIL L T))
-                                    ^
-                                    (? (1 T NIL R T)))
-                                 ARG)
-                                (LIST 'EXPT (ITP-C L) (ITP-C R)))
-                              ((MATCH '(- (? (1 T NIL R T))) ARG)
-                                (LIST 'MINUS (ITP-C R)))
-                              (ARG])
+                              [(SETQ L (ITP-B '(+ -) ARG))
+                                (LIST (COND ((EQ (CAR L) '+) 'PLUS)
+                                            (T 'DIFFERENCE))
+                                      (ITP-C (CADR L))
+                                      (ITP-C (CADDR L]
+                              [(SETQ L (ITP-B '(* / \) ARG))
+                                (LIST (COND ((EQ (CAR L) '*) 'TIMES)
+                                            ((EQ (CAR L) '/) 'QUOTIENT)
+                                            (T 'REMAINDER))
+                                      (ITP-C (CADR L))
+                                      (ITP-C (CADDR L]
+                              (T (ITP-PT ARG])
   
-(ITP-S
-  (LAMBDA (A) (EQ '* A)))
+(ITP-B
+  [LAMBDA (OPS A)
+          (PROG (P OP (I 0) (PREV '-) (X A) LEFT)
+           LOOP (COND ((NLISTP X) (GO DONE)))
+                (AND (MEMB (CAR X) OPS)
+                     (NULL (MEMB PREV '(+ - * / \ ^)))
+                     (CDR X)
+                     (SETQ P I)
+                     (SETQ OP (CAR X)))
+                (SETQ PREV (CAR X))
+                (SETQ X (CDR X))
+                (SETQ I (ADD1 I))
+                (GO LOOP)
+           DONE (OR P (RETURN))
+                (SETQ X A)
+           LEFTL (COND ((GREATERP P 0)
+                        (SETQ LEFT (CONS (CAR X) LEFT))
+                        (SETQ X (CDR X))
+                        (SETQ P (SUB1 P))
+                        (GO LEFTL)))
+                (RETURN (LIST OP (DREVERSE LEFT) (CDR X])
+  
+(ITP-PF
+  [LAMBDA (A)
+          (PROG (F)
+                (COND ((AND (EQ (CAR A) '-) (CDR A))
+                        (SETQ F (ITP-PF (CDR A)))
+                        (RETURN (CONS (LIST 'MINUS (CAR F)) (CDR F)))))
+                (SETQ F (ITP-C (CAR A)))
+                (SETQ A (CDR A))
+                (COND ((AND (EQ (CAR A) '^) (CDR A))
+                        (SETQ A (ITP-PF (CDR A)))
+                        (RETURN (CONS (LIST 'EXPT F (CAR A)) (CDR A)))))
+                (RETURN (CONS F A])
+  
+(ITP-PT
+  [LAMBDA (A)
+          (PROG (F)
+                (SETQ F (ITP-PF A))
+                (RETURN (COND ((CDR F)
+                                (LIST 'TIMES (CAR F) (ITP-PT (CDR F))))
+                              (T (CAR F])
   
 )
 (PRINT 'IFDOFNS)
 (RPAQQ IFDOFNS
-       (COMP2 COMPILE COMPILEN DO DO-C DOWHILE IF IF-C ITP ITP-C ITP-S))
+       (COMP2 COMPILE COMPILEN DO DO-C DOWHILE IF IF-C ITP ITP-B ITP-C ITP-PF 
+              ITP-PT))
 (RPAQQ IFDOCOMS (IF AND DO FUNCTIONS WRITTEN BY BLAKE MCBRIDE))
 (RPAQ IFDOGENNR 5)
 STOP
