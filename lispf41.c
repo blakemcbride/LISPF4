@@ -4557,6 +4557,11 @@ L20060:
 /*                                     ! MAKE PLACE FOR 2 ITEMS ON STACK */
     b_1.stack[b_1.jp] = carcdr_1.cdr[b_1.arg - 1];
 /*                                     ! THE PROGBODY */
+/*   P18: THE OTHER SLOT IS FILLED AT 20100, AFTER THE VARIABLES' INITIAL    */
+/*   VALUES HAVE BEEN EVALUATED.  UNTIL THEN IT HELD WHATEVER WAS LEFT THERE */
+/*   AND A COLLECTION DURING THOSE EVALUATIONS MARKED AND RELOCATED IT AS A  */
+/*   ROOT.                                                                   */
+    b_1.stack[b_1.jp - 1] = b_1.nil;
 
 /*        SPREAD ARGS ON STACK */
 /*        ==================== */
