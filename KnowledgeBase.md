@@ -1228,6 +1228,22 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   their entry *before* their own `ERRORSET`, so that `ERRORSET` never runs it; they restore
   `*RESETLST` themselves, as before.  The rule for new code: push on `*RESETLST`, keep the
   old value, and on a normal return drain to it (or restore it, having cleaned up).
+- **Audit: raw integers in roots across an allocation (N1 follow-up).**  Every assignment
+  to `ARG`..`I2CONS` (including `TEMP1`-`TEMP3`) and every store on the A-stack in
+  `lispf41.c` and `lispf42.c` was checked against the rule under Garbage Collection.  The
+  F-stack (the `IP` side: return labels, saved `IP`/`JP`/`TOPS`) is not a root and was left
+  out.  One instance was changed: `nchars_` pushed the caller's `PRTPOS` raw, and in
+  `CONCAT`/`PACK` mode `prin1_` reaches `matom_` through `terpri_`; it is now pushed as
+  `PRTPOS + NUMADD` and decoded at `L12440` (a failed pop leaves `PRTPOS` as it is).  It had
+  come back unchanged only because a value of 1..160 is the index of a permanent builtin
+  atom (the first 173 atoms are `SYSATOMS`' function table).  Left as they are, with the
+  reason: the `MAP` functions' mode code 1-4 on the A-stack (atoms `NIL`..`DATE`, which no
+  collection moves); `PACK`'s length in `ARG2` and the frame index `EVALA`/`APPLYA` decode
+  into `TEMP1` (never read after the allocation that may follow -- the "relocated" garbage
+  value is dead); `PRIN0`'s failure report (the raw `LEVELM` goes straight through
+  `mknum_`); and `RPTQ`'s counter, `PUTPROP`'s and the `AND`/`OR` walkers' cell pointers,
+  which are pointers.  No other builtin holds a raw number in a root across an allocation.
+  Nothing found can reach the `nchars_` case, so it has no regression case.
 
 ---
 

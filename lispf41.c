@@ -2878,7 +2878,12 @@ L12431:
     *ires = nchars_(&i__1, &b_1.arg2);
 /* 12440 = RETURN ALSO FROM PACK, UNPACK, PUTINT, CONCAT */
 L12440:
-    apop_(&b_1.prtpos);
+/*                                      ! N1 AUDIT: SAVED AS PRTPOS + NUMADD */
+/*                                      ! (NCHARS_); A FAILED POP LEAVES     */
+/*                                      ! PRTPOS AS IT IS                     */
+    i__ = b_1.prtpos + a_1.numadd;
+    apop_(&i__);
+    b_1.prtpos = i__ - a_1.numadd;
 /*   N27: THE WHOLE BUFFER, AS NCHARS_ SAVED IT -- NOT JUST 1..MARG.         */
     i__1 = (integer) (sizeof b_1.prbuff / sizeof b_1.prbuff[0]);
     for (i__ = 1; i__ <= i__1 || i__ == 1; ++i__) {
