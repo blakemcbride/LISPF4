@@ -65,10 +65,21 @@
   (LAMBDA (X) (CAR (APPLYSTK 'ERRORSET (LIST X) AL))))
   
 (MAKEF-FNSX
- (LAMBDA (L) 
-   (PRINTL "(DEFINEQ") 
-   (PRETTYPRINT L OPT) 
-   (PRINTL ")")))
+  (LAMBDA (L)
+          (AND (EQ (CAR L) '*)
+               (CDR L)
+               (NULL (CDDR L))
+               (SETQ L (MAKEF-EVAL (CADR L))))
+          (MAPC L
+                '(LAMBDA (F)
+                         (OR (AND (LITATOM F) (VIRGINFN F))
+                             (OUTUNIT (OUTUNIT T)
+                                      (PRINTL-SP F "IS UNDEFINED - NOT WRITTEN")))))
+          (PRINTL "(DEFINEQ")
+          (PRETTYPRINT
+            (SUBSET L '(LAMBDA (F) (AND (LITATOM F) (VIRGINFN F))))
+            OPT)
+          (PRINTL ")")))
   
 (MAKEF-GETPROPS
   [LAMBDA (L)
