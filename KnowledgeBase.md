@@ -1353,6 +1353,13 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   deleted and the previous file untouched -- which is what N14's write-then-rename was
   for.  Other output written with `OUTUNIT` is as safe as its caller's check of `CLOSE`.
   `tests/cases/p23-makefile-full.sh`.
+- **`(TRACE CONS)` traced the trace printer (P6, a regression of N6's secondary fix).**
+  `TRACE-PRINT` calls `PRINTLEVEL-PUSH` and `RESET-DRAIN`, ordinary Lisp built on `CONS`,
+  `CAR`, `CDR` and `LIST`.  It now binds `*TRACING` (a `PROG` variable, so the binding is
+  dynamic and an error unwinds it) and returns at once when entered with it set: nothing
+  the printer calls is traced.  Tracing `SETQ`, `COND` or `PROG` still loops, as it does
+  in the shipped build -- the guard itself is written with them.
+  `tests/cases/p6-trace-builtins.sh`.
 
 ## File Structure
 

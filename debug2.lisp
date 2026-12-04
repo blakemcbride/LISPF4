@@ -204,20 +204,23 @@
   
 (TRACE-PRINT
   [LAMBDA (FN FLG TRRS)
-          (AND (GREATERP *TRACEN 15) (SETQ *TRACEN -1))
-          (RPTQ *TRACEN (PROGN (PRIN1 'I) (SPACES 2)))
-          (SETQ TRRS (PRINTLEVEL-PUSH *PRINTLEVEL))
-          (COND [FLG (PRIN1 "--]")
-                     (SPACES 1)
-                     (PRIN2 FN)
-                     (SPACES 1)
-                     (PRINT (PRVARS (*ARGLIST FN) (BINDENV FN]
-                (T (PRIN1 "[--")
-                   (SPACES 1)
-                   (PRIN2 FN)
-                   (SPACES 1)
-                   (PRINT !VALUE)))
-          (RESET-DRAIN TRRS])
+          (COND
+            (*TRACING NIL)
+            (T (PROG ((*TRACING T))
+                     (AND (GREATERP *TRACEN 15) (SETQ *TRACEN -1))
+                     (RPTQ *TRACEN (PROGN (PRIN1 'I) (SPACES 2)))
+                     (SETQ TRRS (PRINTLEVEL-PUSH *PRINTLEVEL))
+                     (COND [FLG (PRIN1 "--]")
+                                (SPACES 1)
+                                (PRIN2 FN)
+                                (SPACES 1)
+                                (PRINT (PRVARS (*ARGLIST FN) (BINDENV FN]
+                           (T (PRIN1 "[--")
+                              (SPACES 1)
+                              (PRIN2 FN)
+                              (SPACES 1)
+                              (PRINT !VALUE)))
+                     (RESET-DRAIN TRRS])
   
 (UNADVISE
   (NLAMBDA L (MAPCAR (OR L ADVISEDFNS) 'UNADVISE1)))
@@ -274,11 +277,13 @@
          (P (RPAQ ADVISEDFNS)
             (RPAQ !ADVISEFLG)
             (RPAQ *TRACEN -1)
+            (RPAQ *TRACING)
             (RPAQ *PRINTLEVEL 3]
 (RPAQ BROKENFNS)
 (RPAQ *BRKFLG)
 (RPAQ ADVISEDFNS)
 (RPAQ !ADVISEFLG)
 (RPAQ *TRACEN -1)
+(RPAQ *TRACING)
 (RPAQ *PRINTLEVEL 3)
 STOP
