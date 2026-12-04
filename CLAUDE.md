@@ -91,7 +91,7 @@ F2C-derived idioms you must preserve when editing:
 
 ## Lisp layer
 
-`script.2` determines what lands in `basic.img`, in this order: `basic1.lisp` (via IOTAB redirect), then READFILE of `basic2 io1 func1 debug1 debug2 edit makef`, then LOAD of `history.lisp`, then `(CURFILE CUR)` and `(SYSOUT "basic.img")`. Order matters — later files redefine earlier ones (`history.lisp` redefines LISPX and READ).
+`script.2` determines what lands in `basic.img`, in this order: `basic1.lisp` (via IOTAB redirect), then READFILE of `basic2 io1 func1 debug1 debug2 edit makef`, then LOAD of `history.lisp`, then `(CURFILE CUR)` and `(SYSOUT "basic.img")`. Order matters — later files redefine earlier ones (`history.lisp` redefines LISPX, whose top-level read goes through LISPXREAD).
 
 Not in `basic.img`, loadable on demand: `match.lisp`, `ifdo.lisp` (IF/DO WHILE/FOR),
 `struct.lisp`, `astruct.lisp`, `prolog.lisp`, `prolog2.lisp`, `quote.lisp`, `static.lisp`,

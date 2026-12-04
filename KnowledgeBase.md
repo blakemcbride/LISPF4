@@ -989,6 +989,17 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   `getpn_`, but filled from the byte at `JB` even when the window was empty or `C` was an
   array, so `(STRALLOC 3 "")` gave whatever followed; that is now refused too (a length of
   0 still accepts any `C`).
+- **History records only the top level (N31).** `history.lisp` redefined `READ` itself
+  to append every datum to `*HLIST`, so with `(HIST ON)` data a program read, each form and
+  the `STOP` of a `LOAD`ed file, and editor and break commands all became history: `(SETQ
+  D (READ))` + `(SOME DATA)`, then `(REDO)`, re-ran `(SOME DATA)`.  The wrapper is now
+  `LISPXREAD`, called only by `LISPX`'s loop; `READ` is the SUBR again (a Lisp `READ` is a
+  `FNCELL` property, so an image built before this keeps its own until it is removed with
+  `(REMPROP 'READ 'FNCELL)`).  `REDO`/`HFIX` typed at the top level are still intercepted
+  there, so they re-run the form; typed in a break or the editor they are now ordinary
+  calls.  And `REDO`/`HFIX` with no such entry returned `(INVALID PARAMETER)` as the form to
+  run -- `Undefined function INVALID`; they return `'(INVALID PARAMETER)`, a form whose
+  value is the message.
 
 ---
 
@@ -1025,7 +1036,7 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
 | `debug2.lisp` | Debugging: BREAK1, error handling |
 | `edit.lisp` | Structure editor (EDITF) |
 | `makef.lisp` | MAKEFILE package (save/load groups of functions as text) |
-| `history.lisp` | History/redo functions (redefines LISPX and READ) |
+| `history.lisp` | History/redo functions (redefines LISPX; records through LISPXREAD) |
 | `ifdo.lisp` | IF/DO WHILE/DO FOR package |
 | `match.lisp` | Pattern matching package (required by ifdo.lisp, struct.lisp) |
 | `struct.lisp` | Named data structures package |
@@ -1561,7 +1572,7 @@ The current .lisp files have been significantly enhanced from the originals in l
 | debug2 | `ADVICE-BODY` -> `ADVISE-BODY` | — | — |
 | edit | `EDITS` -> `EDITS-INT` (refactored) | `EDITF` rewritten with save/stop/ok, `EDITP`, `EDITS` wrapper added back | Original `EDITF`/`EDITP` replaced |
 | makef | `FILELST` -> `CURLIBS` | `FILECREATED`, `SYSIN`, `SYSOUT` | `OPENF`, `SOPENF`, `LOPENF`, `CLOSE-1`, `ROLLIN`, `ROLLOUT` (replaced by XCALL-based approach) |
-| history | — | Entirely new package (LISPX, READ, REDO, ??, HIST, HFIX) | — |
+| history | — | Entirely new package (LISPX, LISPX-RESET, LISPXREAD, REDO, ??, HIST, HFIX) | — |
 
 The file `editv.lisp` is an experimental file and should be ignored.
 

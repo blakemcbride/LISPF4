@@ -6,7 +6,7 @@
    (LAMBDA NIL
            (PROG NIL
                  (LISPX-RESET)
-            LOOP (PRIN0 (EVAL (READ)) T T)
+            LOOP (PRIN0 (EVAL (LISPXREAD)) T T)
                  (TERPRI)
                  (TERPRI)
                  (GO LOOP))))
@@ -19,10 +19,10 @@
                           (SETQ E *RESETLST)
                           (GO LOOP))))))
    
- (READ
+ (LISPXREAD
    (LAMBDA NIL
            (PROG (X)
-                 (SETQ X ((SUBR . READ)))
+                 (SETQ X (READ))
                  (AND (LISTP X)
                       (OR (EQ (CAR X) 'REDO) (EQ (CAR X) 'HFIX))
                       (RETURN (EVAL X)))
@@ -43,7 +43,7 @@
                  (AND (OR (NULL (NUMBERP N1))
                           (GREATERP 1 N1)
                           (GREATERP N1 LN))
-                      (RETURN '(INVALID PARAMETER)))
+                      (RETURN ''(INVALID PARAMETER)))
                  (SETQ S (CAR (NTH (CAR *HLIST) N1)))
                  (AND *HIST (TCONC *HLIST S))
                  (PRINT S)
@@ -118,7 +118,7 @@
                  (AND (OR (NULL (NUMBERP N1))
                           (GREATERP 1 N1)
                           (GREATERP N1 LN))
-                      (RETURN '(INVALID PARAMETER)))
+                      (RETURN ''(INVALID PARAMETER)))
                  [SETQ S
                        (EDITS (COPY (CAR (NTH (CAR *HLIST) N1]
                  (AND *HIST (TCONC *HLIST S))
@@ -127,7 +127,7 @@
    
  )
  (PRINT 'HISTORYFNS)
- (RPAQQ HISTORYFNS (LISPX LISPX-RESET READ REDO ?? HIST HFIX))
+ (RPAQQ HISTORYFNS (LISPX LISPX-RESET LISPXREAD REDO ?? HIST HFIX))
  (RPAQQ HISTORYCOMS (HISTORY FUNCTIONS))
  (RPAQ HISTORYGENNR 2)
  (PRINT 'HISTORYVARS)
