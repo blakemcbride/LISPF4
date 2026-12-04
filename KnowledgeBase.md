@@ -1093,6 +1093,16 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   report, `Documentation/UsersGuide.txt:430` calling `SYSFLAG 6` "unused", is left as it
   is: `Documentation/` is read-only historical material.  `SYSFLAG 6` is the truncation
   flag: `T` (the default) prints `---`/`...` graphics, `NIL` makes truncation this error.
+- **A `%` at the end of a line continues the token (N41).** `SHIFT` reads the character
+  after a `%` (`CHT` 23) and makes it type 10.  When the line ended right after the `%`,
+  `L1200` delivered the end-of-line separator (`CHT` = 0) over the pending escape, so
+  `(QUOTE AB%` / `CD)` read as `AB`: the escape silently gone, the line end still ending the
+  token.  (Before K1 the escape applied to the card's padding blank and gave `"AB "`.)  No
+  atom can hold a line end, and a string spanning one already drops it (`"abc` / `def"` is
+  `"abcdef"`), so in the token scanner (`TOKMOD`) the escape is now spent on the line end:
+  `L1200` marks it sent without delivering it, clears the pending escape and reads on, so
+  `AB%` / `CD` is `ABCD`.  The next line's first character is read normally -- a `(` there
+  still opens a list.
 
 ---
 
