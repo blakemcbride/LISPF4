@@ -1153,6 +1153,13 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   function was edited.  The code is left as it is and `Documentation/` (read-only) keeps its
   old wording: this note is the record of which one is right.  `EDITS` returns the edited
   expression and `EDITP` the property list, as documented.
+- **`RPLSTRING` tests the start before it moves (N44).** `RPLSTRING` (`L15130`) added the
+  start position to the byte offset `JB` and only then tested what was left of the length.
+  A float start of `3.0E9` comes back from `getnum_` as 2**31-1, so `JB + I - 1` overflowed
+  a signed int -- harmless (the next test went home) but undefined behaviour, reported by
+  UBSan.  `I - 1 >= IPL` is now tested first; every start past the end returns the string
+  unchanged, as before.  A float start is still truncated (`2.5` is 2), as `getnum_` does
+  for every builtin.  The case only fails on the pre-fix code under `make testdebug`.
 
 ---
 

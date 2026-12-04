@@ -3715,11 +3715,14 @@ L15130:
     if (i__ <= 0) {
 	goto L25030;
     }
-    jb += i__ - 1;
-    ipl -= i__ - 1;
-    if (ipl <= 0) {
+/*   N44: TEST THE START AGAINST THE LENGTH BEFORE MOVING JB.  A FLOAT     */
+/*   START LIKE 3.0E9 COMES BACK FROM GETNUM AS 2**31-1, AND JB + I - 1    */
+/*   OVERFLOWED (UNDEFINED BEHAVIOUR) BEFORE IPL <= 0 SENT IT HOME.        */
+    if (i__ - 1 >= ipl) {
 	goto L3080;
     }
+    jb += i__ - 1;
+    ipl -= i__ - 1;
     b_1.arg = b_1.arg3;
     if (1 != getpn_(&b_1.arg, &main, &jb2, &ipl2)) {
 	goto L25030;
