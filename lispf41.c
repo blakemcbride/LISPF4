@@ -2687,6 +2687,15 @@ L12210:
 L12220:
     i__ = 1;
 L12230:
+/*   N45: MAP AND MAPC TAKE FOUR A-STACK SLOTS (THIS ONE AND L12240'S       */
+/*   THREE), MAPCAR AND MAPLIST SIX (L12320'S THREE TOO), AND WRITE THEM    */
+/*   BEFORE THE FIRST FPUSH TESTS IP AGAINST JP.  NOT REPRODUCED: A MAP     */
+/*   FUNCTION IS REACHED THROUGH EVAL, WHICH KEEPS A 150-SLOT MARGIN, OR    */
+/*   THROUGH A CHAIN OF APPLYS, WHICH RUNS OUT OF THE JILL STACK FIRST.     */
+/*   TEST ANYWAY, AND OVERFLOW THE WAY FPUSH'S LABEL 16 DOES.               */
+    if (b_1.jp - 4 <= b_1.ip) {
+	goto L25090;
+    }
     --b_1.jp;
     b_1.stack[b_1.jp - 1] = i__;
 /*             SEQUENCE USED ALSO BY MAP, MAPCAR, MAPLIST */
@@ -2758,6 +2767,10 @@ L12300:
 L12310:
     i__ = 3;
 L12320:
+/*                                      ! N45: SEE L12230 */
+    if (b_1.jp - 6 <= b_1.ip) {
+	goto L25090;
+    }
     b_1.jp += -3;
     b_1.stack[b_1.jp + 1] = cons_(&b_1.nil, &b_1.nil);
     b_1.stack[b_1.jp] = b_1.stack[b_1.jp + 1];

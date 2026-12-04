@@ -1193,6 +1193,16 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   ways, `DREG(4) == T` for upshift and `== NIL` / `!= NIL` for the rest, so such a value was
   on for some and off for others.  It now takes `NIL` or `T` only, and the two tests agree.
   Both functions' first argument already refused a float.
+- **The `MAP` functions test the A-stack before they write it (N45, defensive).** `MAP` and
+  `MAPC` (`L12230`) take four A-stack slots and `MAPCAR` and `MAPLIST` (`L12320`) six, and
+  write them before the first `fpush_` compares `IP` with `JP`.  Not reproduced, and
+  probably unreachable: a `MAP` function is reached through `EVAL`, which keeps a 150-slot
+  margin, or through a chain of `APPLY`s, which overflows the `JILL` stack first (`Fatal
+  parameterstack overflow` at depth 353 with the default `-s`, ASan-clean at every depth),
+  and a `MAP` function cannot call itself without an `EVAL`, since it hands its function
+  one argument.  Both entries now test the room first and, short of it, go to `L25090` --
+  the `Stack overflow` that `fpush_`'s label 16 leads to.  There is no regression case:
+  nothing found can reach the test.
 
 ---
 
