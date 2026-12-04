@@ -2162,6 +2162,7 @@ L95:
     inreal = a_1.bytes / a_1.jbytes;
 /*             CALL COMPACTING GBC */
     i__ = garb_(&c__1);
+    f4_clrerr(*lun);
     dmpout_(lun, cinf, &c__1, &c__15);
     i__1 = a_1.nbmess / a_1.ibytes * a_1.maxmes;
     dmpout_(lun, b_1.imess, &c__1, &i__1);
@@ -2189,8 +2190,10 @@ L95:
     trail[0] = ROLLMAGIC;
     trail[1] = a_1.natom;
     dmpout_(lun, trail, &c__1, &c__2);
+/*   N45: SAY WHETHER THE IMAGE WAS WRITTEN; REW_ CLEARS THE ERROR FLAG.    */
+    i__ = f4_wrerr(*lun);
     rew_(lun);
-    return 0;
+    return i__;
 } /* rollou_ */
 
 #undef jpname

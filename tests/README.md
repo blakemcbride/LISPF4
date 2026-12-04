@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 158   failed: 0   known failures: 0   unexpected passes: 0
+passed: 159   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -476,6 +476,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n43-printa-array` | `PRINTA`'s output, fed to a fresh interpreter, rebuilds a `(5 2 1)` array with its integer, real and pointer elements | no `ARRAY` call; reloading stops at `AR` unbound |
 | `n44-rplstring-overflow` | `(RPLSTRING "abc" 3.0E9 "x")` and a start of 4 return `"abc"`; starts 1 and 3 replace as before; no UBSan report | under UBSan, `signed integer overflow` in `RPLSTRING` (same values otherwise) |
 | `n45-substring-name` | `OPEN0`, `XCALL 4` and `XCALL 5` take `(SUBSTRING "xsub45.txt" 2)` as a file name: the file is written, renamed and deleted | `(U NIL)`: every one refused |
+| `n45-rollout-input` | `ROLLOUT` to a unit opened for input is error 7 and leaves the file alone; to an output unit it still writes a loadable image; `SYSOUT "/dev/full"` fails (where `/dev/full` exists) | `ROLLOUT` returns 20 having written nothing; `/dev/full SAVED` |
 
 ## Variance cases
 

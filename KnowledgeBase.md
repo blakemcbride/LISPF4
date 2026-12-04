@@ -1166,6 +1166,13 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   `(OPEN0 (SUBSTRING "xfile" 2) ...)`, a rename and a delete all refused a substring name.
   It now decodes the atom through `getpn_`, as every string operation does (the dead
   `FORTRAN_LIB` branch still reads `PNP`).
+- **`ROLLOUT` fails when its writes do (N45).** `f4_write` ignores `putc`'s result, and
+  `rollou_`'s closing `rew_` (`rewind`) clears the stream's error flag, so `ROLLOUT` to a
+  unit opened for input -- or onto a full disk -- wrote nothing and returned the unit as
+  though the image were saved; `SYSOUT` then printed `SAVED`.  `rollou_` now clears the
+  flag before the first write (`f4_clrerr`), and before the rewind asks `f4_wrerr` --
+  `ferror`, then `fflush` and `ferror` again so a failure still in the buffer counts -- and
+  returns nonzero.  `ROLLOUT` makes that error 7, as G6 does for a unit that is not open.
 
 ---
 

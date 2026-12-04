@@ -1901,7 +1901,11 @@ L11060:
 	    || ! f4_isopen(*n)) {
 	goto L25000;
     }
-    rollou_(n);
+/*   N45: ... AND A UNIT THE WRITES FAILED ON (OPENED FOR INPUT, A FULL     */
+/*   DISK) IS AN ERROR TOO, NOT A SAVED IMAGE.                              */
+    if (rollou_(n) != 0) {
+	goto L25000;
+    }
     goto L998;
 
 /* SUB1 */

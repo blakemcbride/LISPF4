@@ -59,6 +59,28 @@ int	f4_isopen(int lun)
 	return f4_fp(lun) != NULL;
 }
 
+/*  N45: ROLLOUT checks that its writes landed.  F4_WRITE ignores PUTC's
+    result, so ROLLOUT to a unit opened for input -- or onto a full disk --
+    wrote nothing and answered as though the image were saved.  F4_CLRERR
+    clears the stream's error flag first; F4_WRERR, called before the final
+    REWIND (which clears it again), says whether a write failed, flushing
+    a stream that has no error so that a failure in the buffer shows too.  */
+
+void	f4_clrerr(int lun)
+{
+	FILE	*fp = f4_fp(lun);
+	if (fp)
+		clearerr(fp);
+}
+
+int	f4_wrerr(int lun)
+{
+	FILE	*fp = f4_fp(lun);
+	if (!fp || ferror(fp))
+		return 1;
+	return fflush(fp) != 0  ||  ferror(fp);
+}
+
 void	setup()
 {
 	Logical_units[5] = stdin;
