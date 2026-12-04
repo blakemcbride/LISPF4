@@ -1438,6 +1438,19 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
 - **A cell collection wrote an empty line into redirected output (P27).** `garb_`'s
   epilogue switched to `LUNUTS` for its message only after the `terpri_()` in front of
   it.  It switches first.  `tests/cases/p27-gbc-blank-line.sh`.
+- **P18, the small items.** Fixed, one commit each: `MAKEFILE` leaves a function with no
+  definition out of the `DEFINEQ` and warns (`MAKEF-FNSX`); `HFIX` answers
+  `(NOT EDITABLE)` for an atom entry instead of recording `NIL`; `NOT` is defined in
+  `BASIC2`; `IOTAB 1`/`5` refuse the terminal units the wrong way round and the `SYSATOMS`
+  unit; `ARRAY` takes a `NIL` second or third size as 0; `PROG` sets its second A-stack
+  slot to `NIL` at once.  Deliberately left: `(LOAD file T)` making `GETD` answer `NIL`
+  is how `LDFLG` suppresses the redefinition bookkeeping; the prerequisite `READFILE`
+  lines are relative to the current directory because nothing here knows a file's
+  directory; a batch `EDITS` edits in place by contract (`EDITF` depends on it);
+  `SATTACH` and `static`'s `PROGS` behave as their (thin) documentation allows; the
+  `ARGS` of a traced FSUBR's wrapper and `ADD1VAR`'s own parameter are one name each; the
+  raw `SYSERROR` SUBR cannot raise an error about its own argument without recursing,
+  and `mess_` clamps.
 
 ## File Structure
 

@@ -509,6 +509,8 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p25-image-area` | fourteen single-byte changes to `basic.img` -- three header words (a sign bit, the saved `NUMADD`) and eleven in the register area (a register, system atoms, `IOBUFF`, units, margins, a flag) -- each either load harmlessly or end with a non-zero exit, no signal, no hang, no sanitizer report | SIGSEGV at byte 1893; hangs and wild reads at the others |
 | `p28-tiny-margin` | printing a nested list, a pretty-printed `PROG` and a `CONCAT` at right margins 1 to 5 exits 0, and the next form is read correctly; no sanitizer report | under UBSan `index -3 out of bounds for type 'integer [160]'` in `prin1_` at margins 1 and 3 (silent in the release build: the write lands in `RDBUFF`) |
 | `p27-gbc-blank-line` | 3000 lines printed to a file selected with `OUTUNIT`, with cell collections on the way (`-c20000`): the file has exactly 3000 lines and none is blank | 3061 lines -- one empty line per collection |
+| `p18-lisp-items` | `MAKEFILE` of a package listing an undefined function warns `IS UNDEFINED - NOT WRITTEN`, completes, and writes no `(NOSUCHFN NIL)`; `(NOT NIL)` is `T`; `HFIX` on an atom entry says `(NOT EDITABLE)` and the history gains no `NIL` | the file defined `NOSUCHFN` as `NIL`; `Undefined function NOT`; a `NIL` history entry |
+| `p18-builtin-items` | `(ARRAY 5)` and `(ARRAY 5 2)` have sizes `(5 0 0)` and `(5 2 0)`; `(IOTAB 5 5)`, `(IOTAB 1 6)` and either with unit 4 are errors, and the proper units still select | `Illegal argument ARRAY - NIL`; `(IOTAB 5 5)` accepted and output lost |
 
 ## Variance cases
 
