@@ -1322,6 +1322,10 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   that; before, the excess was relocated into the cons-cell range.  `ROLLOUT` does not
   compact floats, so the count can include garbage -- `(RECLAIM 2)` before `SYSOUT` if an
   image must reload under a much smaller `-a`.  `tests/cases/p22-floatimg-small-a.sh`.
+- **A long fraction was lost (P24).** `ratom_` scales the fraction by `div2`, which was a
+  `real`: +Inf after 39 digits, so the fraction became 0, and Inf/Inf past 308.  It is a
+  `doublereal`, and once the fraction holds 30 significant digits further ones are read
+  but not accumulated.  `tests/cases/p24-long-fraction.lsp`.
 
 ## File Structure
 

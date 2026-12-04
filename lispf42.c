@@ -4041,7 +4041,7 @@ integer ratom_(integer *x, integer *iop)
     extern integer mkreal_(real *), cname_(const char *);
     static integer new__;
     static doublereal sum[3];
-    static real div2;
+    static doublereal div2;
 
 /* OMMON AND INTEGER DECLARATIONS */
 /* OMMON AND INTEGER DECLARATIONS END */
@@ -4322,8 +4322,18 @@ L4200:
     if (irflag == 2 && sum[0] + sum[1] == 0.f) {
 	--idigs;
     }
+/*   P24: DIV2 WAS A REAL.  AFTER 39 FRACTION DIGITS IT WAS +INF AND THE     */
+/*   WHOLE FRACTION DIVIDED AWAY TO ZERO -- PI TO 50 PLACES READ AS 3. --    */
+/*   AND PAST 308 DIGITS THE SUM WAS INF TOO, INF/INF, WHICH MKREAL CLAMPS   */
+/*   TO FLT_MAX.  IT IS A DOUBLEREAL NOW, AND ONCE THE FRACTION HOLDS 30     */
+/*   SIGNIFICANT DIGITS (LEADING ZEROS DO NOT COUNT -- AN EXPONENT MAY BRING */
+/*   THEM BACK) THE REST ARE READ BUT NOT ACCUMULATED: THEY ARE FAR BELOW    */
+/*   WHAT A REAL CAN HOLD.  DIV2 ITSELF STOPS SHORT OF OVERFLOW.             */
     if (irflag == 2) {
-	div2 *= 10.f;
+	if (sum[1] >= 1e30 || div2 >= 1e300) {
+	    goto L4110;
+	}
+	div2 *= 10.;
     }
     goto L4105;
 /*                                      END OF NUMBER */

@@ -491,6 +491,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p2-concat-gc` | `(CONCAT (MK 60))` 600 times, `UNPACK` and `PACK` of a 280-character string 600 times and `(CONCAT S3 S3)` 3000 times all equal the first result, with atom collections in between and no error; filling print-name space with kept results is still an error `ERRORSET` catches, and `CONCAT` works again afterwards | the 18th `CONCAT` returned 13510 characters for 831 and `Bignum/atom space almost exhausted` (`Atom space empty` in the shipped build) |
 | `p20-dotquote` | `(CONS (QUOTE (QUOTE A)) (QUOTE B))` prints `('A . B)`; a tail after one or two quoted elements, a string tail and the `---` mark carry no quote; quoted elements still do | `('A . 'B)`, `(A ''B . ''7)`, `('A 'B '---)` |
 | `p22-floatimg-small-a` | an image with 4000 live floats saved at `-a6000 -p20000` reloads intact at `-a6000`, `-a5000` and with a bigger `-c`/`-p`, and is refused (non-zero exit, nothing loaded) at `-a1500`, `-a3000` and `-a4000` | at `-a1500` it loaded with bignums = `-2504` and `(CAR FL)` a piece of a function body |
+| `p24-long-fraction` | pi to 50 places reads as `3.1415927`; 40-, 43- and 46-digit fractions keep their value; `2.` + 320 nines is `3.`; 44 leading zeros then `1E46` is `10.` | `3.`, `1.`, `0.`, `-2.`, `3.4028235E38` -- the fraction divided away |
 
 ## Variance cases
 
