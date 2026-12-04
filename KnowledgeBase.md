@@ -1369,6 +1369,13 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   caller's.  **A library function written with `PROG` that evaluates caller code needs
   this**; `MAPC`, `MAPCAR` and `RPT` are C and never had the problem.
   `tests/cases/p8-return-through.lsp`.
+- **A broken function saw the break loop's `COM` and `AL` (P7).** `BREAK11` evaluates the
+  function body and whatever is typed at the break inside its own `PROG`, so its locals
+  shadow the function's parameters and the globals of the same name.  The two with
+  ordinary names are now `*BRKCOM` and `*BRKAL`.  The rest (`BRKEXP`, `BRKWHEN`, `BRKFN`,
+  `BRKCOMS`, `*BRKEVAL`, `BRKRS`, `!VALUE`) keep their names and stay visible: `!VALUE` is
+  documented as readable at the break, which is why the body is not simply evaluated
+  with `EVSTK` in the caller's environment.  `tests/cases/p7-break-locals.lsp`.
 
 ## File Structure
 

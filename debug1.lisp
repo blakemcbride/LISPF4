@@ -56,9 +56,9 @@
                ((*BR1 ((SUBR . IOTAB) 1 T))
                  (*BR2 ((SUBR . IOTAB) 5 T))
                  (*BRKFLG T))
-               (RETURN (PROG (COM *BRKEVAL
+               (RETURN (PROG (*BRKCOM *BRKEVAL
                                   (*BRKFLG T)
-                                  (AL (BINDENV BRKEXP))
+                                  (*BRKAL (BINDENV BRKEXP))
                                   !VALUE
                                   (BRKRS *RESETLST))
                              (OR (BREAK-EVAL BRKWHEN)
@@ -67,12 +67,12 @@
                         BREAK11LOOP
                              (AND (NEQ *RESETLST BRKRS) (RESET-DRAIN BRKRS))
                              (PRINT (LIST BRKFN 'BROKEN))
-                        L    (SETQ COM (COM-READ BRKCOMS :))
-                             [SELECTQ COM
+                        L    (SETQ *BRKCOM (COM-READ BRKCOMS :))
+                             [SELECTQ *BRKCOM
                                [?= (OR SYSERROR
                                        (PRVARS1
                                          (*ARGLIST BRKFN)
-                                         (PRVARS (*ARGLIST BRKFN) AL]
+                                         (PRVARS (*ARGLIST BRKFN) *BRKAL]
                                (! (GO* BREAKOUT))
                                (OK (RETURN (BREAK-EVAL BRKEXP)))
                                [GO (RETURN
@@ -97,10 +97,10 @@
                                           (APPEND '(!EVAL GO) BRKCOMS)))
                                (UB (UNBREAK1 BRKFN))
                                (BR (REBREAK1 BRKFN))
-                               (BT (BREAK-BT AL))
-                               (BTV (BREAK-BT AL T))
+                               (BT (BREAK-BT *BRKAL))
+                               (BTV (BREAK-BT *BRKAL T))
                                ((LAMBDA *BRKEVAL
-                                  (PRINT (BREAK-EVAL COM]
+                                  (PRINT (BREAK-EVAL *BRKCOM]
                              (GO L))
                        (IOTAB 1 *BR1)
                        (IOTAB 5 *BR2))
