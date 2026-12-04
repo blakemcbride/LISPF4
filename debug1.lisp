@@ -6,10 +6,10 @@
   (LAMBDA (X) (CADR (GETD X))))
   
 (BREAK-BT
-  (LAMBDA (AL BTV)
-          (PRINTLEVEL
-            (PRINTLEVEL *PRINTLEVEL)
-            (MAPC (BREAK-SKIP1 (ALIST T)) 'BT-PRINT 'BREAK-SKIP))))
+  (LAMBDA (AL BTV BTRS)
+          (SETQ BTRS (PRINTLEVEL-PUSH *PRINTLEVEL))
+          (MAPC (BREAK-SKIP1 (ALIST T)) 'BT-PRINT 'BREAK-SKIP)
+          (RESET-DRAIN BTRS)))
   
 (BREAK-EVAL
   [LAMBDA (BREAK-FORM)
@@ -59,11 +59,13 @@
                (RETURN (PROG (COM *BRKEVAL
                                   (*BRKFLG T)
                                   (AL (BINDENV BRKEXP))
-                                  !VALUE)
+                                  !VALUE
+                                  (BRKRS *RESETLST))
                              (OR (BREAK-EVAL BRKWHEN)
                                  (RETURN (BREAK-EVAL BRKEXP)))
                              (IOTAB 2 (IOTAB 4))
                         BREAK11LOOP
+                             (AND (NEQ *RESETLST BRKRS) (RESET-DRAIN BRKRS))
                              (PRINT (LIST BRKFN 'BROKEN))
                         L    (SETQ COM (COM-READ BRKCOMS :))
                              [SELECTQ COM
@@ -127,14 +129,31 @@
   
 (ERRORSET
   (LAMBDA (ERRFORM ERRFLG)
-          (PROG NIL
+          (PROG ((ERRMARK *RESETLST))
                 (SETQ ERRFORM (LIST (EVAL ERRFORM)))
                 (RETURN ERRFORM)
            ERRORSET
+                (AND (NEQ *RESETLST ERRMARK) (RESET-DRAIN ERRMARK))
                 (RETURN NIL))))
   
 (ERSETQ
   (NLAMBDA (ERSETX) (ERRORSET ERSETX T)))
+  
+(PRINTLEVEL-PUSH
+  (LAMBDA (N)
+          (PROG1 *RESETLST
+                 (SETQ *RESETLST
+                       (CONS (LIST 'PRINTLEVEL (PRINTLEVEL N)) *RESETLST)))))
+  
+(RESET-DRAIN
+  (LAMBDA (RSMARK)
+          (PROG (RSE)
+                (OR (NULL RSMARK) (TAILP RSMARK *RESETLST) (RETURN))
+           LOOP (COND ((AND *RESETLST (NEQ *RESETLST RSMARK))
+                        (SETQ RSE (CAR *RESETLST))
+                        (SETQ *RESETLST (CDR *RESETLST))
+                        (ERRORSET RSE NIL)
+                        (GO LOOP))))))
   
 (HELP
   (LAMBDA (HELPX HELPY)
@@ -196,8 +215,8 @@
 (PRINT 'DEBUG1FNS)
 (RPAQQ DEBUG1FNS
        (*ARGLIST BREAK-BT BREAK-EVAL BREAK-SKIP BREAK-SKIP1 BREAK1 BREAK11 
-         BT-PRINT ERRORB ERRORN ERRORSET ERSETQ HELP KWOTE NLSETQ PRVARS 
-         PRVARS1 SYSERROR))
+         BT-PRINT ERRORB ERRORN ERRORSET ERSETQ HELP KWOTE NLSETQ 
+         PRINTLEVEL-PUSH PRVARS PRVARS1 RESET-DRAIN SYSERROR))
 (RPAQQ DEBUG1COMS DEBUG1-PACKAGE)
 (RPAQ DEBUG1GENNR 6)
 (PRINT 'DEBUG1VARS)

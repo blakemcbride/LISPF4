@@ -62,21 +62,21 @@
                  (RETURN VAL))))
   
 (EDITPR
-  [LAMBDA (X PP DEPTH)
-          (PRINTLEVEL
-            (PRINTLEVEL DEPTH)
-            (COND ((TAILP CL (CADR CTLS))
-                    (PRIN1 "--- ")
-                    [MAPC X
-                          '(LAMBDA
-                             (Y)
-                             (COND (PP (PRIN0 Y T 0)
-                                       (TERPRI)
-                                       (SPACES 4))
-                                   (T (PRIN2 Y) (SPACES 1]
-                    (PRINTL '%)))
-                  (T (COND (PP (PRIN0 X T 0) (TERPRI))
-                           (T (PRINT X])
+  [LAMBDA (X PP DEPTH EPRS)
+          (SETQ EPRS (PRINTLEVEL-PUSH DEPTH))
+          (COND ((TAILP CL (CADR CTLS))
+                  (PRIN1 "--- ")
+                  [MAPC X
+                        '(LAMBDA
+                           (Y)
+                           (COND (PP (PRIN0 Y T 0)
+                                     (TERPRI)
+                                     (SPACES 4))
+                                 (T (PRIN2 Y) (SPACES 1]
+                  (PRINTL '%)))
+                (T (COND (PP (PRIN0 X T 0) (TERPRI))
+                         (T (PRINT X)))))
+          (RESET-DRAIN EPRS])
   
 (EDITS
   (LAMBDA (S EDCOM)

@@ -13,11 +13,7 @@
    
  (LISPX-RESET
    (LAMBDA NIL
-           (PROG ((E (CAR (ERRORSET '*RESETLST NIL))))
-            LOOP (COND (E (SETQ *RESETLST (CDR E))
-                          (ERRORSET (CAR E) NIL)
-                          (SETQ E *RESETLST)
-                          (GO LOOP))))))
+           (AND (BOUNDP '*RESETLST) (RESET-DRAIN NIL))))
    
  (LISPXREAD
    (LAMBDA NIL

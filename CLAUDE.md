@@ -121,7 +121,10 @@ inner file and then silently dropped everything after that line in the outer one
 three now nest. `SYSIN`/`SYSOUT` still take unit 30; nothing nests them. A reset inside
 `READFILE`, `LOAD` or `MAKEFILE` is cleaned up too: each pushes a cleanup form on
 `*RESETLST`, and `LISPX`, which the interpreter re-enters after every reset, runs whatever
-is still pending.
+is still pending. `*RESETLST` is the general unwind list: `ERRORSET` (on an error) and the
+break loop (on `!` from an inner break) also run what was pushed inside them, through
+`RESET-DRAIN mark`; `TRACE-PRINT`, `BREAK-BT` and `EDITPR` use it, via `PRINTLEVEL-PUSH`, to
+put `PRINTLEVEL` back. Push an entry, keep the old list, and drain to it on a normal return.
 
 `SYSATOMS` defines the builtin function tables read by `init2_()` during bare startup: seven SUBR groups (SUBR0, SUBR1, SUBR11, SUBR2, SUBR3, SUBRN, FSUBR), then individual atoms, then the numbered system messages. Atoms are created in file order, and the eval loop dispatches builtins by comparing an atom's index against the group boundary registers — so **adding or reordering entries shifts every subsequent builtin's dispatch group**. `SYSATOMS` is read only during `-x` startup; existing images carry their own atom table and will not pick up the change. Regenerate from the bottom: `make realclean && make`. `init2_()` now checks every read: a
 `SYSATOMS` that runs out mid-table, or whose message section is short of `MAXMES` lines,

@@ -1213,6 +1213,21 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   back.  When it finds the `CAR` `NIL`, `ADVISE1` now also `RPLACD`s the list to `NIL`.
   `TRACE`'s second and third `ADVISE1` calls find the `CAR` set and append, and
   `READVISE` removes the property before replaying, so neither is affected.
+- **`*RESETLST` is unwound by `ERRORSET` and the break loop too (N6, secondary).**
+  `TRACE-PRINT`, `BREAK-BT` and `EDITPR` printed under `(PRINTLEVEL (PRINTLEVEL n) body)`,
+  which puts the user's `PRINTLEVEL` back only if *body* returns; an error or Ctrl-C
+  inside left it at 3 (or the editor's depth) for the rest of the session.  `*RESETLST`
+  already held cleanup forms, but only a reset ran them (`LISPX-RESET`).  Now:
+  `RESET-DRAIN mark` (`debug1.lisp`) pops and runs, each under `ERRORSET`, the entries
+  pushed since `mark` -- and does nothing if `mark` is not a tail of `*RESETLST`, so it can
+  never run an outer cleanup.  `ERRORSET` remembers `*RESETLST` on entry (`ERRMARK`) and
+  drains to it at its `ERRORSET` label; `BREAK11` does the same at `BREAK11LOOP` (`BRKRS`),
+  which `!` in an inner break reaches by `GO*`; `LISPX-RESET` is `(RESET-DRAIN NIL)`.
+  `PRINTLEVEL-PUSH n` sets the level and pushes `(PRINTLEVEL old)`, returning the mark the
+  caller drains to when it finishes normally.  `LOAD`, `READFILE` and `MAKEFILE` push
+  their entry *before* their own `ERRORSET`, so that `ERRORSET` never runs it; they restore
+  `*RESETLST` themselves, as before.  The rule for new code: push on `*RESETLST`, keep the
+  old value, and on a normal return drain to it (or restore it, having cleaned up).
 
 ---
 

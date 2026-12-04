@@ -203,21 +203,21 @@
                                        (LIST 'TRACE-PRINT (KWOTE IFN])
   
 (TRACE-PRINT
-  [LAMBDA (FN FLG)
+  [LAMBDA (FN FLG TRRS)
           (AND (GREATERP *TRACEN 15) (SETQ *TRACEN -1))
           (RPTQ *TRACEN (PROGN (PRIN1 'I) (SPACES 2)))
-          (PRINTLEVEL
-            (PRINTLEVEL *PRINTLEVEL)
-            (COND [FLG (PRIN1 "--]")
-                       (SPACES 1)
-                       (PRIN2 FN)
-                       (SPACES 1)
-                       (PRINT (PRVARS (*ARGLIST FN) (BINDENV FN]
-                  (T (PRIN1 "[--")
+          (SETQ TRRS (PRINTLEVEL-PUSH *PRINTLEVEL))
+          (COND [FLG (PRIN1 "--]")
                      (SPACES 1)
                      (PRIN2 FN)
                      (SPACES 1)
-                     (PRINT !VALUE])
+                     (PRINT (PRVARS (*ARGLIST FN) (BINDENV FN]
+                (T (PRIN1 "[--")
+                   (SPACES 1)
+                   (PRIN2 FN)
+                   (SPACES 1)
+                   (PRINT !VALUE)))
+          (RESET-DRAIN TRRS])
   
 (UNADVISE
   (NLAMBDA L (MAPCAR (OR L ADVISEDFNS) 'UNADVISE1)))
