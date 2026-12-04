@@ -1402,6 +1402,12 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   from, and `EDITS-INT` evaluates an `E` form with `(EVSTK form EDENV)`.  `EDENV` has a
   global value of 0 (the top level) for a direct call of `EDITS-INT`; `edit.lisp` gained
   an `EDITVARS` list for it.  `tests/cases/p14-editor-e.lsp`.
+- **`(F IN G)` went dead when `G` was redefined (P15).** `PUTD` (`debug2.lisp`) cleared
+  `G`'s own state but left `G`'s `NAMESCHANGED` list and the `F-IN-G` alias atoms' `ALIAS`,
+  `TRACED`, `ADVISED`, `BROKEN` properties, so `ADDINNAME` believed the substitution was
+  still in the (new) definition.  `PUTD` now clears each alias named in `NAMESCHANGED`,
+  takes it off `ADVISEDFNS`/`BROKENFNS`, and removes the list.
+  `tests/cases/p15-in-redefine.lsp`.
 
 ## File Structure
 

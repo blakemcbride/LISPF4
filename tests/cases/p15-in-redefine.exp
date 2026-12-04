@@ -1,0 +1,26 @@
+READY
+F
+G
+(F-IN-G)
+--] F-IN-G (1)
+[-- F-IN-G 2
+2
+G REDEFINED
+G
+NIL
+3
+(F-IN-G)
+--] F-IN-G (1)
+[-- F-IN-G 2
+--] F-IN-G (2)
+[-- F-IN-G 3
+3
+(F-IN-G)
+3
+(LAMBDA (Y) (F (F Y)))
+(F-IN-G)
+G REDEFINED
+G
+NIL
+6
+6
