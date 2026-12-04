@@ -1023,6 +1023,18 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   three `ADVISE1` calls -- silently left `FOO` unbroken.  `UNADVISE1` already re-breaks with
   `REBREAK1`; `ADVISE1` now does the same on its normal exit and on the no-advice exit.  The
   break then wraps the advised definition, so `UNBREAK` leaves the advice in force.
+- **`EVERY`, `SOME`, `MERGE` and `DSORT` apply the user's function outside their own
+  frame (N35).** With dynamic scope, every variable a library function binds is visible to
+  a function it calls.  These bound `X`/`FN1`/`FN2`, `A`/`B`/`COMPAREFN`/`MERGEROOT` and
+  `DATA`/`SORTTMP1`/`SORTTMP2` around the call to the user's predicate or comparison, so
+  one that used a free `X`, `A` or `B` saw the internal value: with `(SETQ X 5)`, `(EVERY
+  '(1 2 3) '(LAMBDA (Y) (LESSP Y X)))` was `LESSP - (1 2 3)`.  Like `SUBSET` and `MAPCONC`,
+  they now take `(BINDENV <first parameter>)` -- the frame they were called from -- and
+  call the user's function with `APPLYSTK` there.  `EVERY` and `SOME` take it as an
+  optional fourth argument `ENV`, so `NOTANY`/`NOTEVERY` pass their own caller's frame
+  through; `MERGE---` takes it as a fifth (`MERGE` and `DSORT` supply it; without one it
+  falls back to `APPLY*`).  The rule for any new library function that calls a
+  user-supplied function: do it with `APPLYSTK` in the caller's `BINDENV`.
 
 ---
 

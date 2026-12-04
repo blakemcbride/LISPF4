@@ -179,7 +179,7 @@
   
 (DSORT
   (LAMBDA (DATA COMPAREFN)
-          (PROG ((SORTTMP1 DATA) (SORTTMP2 (CONS)))
+          (PROG ((SORTTMP1 DATA) (SORTTMP2 (CONS)) (ENV (BINDENV DATA)))
            L2   (COND ((LISTP SORTTMP1)
                         [SETQ SORTTMP1
                               (CDR (RPLACA SORTTMP1
@@ -199,7 +199,8 @@
                      (PROGN (MERGE--- SORTTMP2
                               (CAR SORTTMP1)
                               (CADR SORTTMP1)
-                              COMPAREFN)
+                              COMPAREFN
+                              ENV)
                             [RPLACD SORTTMP1
                               (SETQ SORTTMP1
                                     (CDDR (RPLACA SORTTMP1
@@ -234,13 +235,14 @@
                         (NLISTP (CDR X])
   
 (EVERY
-  [LAMBDA (X FN1 FN2)
+  [LAMBDA (X FN1 FN2 ENV)
+          (OR ENV (SETQ ENV (BINDENV X)))
           (PROG NIL
            A    (COND ((NULL X) (RETURN T))
-                      ((APPLY FN1 (LIST (CAR X)))
+                      ((APPLYSTK FN1 (LIST (CAR X)) ENV)
                         [SETQ X
                               (COND ((NULL FN2) (CDR X))
-                                    (T (APPLY FN2 (LIST X]
+                                    (T (APPLYSTK FN2 (LIST X) ENV]
                         (GO A))
                       (T (RETURN])
   
@@ -489,16 +491,18 @@
                      (CDR B)
                      (SELECTQ COMPAREFN
                        ((T NIL) 'ALPHORDER)
-                       COMPAREFN))
+                       COMPAREFN)
+                     (BINDENV A))
                    (RPLACD (RPLACA A (CADR A)) (CDDR A))
                    (RPLACD (RPLACA B (CAR A)) (CDR A])
   
 (MERGE---
-  (LAMBDA (MERGEROOT A B COMPAREFN)
+  (LAMBDA (MERGEROOT A B COMPAREFN ENV)
           (PROG NIL
            LOOP [COND ((NLISTP A) (RETURN (RPLACD MERGEROOT B)))
                       ((NLISTP B) (RETURN (RPLACD MERGEROOT A)))
-                      [(APPLY* COMPAREFN (CAR A) (CAR B))
+                      [(COND (ENV (APPLYSTK COMPAREFN (LIST (CAR A) (CAR B)) ENV))
+                             (T (APPLY* COMPAREFN (CAR A) (CAR B))))
                         (SETQ A
                               (PROG1 (CDR A)
                                      (RPLACD MERGEROOT (RPLACD A NIL]
@@ -561,11 +565,11 @@
   
 (NOTANY
   (LAMBDA (SOMEX SOMEFN1 SOMEFN2)
-          (NULL (SOME SOMEX SOMEFN1 SOMEFN2))))
+          (NULL (SOME SOMEX SOMEFN1 SOMEFN2 (BINDENV SOMEX)))))
   
 (NOTEVERY
   (LAMBDA (EVERYX EVERYFN1 EVERYFN2)
-          (NULL (EVERY EVERYX EVERYFN1 EVERYFN2))))
+          (NULL (EVERY EVERYX EVERYFN1 EVERYFN2 (BINDENV EVERYX)))))
   
 (NTHCHAR
   [LAMBDA (X N F)
@@ -695,13 +699,14 @@
           (COND ((ZEROP X) 0) ((LESSP 0 X) 1) (T -1))))
   
 (SOME
-  [LAMBDA (X FN1 FN2)
+  [LAMBDA (X FN1 FN2 ENV)
+          (OR ENV (SETQ ENV (BINDENV X)))
           (PROG NIL
            A    (COND ((NULL X) (RETURN))
-                      ((APPLY FN1 (LIST (CAR X))) (RETURN X))
+                      ((APPLYSTK FN1 (LIST (CAR X)) ENV) (RETURN X))
                       (T [SETQ X
                                (COND ((NULL FN2) (CDR X))
-                                     (T (APPLY FN2 (LIST X]
+                                     (T (APPLYSTK FN2 (LIST X) ENV]
                          (GO A])
   
 (STREQUAL
