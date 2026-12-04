@@ -1061,6 +1061,15 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   accepted an exhausted datum only when no pattern followed (`(NULL M-P-)`), so two
   trailing min-0 segments failed; they now require `(MATCH M-P- NIL)`.  `*` and `**` still
   need at least one element.
+- **Reloading `HISTORY` keeps `*HLIST` whole (N38).** `*HLIST` is a `TCONC` pair whose
+  `CDR` must be the last cell of its `CAR`.  It was in `HISTORYVARS`, so `MAKEFILE` wrote it
+  as an `RPAQQ` of two independent lists and `LOAD` rebuilt them unshared: afterwards each
+  new entry was `TCONC`ed onto a detached cell and `??` never showed it.  `HISTORYVARS` is
+  now `(*HIST (P (OR (BOUNDP '*HLIST) (RPAQ *HLIST))))`: the session's history is not
+  written to the file, and loading the package sets `*HLIST` only when it is unbound, so a
+  reload leaves the live history (and its shared tail) alone.  The general point: an
+  `RPAQQ` cannot carry shared structure, so a variable that holds any must be initialised
+  by a `P` command instead.
 
 ---
 
