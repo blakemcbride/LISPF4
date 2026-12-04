@@ -1961,6 +1961,22 @@ integer rollin_(integer *lun)
 	}
 /* L1: */
     }
+/*   P25: THE SIGNS FIRST -- THE SIZE TESTS BELOW SUBTRACT THESE, AND A      */
+/*   NEGATIVE ONE OVERFLOWED THE SUBTRACTION BEFORE THE OLD "< 1" TEST,      */
+/*   WHICH STOOD AFTER THEM, WAS REACHED.                                    */
+    if (*natopo < 1 || *nfrepo < 1 || *jbpo < 1 || *numbpo < 1 ||
+	    *nfreto < 1 || *npnamo < 1) {
+	goto L90;
+    }
+/*   P25: NUMADD OF THE SAVING SYSTEM, FROM WHICH EVERY SMALL INTEGER IS     */
+/*   RELOCATED.  NUMADD = MAXINT - (MAXINT - NFREET - NATOM - 1) / 2, AND    */
+/*   THAT SYSTEM'S NATOM WAS AT LEAST ITS NATOMP AND AT MOST THE 200 000 000 */
+/*   MAIN ALLOWS, WHICH BOUNDS IT ON BOTH SIDES.                             */
+    if (*nfreto > a_1.maxint - 200000000 - 1
+	    || *numado < a_1.maxint - (a_1.maxint - *nfreto - *natopo - 1) / 2
+	    || *numado > a_1.maxint - (a_1.maxint - *nfreto - 200000000 - 1) / 2) {
+	goto L90;
+    }
 /*               ATOM SPACE */
     if (*natopo + 1 >= a_1.natom) {
 	goto L90;
@@ -1993,10 +2009,6 @@ integer rollin_(integer *lun)
 /*   OF 317 SINGLE-BYTE CORRUPTIONS DID IT.  ROLLIN IS ALSO CALLABLE FROM    */
 /*   LISP ON ANY UNIT, AND A SYSOUT ONTO A FULL DISK LEAVES EXACTLY THE KIND */
 /*   OF HALF-VALID FILE THIS COULD NOT SURVIVE.                              */
-    if (*natopo < 1 || *nfrepo < 1 || *jbpo < 1 || *numbpo < 1 ||
-	    *nfreto < 1 || *npnamo < 1) {
-	goto L90;
-    }
     if (*nfrepo > *nfreto || *natopo >= *nfreto || *numbpo > *npnamo + 1) {
 	goto L90;
     }
@@ -2014,7 +2026,62 @@ integer rollin_(integer *lun)
     ierr = 0;
     i__1 = a_1.nbmess / a_1.ibytes * a_1.maxmes;
     ierr |= dmpin_(lun, b_1.imess, &c__1, &i__1);
-    ierr |= dmpin_(lun, area, &c__1, &a_1.narea);
+/*   P25: I6 CHECKED THE TABLES AND LEFT THE REGISTER AREA -- THE FIRST      */
+/*   NAREA WORDS OF /B/: THE REGISTERS, THE SYSTEM ATOMS, THE UNITS, MARGINS */
+/*   AND FLAGS -- TRUSTED.  A DAMAGED ONE WAS A WILD READ OR A HANG A LITTLE */
+/*   LATER (T OUT OF RANGE SENT GARB PAST THE ATOM TABLE, IOBUFF OR A MARGIN */
+/*   SENT THE PRINTER PAST ITS BUFFER).  WHAT THIS BUILD FIXES AT START-UP   */
+/*   MUST COME BACK UNCHANGED; AN ATOM MUST BE AN ATOM; A POSITION MUST BE   */
+/*   IN ITS BUFFER.  THE REGISTERS THEMSELVES ARE CLEARED: THE IMAGE STARTS  */
+/*   WITH A RESET, WHICH CLEARS THEM ANYWAY, AND UNTIL THEN THEY ARE ROOTS.  */
+    {
+	integer k, *sa;
+	ierr |= dmpin_(lun, area, &c__1, &a_1.narea);
+	if (ierr == 0) {
+/*                                      THE VALUES INIT1 GIVES THEM; AT     */
+/*                                      START-UP ROLLIN RUNS BEFORE INIT1,  */
+/*                                      SO THERE IS NOTHING TO COMPARE WITH */
+	    if (b_1.nargs != 10 || b_1.nil != 1
+		    || b_1.iobuff != (integer) (sizeof b_1.abuff / sizeof b_1.abuff[0])
+		    || b_1.maxlun != 99
+		    || b_1.lunsys != 4 || b_1.lunins != 5 || b_1.lunuts != 6
+		    || b_1.maxpar != 3 || b_1.itabwg != 8) {
+		goto L96;
+	    }
+/*                                      A000 ... FSUBR ARE ATOMS */
+	    for (sa = &b_1.a000; sa <= &b_1.fsubr; ++sa) {
+		if (*sa < 1 || *sa > a_1.natomp) {
+		    goto L96;
+		}
+	    }
+	    if (b_1.subr0 > b_1.subr11 || b_1.subr11 > b_1.subr1
+		    || b_1.subr1 > b_1.subr2 || b_1.subr2 > b_1.subr3
+		    || b_1.subr3 > b_1.subr || b_1.subr > b_1.fsubr) {
+		goto L96;
+	    }
+	    if (b_1.lunin < 1 || b_1.lunin > b_1.maxlun
+		    || b_1.lunut < 1 || b_1.lunut > b_1.maxlun
+		    || b_1.rdpos < 1
+		    || b_1.lmargr < 1 || b_1.lmargr > b_1.margr
+		    || b_1.margr > b_1.iobuff
+		    || b_1.lmarg < 1 || b_1.lmarg > b_1.marg
+		    || b_1.marg > b_1.iobuff - 20
+		    || b_1.prtpos < 1 || b_1.prtpos > b_1.iobuff
+		    || b_1.levell < 1 || b_1.levelp < 1
+		    || b_1.abup1 < 0 || b_1.abup1 > b_1.iobuff
+		    || b_1.numgen < 0) {
+		goto L96;
+	    }
+	    for (k = 0; k < 7; ++k) {
+		if (b_1.dreg[k] != b_1.nil && b_1.dreg[k] != b_1.t) {
+		    goto L96;
+		}
+	    }
+	    for (k = 0; k < b_1.nargs; ++k) {
+		area[k] = b_1.nil;
+	    }
+	}
+    }
 /*                                      STACK IS USED PRIOR TO RESET. */
     b_1.ip = 1;
     b_1.jp = a_1.nstack + 1;
@@ -2161,6 +2228,11 @@ L91:
 /*   I6: A TABLE THAT DOES NOT DESCRIBE A LISP SYSTEM.  SEE THE NOTE ABOVE. */
 L95:
     fprintf(stderr, "Image file is corrupt (bad atom or cell table); the "
+		    "interpreter state is now incomplete.  Stopping.\n");
+    exit(1);
+/*   P25: THE REGISTER AREA DOES NOT DESCRIBE THIS SYSTEM.                   */
+L96:
+    fprintf(stderr, "Image file is corrupt (bad register area); the "
 		    "interpreter state is now incomplete.  Stopping.\n");
     exit(1);
 } /* rollin_ */

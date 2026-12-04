@@ -1418,6 +1418,19 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   -- tags are handed out from 1, so no clause owns 0 and the cut prunes every goal to its
   left in the query -- and clears `*PCUT*` when the solver returns.
   `tests/cases/p17-prolog-query-cut.sh`.
+- **`ROLLIN` trusted the register area and the saved `NUMADD` (P25).** After reading the
+  82-word area (`ARG` .. `DREG(7)`) `rollin_` now requires: `NARGS` 10, `NIL` 1, `IOBUFF`
+  160, `MAXLUN` 99, the three reserved units 4/5/6, `MAXPAR` 3, `ITABWG` 8 (the values
+  `init1_` sets; at start-up `rollin_` runs before `init1_`, so they are compared with
+  constants); every system atom `A000`..`FSUBR` inside `1..NATOMP` and the dispatch
+  boundaries in order; the units, margins and positions inside their ranges; each `DREG`
+  `NIL` or `T`.  The ten registers are set to `NIL` (the image starts with a reset, which
+  clears them anyway, and until then they are GC roots).  A failure is `Image file is
+  corrupt (bad register area)` and exit 1, like a bad table.  In the header, the sign
+  tests now come before the size tests that subtract those words, and the saved `NUMADD`
+  is bounded on both sides from `NFREET`, `NATOMP` and the 200 000 000 ceiling.  Not
+  detectable: a system atom changed to *another valid atom* -- the image is then a
+  different Lisp, and can loop.  `tests/cases/p25-image-area.sh`.
 
 ## File Structure
 
