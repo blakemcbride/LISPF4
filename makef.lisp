@@ -21,7 +21,8 @@
   
 (LOAD
   [LAMBDA (FILE LDFLG PRINTFLG)
-          (PROG ([AL (SUBST LDFLG '* '((LDFLG . *] FILENR UNIT X EOFU RS)
+          (PROG ([AL (SUBST LDFLG '* '((LDFLG . *] FILENR UNIT X EOFU RS
+                 (OLD (CAR (ERRORSET 'CURFILE NIL))))
                 (OR (SETQ FILENR (OPEN0 FILE T NIL))
                     (PROGN (PRINTL-SP "CAN NOT OPEN" FILE) (RETURN)))
                 (SETQ RS *RESETLST)
@@ -38,7 +39,10 @@
                 (INUNIT UNIT)
                 (XCALL 3 EOFU)
                 (CLOSE FILENR)
-                (COND (X (PRINTL-SP FILE '- 'LOADED) (RETURN FILE))
+                (COND (X (PRINTL-SP FILE '- 'LOADED)
+                         (AND OLD (NEQ OLD CURFILE)
+                              (PRINTL-SP "CURRENT PACKAGE NOW" CURFILE "- WAS" OLD))
+                         (RETURN FILE))
                       (T (PRINTL-SP FILE '- 'ABANDONED) (RETURN])
   
 (LOAD-LOOP

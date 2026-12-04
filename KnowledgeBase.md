@@ -1103,6 +1103,15 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   `L1200` marks it sent without delivering it, clears the pending escape and reads on, so
   `AB%` / `CD` is `ABCD`.  The next line's first character is read normally -- a `(` there
   still opens a list.
+- **`LOAD` says when it changes the current package (N42).** `FILEHEADER` calls
+  `CURFILE`, so `LOAD` leaves the loaded file's package current.  That is documented
+  (`DevelopmentProcess.txt`) and the workflow depends on it -- load a package, go on
+  defining into it, `MAKEFILE` it -- so it stays: restoring the old package would only move
+  the silent omission to the other side.  But it was silent: after `(CURFILE MYPKG)` and
+  `(LOAD "quote.lisp")`, new `DEFINEQ`s went into `QUOTEFNS` and a later `MAKEFILE` of
+  `MYPKG` left them out without a word.  `LOAD` now notes `CURFILE` on entry (through
+  `ERRORSET`: it is unbound early in the bootstrap) and, after a successful load that
+  changed it, prints `CURRENT PACKAGE NOW QUOTE - WAS MYPKG`.
 
 ---
 
