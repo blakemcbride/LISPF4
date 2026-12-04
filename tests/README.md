@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 138   failed: 0   known failures: 0   unexpected passes: 0
+passed: 139   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -450,6 +450,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n22-prolog2-vars` | a user variable `?V` works; `LISP`/`IS` forms see the caller's `D` and a local of the function that called `PQ`, not the solver's locals | `(?V 5) = (5)`, `?W = ?W`, `NO` for `(LISP (EQUAL D 10))` |
 | `n23-func1-reload` | `(LOAD "func1.lisp")` in a running image keeps `DEBUG2`'s `PUTD`, files new functions under `FUNC1` and leaves `CURFNS` alone | `(AFTER FUNC1 CURFNS NIL)`; `UNBREAK` restores the old `FOO` |
 | `n24-reset-cleanup` | a `(RESET)` inside `MAKEFILE`, `READFILE`, a nested `LOAD` and 95 `LOAD`s: settings restored, `.tmp` gone, every unit closed | `(AFTER NIL 1000000 10000 T)`, `rs.lisp.tmp` left, `CAN NOT OPEN` |
+| `n24-lispx-vars` | a top-level `E` and a function reading it free keep their value across a reset (`LISPX` binds nothing) | `(AFTER NIL NIL)` |
 | `n25-empty-or` | `(OR)` is `NIL`, at top level, through `EVAL` and in a function body; `AND`/`OR` otherwise unchanged | `Illegal argument (fsubr)  OR - NIL` |
 | `n26-rewind-reserved` | `(REWIND 4/5/6)` are refused, standard input is read once, and a user-opened unit still rewinds | the session replayed thousands of times until the timeout |
 | `n27-longline-concat` | `CONCAT`, `PACK`, `UNPACK` and `NCHARS` of a list in the middle of a 100-character pending line leave the line intact | 78 `A`s, then blanks or the packed `B`s |

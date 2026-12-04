@@ -930,14 +930,18 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   form on the global `*RESETLST` -- a `((LAMBDA ...) args...)` application with the unit,
   file name and saved settings as literal arguments -- and restores `*RESETLST` to its saved
   value when it returns (its `ERRORSET` guarantees that on an error).  `L1` re-enters `LISPX`
-  after every reset (and once at startup), and `history.lisp`'s `LISPX` first runs what is
-  still pending, newest first, each popped before it runs and each under `ERRORSET`, so a
-  reset inside a cleanup cannot loop.  The cleanups close the unit and say `ABANDONED`;
-  `MAKEFILE`'s also restores `SYSFLAG 1`/`6` and the print limits and deletes the `.tmp`.
-  `*RESETLST` is bound in `basic1.lisp`; `LISPX` reads it through `ERRORSET`, so an image
-  without the binding cannot fall into an unbound-variable loop at the top level.  A
-  consequence: calling `(LISPX)` by hand inside a `LOAD` abandons that `LOAD` -- a nested
-  `LISPX` never returns to it anyway.
+  after every reset (and once at startup), and `history.lisp`'s `LISPX` first calls
+  `LISPX-RESET`, which runs what is still pending, newest first, each popped before it
+  runs and each under `ERRORSET`, so a reset inside a cleanup cannot loop.  The cleanups
+  close the unit and say `ABANDONED`; `MAKEFILE`'s also restores `SYSFLAG 1`/`6` and the
+  print limits and deletes the `.tmp`.  `*RESETLST` is bound in `basic1.lisp`;
+  `LISPX-RESET` reads it through `ERRORSET`, so an image without the binding cannot fall
+  into an unbound-variable loop at the top level.  A consequence: calling `(LISPX)` by
+  hand inside a `LOAD` abandons that `LOAD` -- a nested `LISPX` never returns to it anyway.
+  **`LISPX` must bind no variable.** Every top-level form is evaluated inside its frame, so
+  a `PROG` local there shadows the user's global of the same name: the first version of
+  this fix kept the loop in `LISPX` with a local `E`, and a top-level `(SETQ E 5)` landed
+  in that binding and was `NIL` again after the next reset (`n24-lispx-vars`).
 - **`(OR)` is `NIL` (N25).** `AND` special-cases an empty argument list (`L18070`: `NIL`
   gives `T`), but `OR` (`L18140`) went straight to the "FSUBR arglist must be a list" check,
   so `(OR)` raised `Illegal argument (fsubr)  OR - NIL`.  It now returns at once when `ARG`

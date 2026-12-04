@@ -4,15 +4,20 @@
  (DEFINEQ
  (LISPX
    (LAMBDA NIL
-           (PROG ((E (CAR (ERRORSET '*RESETLST NIL))))
-            CLEAN (COND (E (SETQ *RESETLST (CDR E))
-                           (ERRORSET (CAR E) NIL)
-                           (SETQ E *RESETLST)
-                           (GO CLEAN)))
+           (PROG NIL
+                 (LISPX-RESET)
             LOOP (PRIN0 (EVAL (READ)) T T)
                  (TERPRI)
                  (TERPRI)
                  (GO LOOP))))
+   
+ (LISPX-RESET
+   (LAMBDA NIL
+           (PROG ((E (CAR (ERRORSET '*RESETLST NIL))))
+            LOOP (COND (E (SETQ *RESETLST (CDR E))
+                          (ERRORSET (CAR E) NIL)
+                          (SETQ E *RESETLST)
+                          (GO LOOP))))))
    
  (READ
    (LAMBDA NIL
@@ -122,7 +127,7 @@
    
  )
  (PRINT 'HISTORYFNS)
- (RPAQQ HISTORYFNS (LISPX READ REDO ?? HIST HFIX))
+ (RPAQQ HISTORYFNS (LISPX LISPX-RESET READ REDO ?? HIST HFIX))
  (RPAQQ HISTORYCOMS (HISTORY FUNCTIONS))
  (RPAQ HISTORYGENNR 2)
  (PRINT 'HISTORYVARS)
