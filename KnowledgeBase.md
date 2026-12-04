@@ -1344,6 +1344,15 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   `LOAD` said `ABANDONED` and nothing else.  Errors in the file's forms were always
   printed (they run under `EVALA`, outside that binding).
   `tests/cases/p9-read-exhaust.sh`.
+- **No file write was checked (P23).** `auxillary.c` keeps a per-unit `wr_failed` flag:
+  set when a `putc` fails or when the flush that `f4_rewind` and `f4_close` perform fails
+  (the flag has to be separate from the stream's, because `rewind` clears that and
+  `MAKEFILE` rewinds before it closes); cleared by `f4_open`.  `f4_close` closes the unit
+  regardless and returns 2 if anything was lost, `(XCALL 2 n)` then answers `NIL`, and
+  `MAKEFILE` checks its `CLOSE`: `CAN NOT WRITE <file>.tmp`, `ABANDONED`, the temporary
+  deleted and the previous file untouched -- which is what N14's write-then-rename was
+  for.  Other output written with `OUTUNIT` is as safe as its caller's check of `CLOSE`.
+  `tests/cases/p23-makefile-full.sh`.
 
 ## File Structure
 

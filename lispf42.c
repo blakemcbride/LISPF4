@@ -7118,12 +7118,17 @@ L2000:
 #else
     i__1 = f4_close(a1);
 #endif
-    if (i__1 != 0) {
-	goto L10000;
-    }
 /*                                      ! N15: A CLOSED UNIT CANNOT END A READ */
+/*                                      ! (P23: ALSO WHEN THE CLOSE COMPLAINS; */
+/*                                      ! THE UNIT IS CLOSED EITHER WAY)       */
     if (a1 == rd_eofunit) {
 	rd_eofunit = 0;
+    }
+/*   P23: F4_CLOSE ANSWERS 2 WHEN SOMETHING WRITTEN TO THE UNIT NEVER        */
+/*   REACHED THE FILE -- A FULL DISK, A UNIT OPENED FOR INPUT.  THE UNIT IS  */
+/*   CLOSED, AND THE VALUE IS NIL SO THE CALLER CAN TELL; MAKEFILE DOES.     */
+    if (i__1 != 0) {
+	goto L10000;
     }
     ret_val = *x;
     return ret_val;

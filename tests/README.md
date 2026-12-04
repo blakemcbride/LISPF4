@@ -495,6 +495,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p26-quote-paren` | `(A ')` reads as `(A 'NIL)` and the list closes, nested and inside `[ ]` too; `(A '])`, `'B` and `'(B)` as before; the forms after it are evaluated | the list never closed: every following form was swallowed and the session ended at `EOF read from standard input` |
 | `p11-mapcar-nonlist` | `MAPCAR`/`MAPLIST` of an atom, a number, a string or `NIL` is `NIL`; of `(1 2 . 3)` is a proper two-element list; ordinary and stepped calls, `MAP` and `MAPC` unchanged | `FOO`, `5`, `"abc"`, `(2 3 . 3)` -- the argument or its tail came back as the value |
 | `p9-read-exhaust` | a 4000-float list typed at the top level is `Bignum space empty. 0 returned` / `READ - NIL`; in a `LOAD`ed file the same message precedes `ABANDONED`; `LOAD` of a file ending inside a form says `End of file inside a form`; the session carries on each time | `Bignum/atom space almost exhausted` blaming `SETQ - (AND (LISTP X) ...` (a line of `LISPX`); `LOAD` printed only `ABANDONED` in both file cases |
+| `p23-makefile-full` | under a 4-block file-size limit `MAKEFILE` says `CAN NOT WRITE` and `ABANDONED`, the previous `ed.lisp` is byte-for-byte intact and no `.tmp` is left; closing a unit on `/dev/full` answers `NIL`, a good one its unit | `MAKEFILE EDIT COMPLETE.` with `ed.lisp` replaced by a 2048-byte fragment |
 
 ## Variance cases
 

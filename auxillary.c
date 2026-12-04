@@ -91,6 +91,9 @@ void	setup()
     failed reopen silently closed the file the unit already had, leaving the
     caller with a unit that reports "not open" and no way back.  */
 
+static	char	wr_failed[F4_MAXLUN];	/*  P23: see F4_CLOSE  */
+static	char	wr_mode[F4_MAXLUN];	/*  the unit was opened for writing  */
+
 int	f4_open(int lun, char *file, char *mode)
 {
 	FILE	*fp;
@@ -102,18 +105,35 @@ int	f4_open(int lun, char *file, char *mode)
 	if (Logical_units[lun])
 		fclose(Logical_units[lun]);
 	Logical_units[lun] = fp;
+	wr_failed[lun] = 0;
+	wr_mode[lun] = strpbrk(mode, "wa+") != NULL;
 	return 0;
 }
 
+/*  P23: nothing checked a write.  F4_WRITE_CHAR, F4_WRITE and F4_WRITE_LF
+    ignored PUTC, F4_CLOSE ignored FCLOSE, and REWIND -- which MAKEFILE calls
+    before it closes -- clears the stream's error flag, so even FERROR at
+    close time would have said nothing.  On a full disk MAKEFILE printed
+    COMPLETE. and renamed a truncated file over the good one, which is the
+    very thing N14's write-then-rename was for.  WR_FAILED is a per-unit flag
+    that survives REWIND: set when a PUTC, or the flush REWIND and close do,
+    fails; cleared when the unit is opened.  F4_CLOSE closes the unit either
+    way and returns 2 when anything written to it was lost.  */
+
 int	f4_close(int lun)
 {
+	int	bad = 0;
+
 	if (lun < 0  ||  lun >= F4_MAXLUN)
 		return 1;
 	if (Logical_units[lun]) {
-		fclose(Logical_units[lun]);
+		bad = wr_failed[lun]  ||  ferror(Logical_units[lun]);
+		if (fclose(Logical_units[lun]) != 0)
+			bad = 1;
 		Logical_units[lun] = NULL;
+		wr_failed[lun] = 0;
 	}
-	return 0;
+	return bad ? 2 : 0;
 }
 
 /*  End-of-line / end-of-file state, per logical unit.  A single global was
@@ -208,7 +228,8 @@ int	f4_write_char(int lun, const integer *ch)
 
 	if (!fp)
 		return 1;
-	putc((int) (*ch & 0xFF), fp);
+	if (putc((int) (*ch & 0xFF), fp) == EOF)
+		wr_failed[lun] = 1;
 	return 0;
 }
 
@@ -263,6 +284,9 @@ int	f4_rewind(int lun)
 	FILE	*fp = f4_fp(lun);
 	if (!fp)
 		return 1;
+/*  P23: REWIND flushes, and then clears the error flag  */
+	if (wr_mode[lun]  &&  (fflush(fp) != 0  ||  ferror(fp)))
+		wr_failed[lun] = 1;
 	rewind(fp);
 	return 0;
 }
@@ -272,11 +296,11 @@ int	f4_write(int lun, char *v, int n)
 	FILE	*fp = f4_fp(lun);
 	if (!fp)
 		return 1;
-	putc(v[0], fp);
+	if (putc(v[0], fp) == EOF)
+		wr_failed[lun] = 1;
 	if (n == 4) {
-		putc(v[1], fp);
-		putc(v[2], fp);
-		putc(v[3], fp);
+		if (putc(v[1], fp) == EOF  ||  putc(v[2], fp) == EOF  ||  putc(v[3], fp) == EOF)
+			wr_failed[lun] = 1;
 	}
 	return 0;
 }
@@ -286,7 +310,8 @@ int	f4_write_lf(int lun)
 	FILE	*fp = f4_fp(lun);
 	if (!fp)
 		return 1;
-	putc('\n', fp);
+	if (putc('\n', fp) == EOF)
+		wr_failed[lun] = 1;
 	return 0;
 }
 
