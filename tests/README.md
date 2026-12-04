@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 207   failed: 0   known failures: 0   unexpected passes: 0
+passed: 208   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -567,6 +567,13 @@ labels of `MINUS`/`ABS`/`FIX`/`REMAINDER`, `SPACES`, `PRINTDEF` with a left marg
 `BRKCOMS` values not printed, `UB`, and `DEFINE` unbreaking. `u6` gained `(LOAD file 'PROP)`
 and `u7` the two `DO FOR` points. `p21-pp-number` plants its numeric "definition" with
 `PUTPROP` now that `PUTD` refuses one; `u2`, `u4`, `u5` and `f1-substring` changed lines.
+
+`u15-ilisp-b` covers the group B functions added to `ilisp.lisp`: the list and definition
+helpers (`COUNT`, `LDIFFERENCE`, `EQMEMB`, `PUTDQ?`, `MOVD?`, `RESETVARS`, `DSUBLIS`, the
+`F` aliases, `ERRORX`), floating and bitwise arithmetic, the mathematical functions and
+their domain errors, `RAND`/`RANDSET` (a fixed seed gives a fixed sequence), and the
+character functions (`CHCON`, `CHARACTER`, `PACKC`, `L-CASE`, `U-CASE`). With it `n1` and
+`n4` were re-tuned again and `p1-read-gc` went from `-a1100 -p2500` to `-a1300 -p2700`.
 
 With them, `p13-editor-checks` gained a `NOT FOUND` (an `R` that replaces nothing), `u1`
 and `u4` changed a line each (`(RI 2 -1)` is now a position from the end; `BROKENFNS` is

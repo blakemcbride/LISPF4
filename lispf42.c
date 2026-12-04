@@ -7094,6 +7094,9 @@ integer xcall_(integer *fn, integer *x)
 	case 5:  goto L5000;
 	case 6:  goto L6000;
 	case 7:  goto L7000;
+	case 8:  goto L8000;
+	case 9:  goto L8000;
+	case 10:  goto L9000;
     }
     goto L10000;
 L1000:
@@ -7353,6 +7356,124 @@ L7000:
 	ret_val = mkreal_(&rr);
     }
     return ret_val;
+/*   XCALL 8 (OP X Y): THE MATHEMATICAL FUNCTIONS, VALUE A REAL.              */
+/*   XCALL 9 (OP A B): INTEGER OPERATIONS, VALUE AN INTEGER.                  */
+/*   BOTH ANSWER NIL FOR A BAD ARGUMENT OR A RESULT OUT OF RANGE.  Y AND B    */
+/*   MAY BE LEFT OUT.                                                         */
+L8000:
+    {
+	extern doublereal gtreal_(integer *, integer *);
+	extern integer mkreal_(real *), mknum_(integer *);
+	integer dummy, n, v[3];
+	doublereal d[3], br;
+	real rr;
+	a1 = *x;
+	for (n = 0; n < 3; ++n) {
+	    d[n] = 0.;
+	    v[n] = 0;
+	    if (a1 <= a_1.natom || a1 > a_1.nfreet) {
+		continue;
+	    }
+	    a2 = carcdr_1.car[a1 - 1];
+	    a1 = carcdr_1.cdr[a1 - 1];
+	    if (a2 <= a_1.nfreet || a2 > a_1.maxint) {
+		goto L10000;
+	    }
+	    v[n] = getnum_(&a2);
+	    d[n] = a2 > a_1.bignum ? (doublereal) v[n] : gtreal_(&a2, &dummy);
+	}
+	if (*fn == 9) {
+	    long long r;
+	    unsigned int u = (unsigned int) v[1];
+	    switch (v[0]) {
+		case 1:  r = v[1] & v[2];  break;
+		case 2:  r = v[1] | v[2];  break;
+		case 3:  r = v[1] ^ v[2];  break;
+/*                                      4: ARITHMETIC SHIFT, 5: LOGICAL.      */
+		case 4:
+		    if (v[2] >= 0) {
+			r = v[2] > 31 ? 0 : (long long) ((unsigned long long) (long long) v[1] << v[2]);
+		    } else {
+			r = v[2] < -31 ? (v[1] < 0 ? -1 : 0) : (v[1] >> -v[2]);
+		    }
+		    break;
+		case 5:
+		    if (v[2] >= 0) {
+			r = v[2] > 31 ? 0 : (integer) (u << v[2]);
+		    } else {
+			r = v[2] < -31 ? 0 : (integer) (u >> -v[2]);
+		    }
+		    break;
+/*                                      6: NEXT STATE OF THE RANDOM GENERATOR */
+		case 6:
+		    r = (long long) (((unsigned long long) u * 1103515245ULL + 12345ULL)
+			    & 0x1fffffffULL);
+		    break;
+		default:  goto L10000;
+	    }
+	    if (r > 2147483647LL || r < -2147483647LL) {
+		goto L10000;
+	    }
+	    dummy = (integer) r;
+	    return mknum_(&dummy);
+	}
+/*                                      OP + 20: THE ANGLE IS IN DEGREES.     */
+	n = v[0] > 20;
+	if (n) {
+	    v[0] -= 20;
+	    if (v[0] >= 4 && v[0] <= 6) {
+		d[1] *= 3.14159265358979323846 / 180.;
+	    }
+	}
+	switch (v[0]) {
+	    case 1:  br = sqrt(d[1]);  break;
+	    case 2:  br = log(d[1]);  break;
+	    case 3:  br = exp(d[1]);  break;
+	    case 4:  br = sin(d[1]);  break;
+	    case 5:  br = cos(d[1]);  break;
+	    case 6:  br = tan(d[1]);  break;
+	    case 7:  br = asin(d[1]);  break;
+	    case 8:  br = acos(d[1]);  break;
+	    case 9:  br = atan(d[1]);  break;
+	    case 10:  br = atan2(d[1], d[2]);  break;
+	    default:  goto L10000;
+	}
+	if (n && v[0] >= 7) {
+	    br *= 180. / 3.14159265358979323846;
+	}
+	if (br != br || br > 3.0e38 || br < -3.0e38) {
+	    goto L10000;
+	}
+	rr = (real) br;
+	return mkreal_(&rr);
+    }
+/*   XCALL 10 X: A NUMBER IS A CHARACTER CODE, THE VALUE THE ONE-CHARACTER    */
+/*   ATOM (NOT UPSHIFTED, WHATEVER SYSFLAG SAYS); A LITERAL ATOM OR STRING    */
+/*   GIVES THE CODE OF ITS FIRST CHARACTER, NIL IF IT HAS NONE.               */
+L9000:
+    {
+	extern integer matom_(integer *), getpn_(integer *, integer *, integer *,
+		integer *), mknum_(integer *);
+	integer main, jb, ipl, ich, one = 1, save;
+	if (*x > a_1.nfreet && *x <= a_1.maxint) {
+	    ich = getnum_(x);
+	    if (ich < 1 || ich > 255) {
+		goto L10000;
+	    }
+	    b_1.abuff[0] = ich | 0x20202000;
+	    save = b_1.dreg[3];
+	    b_1.dreg[3] = b_1.nil;
+	    ret_val = matom_(&one);
+	    b_1.dreg[3] = save;
+	    return ret_val;
+	}
+	if (getpn_(x, &main, &jb, &ipl) < 0 || ipl < 1) {
+	    goto L10000;
+	}
+	getch_(b_1.pname, &ich, &jb);
+	ich &= 0xFF;
+	return mknum_(&ich);
+    }
 L10000:
     ret_val = b_1.nil;
     return ret_val;

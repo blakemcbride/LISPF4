@@ -1676,6 +1676,38 @@ fixed and why the others were not.  Case `u14-edge-cases`.
 - **Withdrawn:** `SUBSTRING` answering NIL for an empty result -- `m8-substring` and
   `n30-chtab-substring` rely on the empty string, which Bugs-08 M8 chose to keep.
 
+### Fifteenth pass: missing functions, groups B1-B3 (2026-12-04)
+
+`.blake/MissingFunctionality.md`, the language-core, arithmetic and atom/string tables,
+plus the character-code functions of A2.  All in `ilisp.lisp`; case `u15-ilisp-b`.
+
+- **`(XCALL 8 (op x y))`** is the mathematical library, value a real: op 1 `sqrt`, 2 `log`,
+  3 `exp`, 4-6 `sin` `cos` `tan`, 7-9 `asin` `acos` `atan`, 10 `atan2(x, y)`.  Add 20 to
+  the op and the angle is in degrees; the conversion is done in double precision in C,
+  because doing it in Lisp reals made `(COS 60)` .49999997.  NIL for a non-number, an
+  unknown op, or a result that is not a number.  `MATHFN` turns that NIL into error 7
+  naming the caller.
+- **`(XCALL 9 (op a b))`** is integer work, value an integer: 1 and, 2 or, 3 xor, 4
+  arithmetic shift (negative count = right), 5 logical shift on 32 bits, 6 the next state
+  of `RAND`'s generator (a 29-bit linear congruential step).  `LOGOP` folds a list through
+  it.  The state is 29 bits, not 31, on purpose: an integer above `ISMALL` is stored as a
+  single-precision real (`mknum_`), which would drop the low bits of the state.  The same
+  limit applies to every result here; a value past `ISMALL` comes back rounded.
+- **`(XCALL 10 x)`**: a number is a character code and the value is that one-character
+  atom, made with the upshift flag (`DREG(4)`, `SYSFLAG 4`) off for the call; an atom or
+  string gives the code of its first character.  `CHCON` walks `SUBSTRING`s through it.
+  `PACK` goes through `matom_`, which upshifts when the flag is on, so `PACKC` turns
+  `SYSFLAG 4` off around its `PACK`; `L-CASE` relies on that.
+- **`CHARACTER`** answers the number for codes 48-57, as `PACK` would.
+- **The `F` names and `GETATOMVAL`/`SETATOMVAL`/`FCHARACTER`/`DCHCON`** are copies made by
+  a `MOVD` loop at the end of `ilisp.lisp` (and as a `P` entry in `ILISPVARS`, so
+  `MAKEFILE` writes it back).  They are not in `ILISPFNS`.
+- **`RESETVARS`** builds `(RESETLST (RESETSAVE var form) ... (PROG NIL . body))`.
+- Tests moved by the larger image: `n1`/`n4` re-tuned, and `p1-read-gc` runs its atom
+  half at `-a1300 -p2700` (was `-a1100 -p2500`; the image now holds about 1,120 atoms).
+- Not done from these tables: `RETFROM`/`RETEVAL`, the `MACRO` property, hash arrays,
+  octal input and `RADIX`, `GNC`/`GLC`, `MAKEBITTABLE`.
+
 ## File Structure
 
 ### C Source Files (the working code)

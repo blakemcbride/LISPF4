@@ -1037,6 +1037,46 @@ More Interlisp functions (ilisp.lisp, part of basic.img)
    (RESETLST form ...) with (RESETSAVE ...)  changed, and put it back however
                           the form ends
 
+   NILL                   always NIL
+   (COUNT x)              the number of list cells in x, at all levels
+   (LDIFFERENCE x y)      the elements of x that are not in y
+   (EQMEMB x y)           x is EQ to y, or a member of it
+   (PUTDQ? fn def)  (MOVD? from to)      define only if undefined
+   GETATOMVAL SETATOMVAL  the same as GETTOPVAL and SETTOPVAL
+   (RESETVARS (var (var form) ...) e1 ...)   a PROG whose variables are
+                          top-level values, put back however it ends
+   (DSUBLIS alst expr)    SUBLIS, changing expr itself
+   FMEMB FASSOC FLAST FLENGTH FNTH FRPLACA FRPLACD FRPLNODE FRPLNODE2
+   FGETD FRPTQ            the same as the names without the F
+   (ERRORX (n x))         signal error number n (a LISPF4 number) about x
+   FPLUS FTIMES FDIFFERENCE FMINUS FQUOTIENT FREMAINDER FMIN FMAX
+   FGTP FGREATERP FLESSP  floating arithmetic
+   (SMALLP x)  (GCD x y)
+   LOGAND LOGOR LOGXOR    bitwise, any number of arguments
+   (LSH n m) (RSH n m)    arithmetic shifts;  LLSH and LRSH are logical,
+                          on 32 bits.  An integer too large to be a small
+                          integer (see the start-up line) is kept as a
+                          real in LISPF4, so only its top 24 bits are exact.
+   SQRT LOG ANTILOG       real results;  an argument out of range is an error
+   (SIN x radiansflg)  COS TAN           x in degrees unless radiansflg
+   (ARCSIN x radiansflg)  ARCCOS ARCTAN  (ARCTAN2 y x radiansflg)
+   (RAND lower upper)     a random number in the range:  an integer if both
+                          are integers.  (RANDSET x):  NIL reads the state,
+                          T sets it from the clock, a number sets it.
+   (PACK* x1 ... xn)      PACK of its arguments
+   (SUBATOM x n m)        MKATOM of SUBSTRING
+   (STRPOSL a str start neg)  position of the first character of str that
+                          is (or with neg, is not) in the list a
+   (MAPATOMS fn)          apply fn to every atom
+   (CHCON x)              the list of character codes of x;  CHCON1 the first
+   (CHARACTER n)          the character with code n;  FCHARACTER the same
+   (PACKC codes)          the atom with those character codes
+   (L-CASE x flg)         lower case (flg: first letter a capital)
+   (U-CASE x)  (U-CASEP x)    upper case;  has x no lower-case letters
+                          Atoms, strings and lists of them.  CHARACTER,
+                          PACKC and L-CASE make the atom exactly as asked,
+                          even when input is being shifted to upper case.
+
 Smaller points
 
    DFNFLG controls what defining an already defined function does:

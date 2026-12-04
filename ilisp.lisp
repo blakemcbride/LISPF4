@@ -286,6 +286,271 @@
                       (T (SPACES (DIFFERENCE POS P))))
                 (AND FILE (OUTUNIT FILE))
                 (RETURN NIL))))
+(ANTILOG
+  (LAMBDA (X) (MATHFN 3 X NIL 'ANTILOG)))
+
+(ARCCOS
+  (LAMBDA (X RADIANSFLG)
+          (MATHFN (COND (RADIANSFLG 8) (T 28)) X NIL 'ARCCOS)))
+
+(ARCSIN
+  (LAMBDA (X RADIANSFLG)
+          (MATHFN (COND (RADIANSFLG 7) (T 27)) X NIL 'ARCSIN)))
+
+(ARCTAN
+  (LAMBDA (X RADIANSFLG)
+          (MATHFN (COND (RADIANSFLG 9) (T 29)) X NIL 'ARCTAN)))
+
+(ARCTAN2
+  (LAMBDA (Y X RADIANSFLG)
+          (MATHFN (COND (RADIANSFLG 10) (T 30)) Y X 'ARCTAN2)))
+
+(CASECONV
+  (LAMBDA (X LO FLG)
+          (COND ((LISTP X)
+                  (MAPCAR X (FUNCTION (LAMBDA (Y) (CASECONV Y LO FLG)))))
+                ((OR (NULL X) (NUMBERP X)) X)
+                (T (PROG (L R)
+                         (SETQ L (CHCON X))
+                         (SETQ R
+                               (MAPCAR L
+                                       (FUNCTION
+                                         (LAMBDA (C)
+                                                 (PROG1 (COND ((AND LO (NULL FLG) (GREATERP C 64) (LESSP C 91))
+                                                                (PLUS C 32))
+                                                              ((AND (OR FLG (NULL LO))
+                                                                    (GREATERP C 96)
+                                                                    (LESSP C 123))
+                                                                (DIFFERENCE C 32))
+                                                              (T C))
+                                                        (SETQ FLG NIL))))))
+                         (RETURN (COND ((STRINGP X)
+                                         (APPLY 'CONCAT (MAPCAR R '(LAMBDA (C) (XCALL 10 C)))))
+                                       (T (PACKC R)))))))))
+
+(CHARACTER
+  (LAMBDA (N)
+          (COND ((AND (FIXP N) (GREATERP N 47) (LESSP N 58)) (DIFFERENCE N 48))
+                (T (OR (AND (NUMBERP N) (XCALL 10 N)) (SYSERROR 7 'CHARACTER N NIL))))))
+
+(CHCON
+  (LAMBDA (X FLG)
+          (PROG (R (I (NCHARS (SETQ X (MKSTRING X)))))
+           LP   (COND ((ZEROP I) (RETURN R)))
+                (SETQ R (CONS (XCALL 10 (SUBSTRING X I I)) R))
+                (SETQ I (SUB1 I))
+                (GO LP))))
+
+(CHCON1
+  (LAMBDA (X) (XCALL 10 (COND ((NUMBERP X) (MKSTRING X)) (T X)))))
+
+(COS
+  (LAMBDA (X RADIANSFLG)
+          (MATHFN (COND (RADIANSFLG 5) (T 25)) X NIL 'COS)))
+
+(COUNT
+  (LAMBDA (X)
+          (PROG ((N 0))
+           LP   (COND ((NLISTP X) (RETURN N)))
+                (SETQ N (PLUS N 1 (COUNT (CAR X))))
+                (SETQ X (CDR X))
+                (GO LP))))
+
+(DSUBLIS
+  (LAMBDA (ALST EXPR)
+          (PROG (P)
+                (COND ((NLISTP EXPR)
+                        (RETURN (COND ((AND EXPR (SETQ P (ASSOC EXPR ALST))) (CDR P))
+                                      (T EXPR)))))
+                (RPLACA EXPR (DSUBLIS ALST (CAR EXPR)))
+                (RPLACD EXPR (DSUBLIS ALST (CDR EXPR)))
+                (RETURN EXPR))))
+
+(EQMEMB
+  (LAMBDA (X Y) (COND ((EQ X Y) T) ((AND (LISTP Y) (MEMB X Y)) T))))
+
+(ERRORX
+  (LAMBDA (ERXM) (SYSERROR (CAR ERXM) NIL (CADR ERXM) NIL)))
+
+(FDIFFERENCE
+  (LAMBDA (X Y) (DIFFERENCE (FLOAT X) Y)))
+
+(FMAX
+  (LAMBDA L (FLOAT (APPLY 'MAX L))))
+
+(FMIN
+  (LAMBDA L (FLOAT (APPLY 'MIN L))))
+
+(FMINUS
+  (LAMBDA (X) (FLOAT (MINUS X))))
+
+(FPLUS
+  (LAMBDA L (FLOAT (APPLY 'PLUS (CONS 0.0 L)))))
+
+(FQUOTIENT
+  (LAMBDA (X Y) (QUOTIENT (FLOAT X) Y)))
+
+(FREMAINDER
+  (LAMBDA (X Y)
+          (SETQ X (FLOAT X))
+          (DIFFERENCE X (TIMES Y (FLOAT (FIX (QUOTIENT X Y)))))))
+
+(FTIMES
+  (LAMBDA L (FLOAT (APPLY 'TIMES (CONS 1.0 L)))))
+
+(GCD
+  (LAMBDA (X Y)
+          (PROG (R)
+                (SETQ X (ABS (FIX X)))
+                (SETQ Y (ABS (FIX Y)))
+           LP   (COND ((ZEROP Y) (RETURN X)))
+                (SETQ R (REMAINDER X Y))
+                (SETQ X Y)
+                (SETQ Y R)
+                (GO LP))))
+
+(L-CASE
+  (LAMBDA (X FLG) (CASECONV X T FLG)))
+
+(LDIFFERENCE
+  (LAMBDA (X Y)
+          (PROG (R)
+           LP   (COND ((NLISTP X) (RETURN (DREVERSE R))))
+                (OR (MEMBER (CAR X) Y) (SETQ R (CONS (CAR X) R)))
+                (SETQ X (CDR X))
+                (GO LP))))
+
+(LLSH
+  (LAMBDA (N M) (LOGOP 5 (LIST M) N 'LLSH)))
+
+(LOG
+  (LAMBDA (X) (MATHFN 2 X NIL 'LOG)))
+
+(LOGAND
+  (LAMBDA L (LOGOP 1 L -1 'LOGAND)))
+
+(LOGOP
+  (LAMBDA (OP L V FN)
+          (PROG NIL
+           LP   (COND ((NULL L) (RETURN V)))
+                (SETQ V
+                      (OR (AND (NUMBERP V)
+                               (NUMBERP (CAR L))
+                               (XCALL 9 (LIST OP (FIX V) (FIX (CAR L)))))
+                          (SYSERROR 7 FN (COND ((NUMBERP V) (CAR L)) (T V)) NIL)))
+                (SETQ L (CDR L))
+                (GO LP))))
+
+(LOGOR
+  (LAMBDA L (LOGOP 2 L 0 'LOGOR)))
+
+(LOGXOR
+  (LAMBDA L (LOGOP 3 L 0 'LOGXOR)))
+
+(LRSH
+  (LAMBDA (N M) (LOGOP 5 (LIST (MINUS M)) N 'LRSH)))
+
+(LSH
+  (LAMBDA (N M) (LOGOP 4 (LIST M) N 'LSH)))
+
+(MAPATOMS
+  (LAMBDA (FN) (MAPC (OBLIST) FN)))
+
+(MATHFN
+  (LAMBDA (OP X Y FN)
+          (OR (AND (NUMBERP X) (XCALL 8 (COND (Y (LIST OP X Y)) (T (LIST OP X)))))
+              (SYSERROR 7 FN X NIL))))
+
+(MOVD?
+  (LAMBDA (FROM TO COPYFLG)
+          (COND ((GETD TO) NIL) (T (MOVD FROM TO COPYFLG)))))
+
+(NILL
+  (LAMBDA L NIL))
+
+(PACK*
+  (LAMBDA L (PACK L)))
+
+(PACKC
+  (LAMBDA (L)
+          (PROG (F)
+                (SETQ F (SYSFLAG 4))
+                (SYSFLAG 4 NIL)
+                (SETQ L (PACK (MAPCAR L 'CHARACTER)))
+                (SYSFLAG 4 F)
+                (RETURN L))))
+
+(PUTDQ?
+  (NLAMBDA (FN DEF) (COND ((GETD FN) NIL) (T (PUTD FN DEF) FN))))
+
+(RAND
+  (LAMBDA (LOWER UPPER)
+          (PROG (R)
+                (SETQ RANDSTATE (XCALL 9 (LIST 6 RANDSTATE)))
+                (SETQ R (QUOTIENT RANDSTATE 536870912.0))
+                (RETURN (COND ((AND (FIXP LOWER) (FIXP UPPER))
+                                (PLUS LOWER
+                                      (FIX (TIMES R (ADD1 (DIFFERENCE UPPER LOWER))))))
+                              (T (PLUS LOWER (TIMES R (DIFFERENCE UPPER LOWER)))))))))
+
+(RANDSET
+  (LAMBDA (X)
+          (COND ((EQ X T) (SETQ RANDSTATE (REMAINDER (ABS (CLOCK 0)) 536870909)))
+                ((FIXP X) (SETQ RANDSTATE X)))
+          RANDSTATE))
+
+(RESETVARS
+  (NLAMBDA RESETX
+           (EVAL (CONS 'RESETLST
+                       (NCONC (MAPCAR (CAR RESETX)
+                                      (FUNCTION
+                                        (LAMBDA (V)
+                                                (COND ((LISTP V) (CONS 'RESETSAVE V))
+                                                      (T (LIST 'RESETSAVE V NIL))))))
+                              (LIST (CONS 'PROG (CONS NIL (CDR RESETX)))))))))
+
+(RSH
+  (LAMBDA (N M) (LOGOP 4 (LIST (MINUS M)) N 'RSH)))
+
+(SIN
+  (LAMBDA (X RADIANSFLG)
+          (MATHFN (COND (RADIANSFLG 4) (T 24)) X NIL 'SIN)))
+
+(SMALLP
+  (LAMBDA (X) (AND (FIXP X) X)))
+
+(SQRT
+  (LAMBDA (X) (MATHFN 1 X NIL 'SQRT)))
+
+(STRPOSL
+  (LAMBDA (A STR START NEG)
+          (PROG (N)
+                (SETQ STR (MKSTRING STR))
+                (SETQ N (NCHARS STR))
+                (OR START (SETQ START 1))
+                (AND (LESSP START 0) (SETQ START (PLUS N START 1)))
+           LP   (COND ((OR (GREATERP START N) (LESSP START 1)) (RETURN NIL))
+                      ((EQ (NULL (MEMB (NTHCHAR STR START) A)) (AND NEG T))
+                        (RETURN START)))
+                (SETQ START (ADD1 START))
+                (GO LP))))
+
+(SUBATOM
+  (LAMBDA (X N M) (MKATOM (SUBSTRING X N M))))
+
+(TAN
+  (LAMBDA (X RADIANSFLG)
+          (MATHFN (COND (RADIANSFLG 6) (T 26)) X NIL 'TAN)))
+
+(U-CASE
+  (LAMBDA (X) (CASECONV X NIL NIL)))
+
+(U-CASEP
+  (LAMBDA (X)
+          (COND ((LISTP X) (EVERY X 'U-CASEP))
+                (T (NULL (SOME (CHCON X)
+                               '(LAMBDA (C) (AND (GREATERP C 96) (LESSP C 123)))))))))
+
 )
 (PRINT 'ILISPFNS)
 (RPAQQ ILISPFNS
@@ -294,11 +559,34 @@
          ERROR ERROR! EXPRP FNDEF FNSPREADP FNTYP IDIFFERENCE IEQP IGEQ
          IGREATERP ILEQ ILESSP IMAX IMIN IMINUS IPLUS IQUOTIENT IREMAINDER
          ITIMES LDIFF LINELENGTH MKLIST MOVD NARGS RESETFORM RESETLST RESETSAVE
-         RESETVAR SORT STRPOS SUBRNARGS SUBRP TAB))
+         RESETVAR SORT STRPOS SUBRNARGS SUBRP TAB
+         ANTILOG ARCCOS ARCSIN ARCTAN ARCTAN2 CASECONV CHARACTER CHCON
+         CHCON1 COS COUNT DSUBLIS EQMEMB ERRORX FDIFFERENCE FMAX FMIN
+         FMINUS FPLUS FQUOTIENT FREMAINDER FTIMES GCD L-CASE
+         LDIFFERENCE LLSH LOG LOGAND LOGOP LOGOR LOGXOR LRSH LSH
+         MAPATOMS MATHFN MOVD? NILL PACK* PACKC PUTDQ?
+         RAND RANDSET RESETVARS RSH SIN SMALLP SQRT STRPOSL SUBATOM
+         TAN U-CASE U-CASEP))
 (RPAQQ ILISPCOMS (INTERLISP FUNCTIONS))
 (RPAQ ILISPGENNR 0)
 (PRINT 'ILISPVARS)
-(RPAQQ ILISPVARS (SUBRARGS))
+(RPAQQ ILISPVARS
+       (SUBRARGS (RANDSTATE 1)
+         (P (MAPC '((FMEMB . MEMB) (FASSOC . ASSOC) (FLAST . LAST) (FLENGTH . LENGTH)
+                    (FNTH . NTH) (FRPLACA . RPLACA) (FRPLACD . RPLACD)
+                    (FRPLNODE . RPLNODE) (FRPLNODE2 . RPLNODE2) (FGETD . GETD)
+                    (FRPTQ . RPTQ) (FGTP . GREATERP) (FGREATERP . GREATERP)
+                    (FLESSP . LESSP) (FCHARACTER . CHARACTER) (DCHCON . CHCON)
+                    (GETATOMVAL . GETTOPVAL) (SETATOMVAL . SETTOPVAL))
+                  (FUNCTION (LAMBDA (X) (MOVD (CDR X) (CAR X))))))))
+(RPAQ RANDSTATE 1)
+(MAPC '((FMEMB . MEMB) (FASSOC . ASSOC) (FLAST . LAST) (FLENGTH . LENGTH)
+        (FNTH . NTH) (FRPLACA . RPLACA) (FRPLACD . RPLACD)
+        (FRPLNODE . RPLNODE) (FRPLNODE2 . RPLNODE2) (FGETD . GETD)
+        (FRPTQ . RPTQ) (FGTP . GREATERP) (FGREATERP . GREATERP)
+        (FLESSP . LESSP) (FCHARACTER . CHARACTER) (DCHCON . CHCON)
+        (GETATOMVAL . GETTOPVAL) (SETATOMVAL . SETTOPVAL))
+      (FUNCTION (LAMBDA (X) (MOVD (CDR X) (CAR X)))))
 (RPAQQ SUBRARGS
        ((0 BTV* CLOCK DATE EJECT EXIT GENSYM LISPX RATOM READ READC READP RESET
            TERPRI TIME)
