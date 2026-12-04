@@ -128,7 +128,8 @@
 (ERRORSET
   (LAMBDA (ERRFORM ERRFLG)
           (PROG NIL
-                (RETURN (LIST (EVAL ERRFORM)))
+                (SETQ ERRFORM (LIST (EVAL ERRFORM)))
+                (RETURN ERRFORM)
            ERRORSET
                 (RETURN NIL))))
   

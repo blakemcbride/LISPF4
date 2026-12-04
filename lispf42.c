@@ -5731,7 +5731,14 @@ L12:
     if (nleft >= 10) {
 	goto L2;
     }
-    b_1.errtyp = 21;
+/*   N28: THIS WAS ERRTYP 21, "ARGUMENT NOT AN ARRAY" -- I8'S SIBLING, FROM  */
+/*   THE FORTRAN.  FLOATS LIVE IN THE BIGNUM END OF THE PRINT-NAME AREA, SO  */
+/*   THE WARNING IS 37, "BIGNUM/ATOM SPACE ALMOST EXHAUSTED", AS IN MATOM.  */
+/*   AND, AS ARRUTL'S EXITS DO SINCE G2, DO NOT REPLACE AN ERROR ALREADY ON  */
+/*   ITS WAY.                                                               */
+    if (! b_1.ibreak) {
+	b_1.errtyp = 37;
+    }
     b_1.ibreak = TRUE_;
 /*                                      MAKE THE NUMBER */
 L2:

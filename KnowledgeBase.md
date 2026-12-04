@@ -956,6 +956,18 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   characters a `CONCAT` left the line's tail blank and a `PACK` left the packed text in it.
   Both loops now cover the whole 160-character buffer (`sizeof b_1.prbuff`).  `BUFF` is used
   elsewhere only by `TIME`/`DATE` as scratch, so the wider copy is safe.
+- **The low-float-space warning names the right space, and `ERRORSET` catches it (N28).**
+  `mkreal_` raised `ERRTYP 21`, `--- Argument not an array` -- I8's sibling, from the
+  FORTRAN -- when float space ran low.  Floats live in the bignum end of the print-name
+  area, so it is now 37, `--- Bignum/atom space almost exhausted`, as `MATOM` uses, and like
+  `ARRUTL`'s exits since G2 it no longer replaces an error already pending.  Every warning
+  raised inside a SUBR (34, 37) only sets `IBREAK`; it surfaces at the next `EVAL` (`L1600`).
+  `ERRORSET`'s body was the single statement `(RETURN (LIST (EVAL ERRFORM)))`, so when the
+  form's last act was the allocating SUBR, the next `EVAL` came after `ERRORSET` returned and
+  the warning broke its caller.  `ERRORSET` (`debug1.lisp`) now stores the value in
+  `ERRFORM` and returns it as a second statement, whose evaluation polls while the
+  `ERRORSET` label is still on the stack; no new variable is bound, so the user's form sees
+  nothing new.
 
 ---
 
