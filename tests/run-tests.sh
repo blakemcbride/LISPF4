@@ -19,7 +19,7 @@
 #               $LISPF4_IMG and $ROOT exported.  Exit 0 means pass.
 #
 # A NAME.bug file marks a case as a known failure: it names the bug from
-# Bugs1.md that causes it.  Known failures are reported but do not fail the
+# Bugs-01.md that causes it.  Known failures are reported but do not fail the
 # run.  When a phase of Plan1.md lands, delete the corresponding .bug file --
 # the case then becomes a real regression test.
 #

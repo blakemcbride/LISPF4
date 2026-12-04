@@ -51,7 +51,7 @@ and fails on any new breakage.
 | `cases/NAME.lsp` | fed to the interpreter on stdin; always checked for a clean exit (no signal, no timeout) |
 | `cases/NAME.exp` | optional; the normalised output must match exactly |
 | `cases/NAME.sh`  | shell case, run in a scratch dir with `$LISPF4`, `$LISPF4_IMG`, `$ROOT` exported; exit 0 = pass |
-| `cases/NAME.bug` | marks a known failure; contains the bug id from `Bugs1.md` |
+| `cases/NAME.bug` | marks a known failure; contains the bug id from `Bugs-01.md` |
 
 A `.lsp` case with no `.exp` is a crash-only test: it asserts the interpreter survives.
 
@@ -106,7 +106,7 @@ Because of this, avoid writing cases whose output includes an atom index (an arr
 - `rollin-reject` checks both image-load failure modes: a cleanly rejected image leaves the
   system usable (`ROLLIN` returns NIL and the session continues), while a truncated one stops
   the interpreter rather than running on a partly overwritten heap.
-- The `f`- and `g`-series cover `Bugs3.md` (F1-F12) and `Bugs4.md` (G1-G7).  Every one of
+- The `f`- and `g`-series cover `Bugs-03.md` (F1-F12) and `Bugs-04.md` (G1-G7).  Every one of
   the seventeen was verified to fail against `Linux/lispf4` + `Linux/basic.img` -- the last
   shipped build -- and to pass after the fix.  Point `LISPF4`/`LISPF4_IMG` at that pair to
   re-check:  `LISPF4=./Linux/lispf4 LISPF4_IMG=./Linux/basic.img ./tests/run-tests.sh f1- g1-`.
@@ -131,7 +131,7 @@ Because of this, avoid writing cases whose output includes an atom index (an arr
   is dropped the `STOP` is never seen and `READFILE` carries on reading standard input. Note
   that a `READFILE` test file **must** end with `STOP` or the case will appear to fail for
   an unrelated reason.
-- The `k`-series covers `Bugs7.md` (K1-K9). All nine were verified to fail against
+- The `k`-series covers `Bugs-07.md` (K1-K9). All nine were verified to fail against
   `Linux/lispf4` + `Linux/basic.img` -- the last shipped build -- and to pass after the fix:
   `LISPF4=./Linux/lispf4 LISPF4_IMG=./Linux/basic.img ./tests/run-tests.sh k1- k2-` and so
   on. K2, K3 and K7 are `.lisp`-layer defects, so they need the old *image* as well as the
@@ -155,7 +155,7 @@ Because of this, avoid writing cases whose output includes an atom index (an arr
 - `h3-stralloc` changed with K8: `PROMPTTEXT` answers with a literal atom, and the case's
   two comparisons were written against strings. They passed only because `EQUAL` compared
   print names with no type test.
-- The `m`-series covers `Bugs8.md` (M1-M10). M1 and M2 are **regressions from the eighth
+- The `m`-series covers `Bugs-08.md` (M1-M10). M1 and M2 are **regressions from the eighth
   pass**, so their detectors fail against the *current* pre-fix `lispf4` + `basic.img`, not
   the shipped `Linux/` pair: `m1-readc`, `m1-rstring`, `m2-makefile-deep` and
   `m2-makefile-circ`. M3, M4, M5, M6 and M8 are pre-existing and fail against
@@ -188,7 +188,7 @@ E16, so it is now in `DBGFLAGS`.) **No reports** from any of the following:
   arguments -- 12 528 forms. The same sweep finds 64 segfaults on the pre-fix binary;
 - 6 000 randomly generated nested forms over the builtin table, including dotted tails at
   every level;
-- every E-series reproduction from `Bugs2.md`, run individually;
+- every E-series reproduction from `Bugs-02.md`, run individually;
 - every D-series reproduction, run individually: the nine dotted FSUBR forms,
   `(PROG 5 ...)`, `(EVALA 'X 5)`, `(OBLIST 5)`, `(EVSTK 'X -5)`, `(STRALLOC -5 "AB")`,
   `(IOTAB 3 160)`, `(APPLY 'LIST <3000 args>)`, a 2999-variable `PROG`, `EVALA` against a
@@ -212,7 +212,7 @@ Worth re-running after any change to the GC, the array code, or the I/O layer.
 
 ## C- and L-series cases
 
-These predate the current `Bugs2.md`; the report they came from has since been replaced by
+These predate the current `Bugs-02.md`; the report they came from has since been replaced by
 the E-series analysis, so they are named for their case prefixes rather than for a file.
 
 `c1-array-bounds`, `l2-union`, `l3-define` and `l5-savedef` cover those findings;
@@ -256,7 +256,7 @@ how big `ABUFF` is. The case pins both sides of that boundary.
 
 ## E-series cases (third bug-fix pass, 2026-08-27)
 
-Twenty cases covering `Bugs2.md` E1-E19. Every one was checked against the shipped pre-fix
+Twenty cases covering `Bugs-02.md` E1-E19. Every one was checked against the shipped pre-fix
 `Linux/lispf4` + `Linux/basic.img`: seventeen fail there, which makes them detectors rather
 than descriptions. `KnowledgeBase.md` -> *Third bug-fix pass (2026-08-27)* explains the
 fixes.
@@ -295,7 +295,7 @@ has no cycle *detection*, but the walk is now bounded -- see `j2-eqcycle`.
 
 ## H-series cases (fifth bug-fix pass, 2026-08-27)
 
-Six cases covering `Bugs5.md` H1-H5. Four are detectors and two are guards; the
+Six cases covering `Bugs-05.md` H1-H5. Four are detectors and two are guards; the
 distinction matters, so it is spelled out per case. `KnowledgeBase.md` -> *Fifth bug-fix
 pass (2026-08-27)* explains the fixes.
 
@@ -331,7 +331,7 @@ reports whatever the pipe happened to carry.
 
 ## I-series cases (sixth bug-fix pass, 2026-08-27)
 
-Eight cases covering `Bugs6.md` I1-I8. Every one was checked against the shipped pre-fix
+Eight cases covering `Bugs-06.md` I1-I8. Every one was checked against the shipped pre-fix
 `Linux/lispf4` + `Linux/basic.img` and fails there, so all eight are detectors.
 `KnowledgeBase.md` -> *Sixth bug-fix pass (2026-08-27)* explains the fixes. (I9 is two
 stale function names in `Documentation/UsersGuide.txt` and has nothing to run.)
@@ -402,7 +402,7 @@ there is no observable behaviour to detect.
 
 ## M-series cases (ninth bug-fix pass, 2026-08-27)
 
-Ten findings from `Bugs8.md`; ten cases (`m9` and `m10` are covered inside `m2-makefile-*`
+Ten findings from `Bugs-08.md`; ten cases (`m9` and `m10` are covered inside `m2-makefile-*`
 and the `-s` pins rather than as standalone cases). Three are regressions from the eighth
 pass -- see the coverage note above for which pre-fix build each fails against.
 

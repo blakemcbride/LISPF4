@@ -22,7 +22,7 @@ LISPF4 is an InterLisp interpreter originally written in FORTRAN IV by Mats Nord
 
 ### Bug-fix pass (2026-08-03)
 
-See `Bugs1.md` and `Plan1.md`. The most important structural correction: the original
+See `Bugs-01.md` and `Plan1.md`. The most important structural correction: the original
 FORTRAN declared `JPNAME` as `INTEGER*2` inside `ARRUTL` and `GARB` but as `INTEGER` in
 `ROLLIN`/`ROLLOUT`, while `JBYTES = 4`. F2C reproduced that inconsistency, which silently
 truncated array pointer slots and the bignum GC's forwarding pointers to 16 bits. `jpname`
@@ -40,7 +40,7 @@ it return wrong characters, which silently misclassified atoms for any caller of
 
 ### Second bug-fix pass (2026-08-27)
 
-See `Bugs1.md`, findings D1-D20. The themes worth carrying forward:
+See `Bugs-01.md`, findings D1-D20. The themes worth carrying forward:
 
 - **`PACK`/`UNPACK` no longer go through the line buffer.** Both used to print their
   argument into `PRBUFF` with `nchars_()` and read the characters back out. `PRBUFF` is a
@@ -78,7 +78,7 @@ See `Bugs1.md`, findings D1-D20. The themes worth carrying forward:
   clamps a value that is not finite to +-`FLT_MAX`: `priflo_` cannot print an infinity
   (`fmod` of one is a NaN and every comparison against a NaN is false, so its L51 output
   loop never terminates), so `(TIMES 1.0E30 1.0E30)` used to hang the interpreter. That
-  one was not in `Bugs1.md`; it was found while checking the D9 guards.
+  one was not in `Bugs-01.md`; it was found while checking the D9 guards.
 - **Float zero.** `ZEROP` now looks at the value, not just the small-integer 0 encoding,
   and `priflo_` prints `0.` rather than `0` -- the decimal point is the only thing that
   tells a float from an integer on output, so `PRINT` followed by `READ` used to change
@@ -90,7 +90,7 @@ See `Bugs1.md`, findings D1-D20. The themes worth carrying forward:
 
 ### Third bug-fix pass (2026-08-27)
 
-See `Bugs2.md`, findings E1-E19. The themes worth carrying forward:
+See `Bugs-02.md`, findings E1-E19. The themes worth carrying forward:
 
 - **The house bounds test belongs one level in, too.** D4-D7 applied
   `if (x <= a_1.natom || x > a_1.nfreet)` to the values that reach a builtin *directly*.
@@ -143,7 +143,7 @@ See `Bugs2.md`, findings E1-E19. The themes worth carrying forward:
 
 ### Fourth bug-fix pass (2026-08-27)
 
-See `Bugs3.md` (F1-F12) and `Bugs4.md` (G1-G7), which were fixed together. The themes
+See `Bugs-03.md` (F1-F12) and `Bugs-04.md` (G1-G7), which were fixed together. The themes
 worth carrying forward:
 
 - **Size and depth are an input dimension of their own.** Every earlier pass varied the
@@ -229,7 +229,7 @@ worth carrying forward:
 
 ### Fifth bug-fix pass (2026-08-27)
 
-See `Bugs5.md` (H1-H5). The themes worth carrying forward:
+See `Bugs-05.md` (H1-H5). The themes worth carrying forward:
 
 - **Two limits that each bound one axis do not bound the area.** `PRIN1` bounds depth
   with `PRINTLEVEL` (at `L2000`, printing `...`) and the length of each level with
@@ -297,7 +297,7 @@ See `Bugs5.md` (H1-H5). The themes worth carrying forward:
 
 ### Sixth bug-fix pass (2026-08-27)
 
-See `Bugs6.md` (I1-I9). The themes worth carrying forward:
+See `Bugs-06.md` (I1-I9). The themes worth carrying forward:
 
 - **A value cell that is also a type tag can be forged from Lisp.** A literal atom's CAR
   is its value; an array is "an atom whose CAR is the marker atom `LISPF4-ARRAY`". Those
@@ -488,7 +488,7 @@ Deliberately **not** changed, and why -- so a later pass does not re-litigate th
 
 ### Eighth bug-fix pass (2026-08-27)
 
-`Bugs7.md` -- nine defects, three of which silently corrupt data on its way through a
+`Bugs-07.md` -- nine defects, three of which silently corrupt data on its way through a
 file.
 
 - **The reader was a card reader, and nothing said so.** `RDA1` filled `RDBUFF` from
@@ -603,7 +603,7 @@ Deliberately **not** changed:
 
 ### Ninth bug-fix pass (2026-08-27)
 
-`Bugs8.md` -- ten defects.  Three are regressions from the eighth pass, and one of those
+`Bugs-08.md` -- ten defects.  Three are regressions from the eighth pass, and one of those
 made a shipped function fatal.
 
 - **A card reader and a character reader are not the same reader (M1, regression).** K1
@@ -876,7 +876,7 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   -- has this shape; the other `RETURN`s in `debug2.lisp` are inside `PROG`s.
 - **`SUBSET` returns the elements, in order (N20).** It collected `TMP`, the predicate's
   value, instead of `(CAR A)`, and stepped `F2` along `(REVERSE L)`, so a step of `CDDR`
-  visited the wrong half.  `Bugs5.md` had passed it with `NUMBERP`, which returns its
+  visited the wrong half.  `Bugs-05.md` had passed it with `NUMBERP`, which returns its
   argument.  It now walks `L` forward while it is a list, conses the elements the predicate
   accepts and `DREVERSE`s at the end.  `F1` and `F2` still run in the caller's environment
   (`APPLYSTK ... (BINDENV L)`), so a predicate's free variables are the caller's.
