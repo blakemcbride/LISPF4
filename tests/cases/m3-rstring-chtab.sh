@@ -21,11 +21,14 @@ st=$?
 [ "$st" -ne 0 ] && { echo "exit status $st"; tail -5 out.txt; exit 1; }
 
 #  If ( is still a letter, (LIST 1 2 3) reads as one long atom and never
-#  evaluates to (1 2 3).
-grep -q '^:*_*(1 2 3)$' out.txt || {
+#  evaluates to (1 2 3).  The answer must come at the TOP-LEVEL prompt (_),
+#  not a break's (:) -- Bugs-09 N13: until RSTRING moved past the end of its
+#  line, the rest of that line was re-read and broke, and this pattern used to
+#  accept the break prompt.
+grep -q '^_*(1 2 3)$' out.txt || {
 	echo "CHTAB was not restored: (LIST 1 2 3) did not read back"
 	tail -10 out.txt
 	exit 1
 }
-grep -q '^:*_*STILL-ALIVE$' out.txt || { echo "session did not survive"; exit 1; }
+grep -q '^_*STILL-ALIVE$' out.txt || { echo "session did not survive"; exit 1; }
 exit 0

@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 118   failed: 0   known failures: 0   unexpected passes: 0
+passed: 119   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -412,7 +412,7 @@ pass -- see the coverage note above for which pre-fix build each fails against.
 | `m1-rstring` | `(SETQ S (RSTRING))` on a short line returns and the session survives, rather than eating standard input (M1) |
 | `m2-makefile-deep` | a 600-level nest through `MAKEFILE` at `-s1500` is `ABANDONED`, not written truncated and reported `COMPLETE`; a 5-level nest round-trips (M2) |
 | `m2-makefile-circ` | a circular package variable is `ABANDONED` and does not produce a runaway file that resets on `LOAD` (M2) |
-| `m3-rstring-chtab` | an error inside `RSTRING` restores `CHTAB`, so `(LIST 1 2 3)` still reads (M3) |
+| `m3-rstring-chtab` | an error inside `RSTRING` restores `CHTAB`, so `(LIST 1 2 3)` still reads -- at the top-level prompt since Bugs-09 N13 (M3) |
 | `m4-reset-outunit` | `(RESET)` restores `LUNUT`, so a post-reset answer lands on the terminal and not in a redirected file (M4) |
 | `m5-alias` | `(BREAK F)`/`(UNBREAK F)` do not clobber a global `ALIAS` (M5) |
 | `m6-edits-exittype` | `(EDITS ...)` does not clobber a global `EXIT-TYPE` (M6) |
@@ -435,6 +435,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n8-makefile-margin` | after `MAKEFILE` abandons a function with a circular constant, `(IOTAB 7)` is 1 and the prompt is back at column 1 | margin left at 3, prompts gone |
 | `n10-substring-gc` | 5000 `(SUBSTRING S 3501 3510)` calls on a 3600-character string, with collections landing inside, all return `"0123456789"` | `Bad substring. NIL printed` (the shipped build prints NUL bytes read from the wrong place) |
 | `n11-eltr-gc` | 4000 `(ELTR A 1)` calls across a `PNAME` compaction all return `3.25`, and a string filled with byte `0xFF` is untouched | `(BAD 1.9288173E31 2708)` -- another string's bytes -- and, with `0xFF`, characters 2143-2144 of `FILL` overwritten by `FLT_MAX` (same in the shipped build) |
+| `n13-rstring-rest` | `RSTRING` consumes the line it read: a failing call returns to the top level, text past column N is not evaluated, a call on the same line as its text terminates | `Unbound variable D` and a break; the same-line call loops forever |
 | `n9-readpos-eol` | after `(READPOS 1)` rewinds a line, its end still separates its last token from the next line's first | `BCDEFGHI` read as one atom (regression from K1 -- fails against the ninth-pass build, not the shipped one) |
 
 ## Variance cases

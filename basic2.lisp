@@ -655,6 +655,7 @@
                             (RETURN (LIST (PACK (REVERSE ST))))
                        ERRORSET
                             (RETURN NIL]
+                (READPOS (ADD1 (IOTAB 4)))
                 (MAP '(%( 2 %) 3 %[ 4 %] 5 %" 6 %' 7 %% 23)
                      '(LAMBDA (X) (CHTAB (CAR X) (CADR X)))
                      'CDDR)

@@ -766,6 +766,17 @@ then the next ten Mediums (N5-N9, N12-N16).
   names the form (`E COMMAND FAILED:`); the forms after it still run, as before.  The
   `(PRINTLEVEL (PRINTLEVEL n) body)` idiom in `TRACE-PRINT`, `BREAK-BT` and `EDITPR` is
   still not unwind-safe (Bugs-09 N6's secondary point, not taken).
+- **`RSTRING` consumes the line it read (N13).** It reads a datum to get a line into
+  `RDBUFF`, rewinds with `(READPOS 1)`, and collects columns 1..N with `READC` -- and then
+  returned with `RDPOS` at column N+1, so the top-level reader carried on from there.  Text
+  past column N was evaluated as forms; a call on the same line as its own text re-read
+  its own call and looped forever; and on the error path the reader resumed with the
+  column-1 character still primed under the reclassified `CHTAB`, so `(NLSETQ (RSTRING
+  'BAD))` broke on the atom `%(NLSETQ` even though M3 restores `CHTAB`.  `RSTRING` now does
+  `(READPOS (ADD1 (IOTAB 4)))` on every exit, before restoring `CHTAB`: a position past
+  `MARGR` makes `IOTAB 2`'s re-prime deliver the end-of-line (which needs N9's
+  `rdseek_()`), and the next read starts on a fresh line.  `m3-rstring-chtab` now insists on
+  the top-level prompt; it used to accept the break's.
 
 ---
 
