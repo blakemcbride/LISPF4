@@ -867,6 +867,13 @@ four Lows (N17-N26).
   own, found by `MEMB` (`EQ`) in the parent, and the command is always `(pos NIL)`: the
   emptied list becomes `NIL` where it stood, `(A NIL C)`.  If the current expression is not
   an element of the parent (the top level), it is an illegal command, as it was before.
+- **`TRACE` no longer returns from its caller's `PROG` (N19).** `TRACE` maps a lambda over
+  its arguments, and that lambda gave up on a function `ADVISE1` declined (an undefined one)
+  with `(OR (ADVISE1 ...) (RETURN))`.  The lambda has no `PROG`, and `RETURN` is dynamic, so
+  it left whatever `PROG` was innermost: at top level `LISPX`'s (`--- LISPX drop-thru`,
+  a break), inside a user `PROG` the rest of the caller.  The test is a `COND` clause now.
+  Any `RETURN` written outside a `PROG` of its own -- in a `MAPCAR`/`MAPC` lambda above all
+  -- has this shape; the other `RETURN`s in `debug2.lisp` are inside `PROG`s.
 
 ---
 

@@ -185,12 +185,12 @@
                    '(LAMBDA (FN IFN)
                             (SETQ IFN (THEINNAME FN))
                             (COND ((GETPROP IFN 'TRACED) NIL)
-                                  (T (OR (ADVISE1 FN
+                                  ((NULL (ADVISE1 FN
                                            (LIST 'TRACE-PRINT
                                              (KWOTE IFN)
-                                             T))
-                                         (RETURN))
-                                     (PUTPROP IFN 'TRACED T)
+                                             T)))
+                                    NIL)
+                                  (T (PUTPROP IFN 'TRACED T)
                                      (ADVISE1 FN 'BIND
                                        '(*TRACEN (ADD1 *TRACEN)))
                                      (ADVISE1 FN 'AFTER
