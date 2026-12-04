@@ -96,10 +96,10 @@
                                 ((AND (NUMBERP *H-N)
                                       (GREATERP LN *H-N)
                                       (GREATERP *H-N -1))
-                                  [RPLACA *HLIST
-                                    (NTH (CAR *HLIST)
-                                         (ADD1
-                                           (DIFFERENCE LN (ADD1 *H-N]
+                                  [COND ((ZEROP *H-N) (SETQ *HLIST))
+                                        (T (RPLACA *HLIST
+                                             (NTH (CAR *HLIST)
+                                                  (ADD1 (DIFFERENCE LN *H-N]
                                   (PRIN1 'HIST-RESET)
                                   (PRIN1 '"   LAST ")
                                   (PRIN1 *H-N)

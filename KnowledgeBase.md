@@ -1000,6 +1000,11 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   calls.  And `REDO`/`HFIX` with no such entry returned `(INVALID PARAMETER)` as the form to
   run -- `Undefined function INVALID`; they return `'(INVALID PARAMETER)`, a form whose
   value is the message.
+- **`(HIST RESET n)` keeps n entries (N32).** It kept the tail from position
+  `LN - n`, one too early: `(HIST RESET 2)` after four entries kept three, and
+  `(HIST RESET 0)` kept one.  The tail now starts at `LN - n + 1`; `n = 0` sets `*HLIST` to
+  `NIL` rather than `RPLACA`ing the `TCONC` header to `NIL`, which would leave its tail
+  pointer at the old last cell for the next `TCONC` to append to.
 
 ---
 
