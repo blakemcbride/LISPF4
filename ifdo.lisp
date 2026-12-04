@@ -9,6 +9,11 @@
                 [(MATCH (LIST F '(? (0 T NIL Q T))) (CAR P))
                   (CONS (EVAL (LIST F2 (LIST 'QUOTE Q)))
                         (COMP2 F F2 (CDR P]
+                [(AND (LISTP (CAR P))
+                      (EQ (CAAR P) 'QUOTE)
+                      (NULL (AND (LISTP (CADAR P))
+                                (MEMB (CAR (CADAR P)) '(LAMBDA NLAMBDA)))))
+                  (CONS (CAR P) (COMP2 F F2 (CDR P]
                 ((CONS (COMP2 F F2 (CAR P)) (COMP2 F F2 (CDR P])
   
 (COMPILE

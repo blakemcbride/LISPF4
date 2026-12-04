@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 151   failed: 0   known failures: 0   unexpected passes: 0
+passed: 152   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -469,6 +469,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n40-printfail-msg` | an array in `MAKEFILE` and `(PRIN0 array)` with `SYSFLAG 6` off say `Cannot print for read-back` (`ERRORN` 42) and leak no `(RPAQQ ABV ` to the terminal | `Illegal argument (subr3)`, `(RPAQQ ABV )PRIN0 - #818` |
 | `n41-escape-eol` | `AB%` at a line end followed by `CD` reads as `ABCD` (4 characters); escaped blanks, strings across lines and a `(` starting the next line are unchanged | `(A AB X)`, `(F 2)` |
 | `n42-load-package` | `LOAD` of a library while `MYPKG` is current says `CURRENT PACKAGE NOW QUOTE - WAS MYPKG` (once), and still makes it current | no notice at all |
+| `n43-compile-quote` | after `COMPILE`, `'(IF A THEN B)` in the function is still that list; the `IF` in code and in a quoted `LAMBDA` became `COND` | `'(COND (A B))` |
 
 ## Variance cases
 
