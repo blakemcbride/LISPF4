@@ -1173,6 +1173,16 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   flag before the first write (`f4_clrerr`), and before the rewind asks `f4_wrerr` --
   `ferror`, then `fflush` and `ferror` again so a failure still in the buffer counts -- and
   returns nonzero.  `ROLLOUT` makes that error 7, as G6 does for a unit that is not open.
+- **`FIX`, `IQUOREM` and `SETI` no longer saturate a large float (N45).** `getnum_` (through
+  `gtreal_`) turns a float beyond the integer range into +/-2**31-1, and these three used it
+  silently: `(FIX 3.0E9)` was `2.1474836E9`, `(IQUOREM 3.0E9 7)` divided 2147483647, `SETI`
+  stored 2147483647.  `IQUOREM` (`L12205`) -- and `FIX`, which is `(CAR (IQUOREM N 1))` in
+  `basic2.lisp` -- now notices an argument with `|x| >= BIGMAX`, truncates both, divides in
+  double with `fmod`, and makes each part with `mknum_` if it fits and `mkreal_` if not: an
+  integer that large is a float in this system anyway (`(FIX 2.0E9)` was already `2.E9`).
+  A divisor that truncates to 0 is still error 8.  `SETI` (`L15144`), whose slot cannot
+  hold the value, makes it error 9.  Other users of `getnum_` (indices, unit numbers)
+  keep the saturation: their range checks reject the saturated value anyway.
 
 ---
 

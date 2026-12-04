@@ -6,6 +6,7 @@
 #include "f2c.h"
 #include "lispf4.h"
 #include <stdio.h>
+#include <math.h>
 
 
 #define SHOWINT(x)	fprintf(stderr, #x " = %d\n", x)
@@ -142,6 +143,7 @@ static integer c__40 = 40;
 /*   E11: the ordering predicates need a wider comparison than REAL -- see  */
 /*   L12040, L12200 and L12210.                                             */
     static doublereal dr, ds;
+    static doublereal iqa, iqb, iqr;
     extern integer xcall_(integer *, integer *), openf_(integer *), subpr_(
 	    integer *, integer *, integer *), equal_(integer *, integer *), 
 	    getpn_(integer *, integer *, integer *, integer *), ratom_(
@@ -2607,6 +2609,40 @@ L12205:
     if (b_1.arg2 <= a_1.nfreet) {
 	goto L25010;
     }
+/*   N45: GETNUM SATURATES A FLOAT BEYOND THE INTEGER RANGE TO 2**31-1, SO   */
+/*   (IQUOREM 3.0E9 7) DIVIDED 2147483647, AND FIX -- (CAR (IQUOREM N 1)) -- */
+/*   TURNED 3.0E9 INTO 2.1474836E9 WITHOUT A WORD.  SUCH A FLOAT IS ALREADY  */
+/*   A WHOLE NUMBER, AND AN INTEGER THAT LARGE IS A FLOAT HERE ANYWAY ((FIX   */
+/*   2.0E9) IS 2.E9), SO DIVIDE IN DOUBLE AND HAND BACK A FLOAT WHERE THE    */
+/*   RESULT DOES NOT FIT.  BOTH ARGUMENTS ARE TRUNCATED FIRST, AS GETNUM     */
+/*   TRUNCATES THEM BELOW.                                                   */
+    r__ = gtreal_(&b_1.arg, &i__1);
+    s = gtreal_(&b_1.arg2, &j);
+    if (abs(r__) >= a_1.bigmax || abs(s) >= a_1.bigmax) {
+	iqa = b_1.arg > a_1.bignum ? (doublereal) i__1 : trunc((doublereal) r__);
+	iqb = b_1.arg2 > a_1.bignum ? (doublereal) j : trunc((doublereal) s);
+	if (iqb == 0.) {
+	    goto L25010;
+	}
+	iqr = fmod(iqa, iqb);
+	iqa = (iqa - iqr) / iqb;
+	if (abs(iqa) < a_1.bigmax) {
+	    i__3 = (integer) iqa;
+	    i__2 = mknum_(&i__3);
+	} else {
+	    r__ = (real) iqa;
+	    i__2 = mkreal_(&r__);
+	}
+	if (abs(iqr) < a_1.bigmax) {
+	    i__5 = (integer) iqr;
+	    i__4 = mknum_(&i__5);
+	} else {
+	    r__ = (real) iqr;
+	    i__4 = mkreal_(&r__);
+	}
+	*ires = cons_(&i__2, &i__4);
+	goto L998;
+    }
     j = getnum_(&b_1.arg2);
     if (j == 0) {
 	goto L25010;
@@ -3762,6 +3798,14 @@ L15142:
 L15144:
     if (b_1.arg3 <= a_1.nfreet) {
 	goto L25026;
+    }
+/*   N45: AN INTEGER SLOT CANNOT HOLD A FLOAT BEYOND THE INTEGER RANGE;     */
+/*   GETNUM WOULD STORE 2**31-1 IN ITS PLACE WITHOUT A WORD.                */
+    if (b_1.arg3 <= a_1.bignum) {
+	r__ = gtreal_(&b_1.arg3, &i__);
+	if (abs(r__) >= a_1.bigmax) {
+	    goto L25026;
+	}
     }
     jndex = (a_1.numbp - 1) * a_1.bytes / a_1.ibytes;
     ipname[jndex - 1] = getnum_(&b_1.arg3);
