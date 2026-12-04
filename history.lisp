@@ -12,7 +12,7 @@
                  (SETQ LISPXE (CDR *HLIST))
                  (SETQ LISPXV
                        (PROG NIL
-                             (RETURN (PROG1 (EVAL (LISPXREAD))
+                             (RETURN (PROG1 (EVAL (LISPX-EVENT (LISPXREAD)))
                                             (SETQ LISPXD T)))))
                  (OR LISPXD (SETQ LISPXV (SYSERROR 6 'RETURN LISPXV NIL)))
                  (AND *HIST
@@ -41,10 +41,10 @@
            (PROG (X M)
                  (SETQ X (READ))
                  (AND (LITATOM X) (SETQ M (ASSOC X LISPXMACROS)) (SETQ X (CADR M)))
-                 (COND ((AND (MEMB X '(REDO ?? FIX USE)) (NULL (BOUNDP X)))
+                 (COND ((AND (MEMB X '(REDO ?? FIX USE UNDO)) (NULL (BOUNDP X)))
                          (SETQ X
                                (CONS (COND ((EQ X 'FIX) 'HFIX) (T X))
-                                     (COND ((EQ X 'USE) (READLINE))
+                                     (COND ((MEMB X '(USE UNDO)) (READLINE))
                                            (T (MAPCAR (READLINE) 'KWOTE))))))
                        ((AND X (LITATOM X) (LISPX-PAREN))
                          (SETQ M (READ))
@@ -170,6 +170,7 @@
                   [(EQ *H-P1 'RESET)
                     (PROG [(LN (LENGTH (CAR *HLIST]
                           (SETQ *HVALS)
+                          (SETQ *UNDOLST)
                           (COND ((NULL *H-N)
                                   (SETQ *HLIST)
                                   (RETURN 'HIST-RESET))
@@ -206,19 +207,351 @@
                  (PRINT S)
                  (RETURN S))))
    
+ (LISPX-EVENT
+   (LAMBDA (LXEX)
+           (COND ((NULL *HIST) (SETQ LISPXHIST NIL) LXEX)
+                 (T (SETQ *UNDOEV LXEX)
+                    (SETQ *UNDOHC (AND (NEQ (CDR *HLIST) LISPXE) (CDR *HLIST)))
+                    (SETQ LISPXHIST T)
+                    (LISPX/ LXEX)))))
+   
+ (LISPX/
+   (LAMBDA (X FN LISPX/VARS)
+           (COND (FN (CDR (LISPX/1 (CONS FN X)))) (T (LISPX/1 X)))))
+   
+ (LISPX/C
+   (LAMBDA (A D X)
+           (COND ((AND (EQ A (CAR X)) (EQ D (CDR X))) X) (T (CONS A D)))))
+   
+ (LISPX/1
+   (LAMBDA (X)
+           (COND ((NLISTP X) X)
+                 ((LISTP (CAR X)) (LISPX/L X))
+                 (T (SELECTQ (CAR X)
+                      ((QUOTE GO FUNCTION) X)
+                      ((LAMBDA NLAMBDA PROG)
+                        (LISPX/C (CAR X)
+                          (LISPX/C (CADR X)
+                            ((LAMBDA (LISPX/VARS) (LISPX/L (CDDR X)))
+                              (LISPX/V (CADR X) LISPX/VARS))
+                            (CDR X))
+                          X))
+                      (COND (LISPX/C 'COND (LISPX/L (CDR X) 'CL) X))
+                      (SELECTQ
+                        (LISPX/C 'SELECTQ
+                          (LISPX/C (LISPX/1 (CADR X))
+                            (LISPX/L (CDDR X) 'SEL)
+                            (CDR X))
+                          X))
+                      (PROG ((F (CAR X)) A)
+                            (AND (SETQ A (ASSOC F LISPXFNS))
+                                 (NULL (AND (EQ F 'SETQ)
+                                            (MEMB (CADR X) LISPX/VARS)))
+                                 (SETQ F (CDR A)))
+                            (RETURN
+                              (LISPX/C F
+                                (COND ((SETQ A (ASSOC (CAR X) LISPX/MAPS))
+                                        (LISPX/L (CDR X) 'MAP (CDR A)))
+                                      ((AND (MEMB (ARGTYPE (CAR X)) '(1 3))
+                                            (NULL (MEMB (CAR X) LISPX/EVALS)))
+                                        (CDR X))
+                                      (T (LISPX/L (CDR X))))
+                                X))))))))
+   
+ (LISPX/V
+   (LAMBDA (V L)
+           (PROG NIL
+                 (AND V (NLISTP V) (RETURN (CONS V L)))
+            LP   (COND ((NLISTP V) (RETURN L)))
+                 (SETQ L (CONS (COND ((LISTP (CAR V)) (CAAR V)) (T (CAR V))) L))
+                 (SETQ V (CDR V))
+                 (GO LP))))
+   
+ (LISPX/L
+   (LAMBDA (L MODE POS)
+           (PROG ((P L) (I 1) R E N)
+            LP   (COND ((NLISTP P)
+                         (RETURN (COND (R (RPLACD E P) R) (T L)))))
+                 (SETQ N (CAR P))
+                 (SETQ N
+                       (SELECTQ MODE
+                         (NIL (LISPX/1 N))
+                         (CL (LISPX/L N))
+                         (SEL (COND ((NLISTP (CDR P)) (LISPX/1 N))
+                                    ((LISTP N)
+                                      (LISPX/C (CAR N) (LISPX/L (CDR N)) N))
+                                    (T N)))
+                         (COND ((MEMB I POS) (LISPX/F N)) (T (LISPX/1 N)))))
+                 (COND (R (SETQ N (LIST N)) (RPLACD E N) (SETQ E N))
+                       ((NEQ N (CAR P))
+                         (SETQ R (LDIFF L P))
+                         (SETQ N (LIST N))
+                         (COND (R (RPLACD (LAST R) N)) (T (SETQ R N)))
+                         (SETQ E N)))
+                 (SETQ P (CDR P))
+                 (SETQ I (ADD1 I))
+                 (GO LP))))
+   
+ (LISPX/F
+   (LAMBDA (X)
+           (PROG (A)
+                 (RETURN
+                   (COND ((OR (NLISTP X)
+                              (NULL (MEMB (CAR X) '(QUOTE FUNCTION)))
+                              (NLISTP (CDR X)))
+                           (LISPX/1 X))
+                         ((LISTP (CADR X))
+                           (COND ((MEMB (CAADR X) '(LAMBDA NLAMBDA))
+                                   (LISPX/C (CAR X)
+                                     (LISPX/C (LISPX/1 (CADR X)) (CDDR X) (CDR X))
+                                     X))
+                                 (T X)))
+                         ((SETQ A (ASSOC (CADR X) LISPXFNS))
+                           (CONS (CAR X) (CONS (CDR A) (CDDR X))))
+                         (T X))))))
+   
+ (UNDOSAVE
+   (LAMBDA (UNDOFORM HISTENTRY)
+           (PROG ((R (OR HISTENTRY LISPXHIST)) C)
+                 (COND ((EQ R T)
+                         (SETQ R (LIST *UNDOEV *UNDOHC NIL 0 NIL))
+                         (SETQ LISPXHIST R)
+                         (SETQ *UNDOLST (CONS R *UNDOLST))
+                         (AND (SETQ C (NTH *UNDOLST 30)) (RPLACD C NIL))))
+                 (COND ((OR (NULL R) (EQ (CADDR R) 'NOSAVE)) (RETURN NIL)))
+                 (SETQ C (CDDDR R))
+                 (COND ((AND #UNDOSAVES
+                             (NULL (MINUSP (CAR C)))
+                             (NULL (LESSP (CAR C) (ABS #UNDOSAVES))))
+                         (RPLACA (CDDR R) 'NOSAVE)
+                         (RPLACA (CDR C) NIL)
+                         (AND (GREATERP #UNDOSAVES 0)
+                              (PRINT (LIST #UNDOSAVES 'UNDOSAVES 'NOT 'SAVING) T))
+                         (RETURN NIL)))
+                 (OR (MINUSP (CAR C)) (RPLACA C (ADD1 (CAR C))))
+                 (RPLACA (CDR C) (CONS UNDOFORM (CADR C)))
+                 (RETURN UNDOFORM))))
+   
+ (UNDO-FORMS
+   (LAMBDA (F)
+           (PROG NIL
+            LP   (COND (F (APPLY (CAAR F) (CDAR F))
+                          (SETQ F (CDR F))
+                          (GO LP))))))
+   
+ (UNDO-PROP
+   (LAMBDA (A IND)
+           (PROG ((L (GETPROPLIST A)))
+            LP   (COND ((OR (NLISTP L) (NLISTP (CDR L)))
+                         (RETURN (LIST '/REMPROP A IND)))
+                       ((EQ (CAR L) IND)
+                         (RETURN (LIST '/PUTPROP A IND (CADR L)))))
+                 (SETQ L (CDDR L))
+                 (GO LP))))
+   
+ (UNDO (NLAMBDA L (UNDOLISPX L)))
+   
+ (UNDOLISPX
+   (LAMBDA (LINE)
+           (PROG ((S (CAR LINE)) (L *UNDOLST) R I)
+                 (AND L (EQ (CAR L) LISPXHIST) (SETQ L (CDR L)))
+                 (COND ((NULL LINE)
+                         (RETURN
+                           (PROG NIL
+                            LP   (COND ((NULL L) (RETURN '(NOTHING SAVED)))
+                                       ((SETQ R (UNDOLISPX1 (CAR L) T))
+                                         (RETURN R)))
+                                 (SETQ L (CDR L))
+                                 (GO LP))))
+                       ((NUMBERP S)
+                         (SETQ I (LENGTH (CAR *HLIST)))
+                         (AND (MINUSP S)
+                              (SETQ S
+                                    (PLUS (COND (*UNDOHC (SUB1 I)) (T I))
+                                          S 1)))
+                         (AND (OR (GREATERP 1 S) (GREATERP S I))
+                              (RETURN '(INVALID PARAMETER)))
+                         (SETQ S (NTH (CAR *HLIST) S))))
+            LP   (COND ((NULL L) (RETURN '(NOTHING SAVED))))
+                 (SETQ R (CAR L))
+                 (SETQ I (CAR R))
+                 (COND ((COND ((NUMBERP (CAR LINE)) (EQ S (CADR R)))
+                              (T (OR (EQUAL S I)
+                                     (AND (LISTP I)
+                                          (OR (EQ S (CAR I))
+                                              (AND (NEQ (CAR I) 'UNDO)
+                                                   (EDFIND1ST2 S I NIL)))))))
+                         (RETURN (OR (UNDOLISPX1 R) '(NOTHING SAVED)))))
+                 (SETQ L (CDR L))
+                 (GO LP))))
+   
+ (UNDOLISPX1
+   (LAMBDA (EVENT FLG)
+           (PROG ((F (CAR (CDDDDR EVENT))))
+                 (COND ((NULL F) (RETURN NIL))
+                       ((CADDR EVENT)
+                         (RETURN (COND (FLG NIL) (T '(ALREADY UNDONE)))))
+                       ((AND FLG (EQ (CAR (LISTP (CAR EVENT))) 'UNDO))
+                         (RETURN NIL)))
+                 (UNDO-FORMS F)
+                 (/RPLACA (CDDR EVENT) T)
+                 (RETURN (LIST (COND ((LISTP (CAR EVENT)) (CAAR EVENT))
+                                     (T (CAR EVENT)))
+                               'UNDONE)))))
+   
+ (UNDONLSETQ
+   (NLAMBDA (UNDOX)
+            (PROG ((UNDOH (LIST NIL NIL NIL -1 NIL)) UNDOV)
+                  (SETQ UNDOV
+                        ((LAMBDA (LISPXHIST) (ERRORSET UNDOX NIL)) UNDOH))
+                  (COND ((LISTP UNDOV)
+                          (MAPC (REVERSE (CAR (CDDDDR UNDOH))) 'UNDOSAVE)
+                          (RETURN UNDOV)))
+                  ((LAMBDA (LISPXHIST) (UNDO-FORMS (CAR (CDDDDR UNDOH)))) NIL)
+                  (RETURN NIL))))
+   
+ (RESETUNDO
+   (LAMBDA (X)
+           (COND ((NULL X) (SETQ LISPXHIST (LIST NIL LISPXHIST NIL -1 NIL)))
+                 (T ((LAMBDA (LISPXHIST) (UNDO-FORMS (CAR (CDDDDR X)))) NIL)
+                    (SETQ LISPXHIST (CADR X))
+                    T))))
+   
+ (NEW/FN
+   (LAMBDA (FN)
+           (PROG ((S (PACK (LIST '/ FN))))
+                 (OR (ASSOC FN LISPXFNS) (NCONC1 LISPXFNS (CONS FN S)))
+                 (OR (MEMB S /FNS) (NCONC1 /FNS S))
+                 (RETURN S))))
+   
+ (SAVESET
+   (LAMBDA (SAVESET$N SAVESET$V)
+           (AND (LITATOM SAVESET$N)
+                (UNDOSAVE (LIST '/SETTOPVAL SAVESET$N (GETTOPVAL SAVESET$N))))
+           (SET SAVESET$N SAVESET$V)))
+   
+ (SAVESETQ
+   (NLAMBDA (SAVESET$A SAVESET$B) (SAVESET SAVESET$A (EVAL SAVESET$B))))
+   
+ (SAVESETQQ (NLAMBDA (SAVESET$A SAVESET$B) (SAVESET SAVESET$A SAVESET$B)))
+   
+ (/RPLACA
+   (LAMBDA (X Y)
+           (AND (OR (LISTP X) (LITATOM X))
+                (UNDOSAVE (LIST '/RPLACA X (CAR X))))
+           (RPLACA X Y)))
+   
+ (/RPLACD
+   (LAMBDA (X Y)
+           (AND (OR (LISTP X) (LITATOM X))
+                (UNDOSAVE (LIST '/RPLACD X (CDR X))))
+           (RPLACD X Y)))
+   
+ (/RPLNODE
+   (LAMBDA (X A D)
+           (AND (LISTP X) (UNDOSAVE (LIST '/RPLNODE X (CAR X) (CDR X))))
+           (RPLNODE X A D)))
+   
+ (/NCONC
+   (LAMBDA L
+           (MAP L
+                '(LAMBDA (X)
+                         (AND (CDR X)
+                              (LISTP (CAR X))
+                              (SETQ X (LAST (CAR X)))
+                              (UNDOSAVE (LIST '/RPLACD X (CDR X))))))
+           (APPLY 'NCONC L)))
+   
+ (/NCONC1
+   (LAMBDA (L X)
+           (AND (LISTP L)
+                ((LAMBDA (C) (UNDOSAVE (LIST '/RPLACD C (CDR C)))) (LAST L)))
+           (NCONC1 L X)))
+   
+ (/PUTPROP
+   (LAMBDA (A IND V)
+           (AND (LITATOM A) (UNDOSAVE (UNDO-PROP A IND)))
+           (PUTPROP A IND V)))
+   
+ (/REMPROP
+   (LAMBDA (A IND)
+           (AND (LITATOM A)
+                ((LAMBDA (U) (AND (EQ (CAR U) '/PUTPROP) (UNDOSAVE U)))
+                  (UNDO-PROP A IND)))
+           (REMPROP A IND)))
+   
+ (/PUTD
+   (LAMBDA (FN DEF)
+           (AND (LITATOM FN) (UNDOSAVE (LIST '/PUTD FN (GETD FN))))
+           (PUTD FN DEF)))
+   
+ (/SETTOPVAL
+   (LAMBDA (A V)
+           (AND (LITATOM A) (UNDOSAVE (LIST '/SETTOPVAL A (GETTOPVAL A))))
+           (SETTOPVAL A V)))
+   
+ (/SETA
+   (LAMBDA (A I V) (UNDOSAVE (LIST '/SETA A I (ELT A I))) (SETA A I V)))
+   
  )
  (PRINT 'HISTORYFNS)
  (RPAQQ HISTORYFNS
         (LISPX LISPX-PAREN LISPX-RESET LISPXREAD REDO ?? HIST HIST-EVENT HFIX USE
-          VALUEOF))
+          VALUEOF LISPX-EVENT LISPX/ LISPX/1 LISPX/C LISPX/L LISPX/V LISPX/F UNDOSAVE
+          UNDO-FORMS UNDO-PROP UNDO UNDOLISPX UNDOLISPX1 UNDONLSETQ RESETUNDO NEW/FN
+          SAVESET SAVESETQ SAVESETQQ /RPLACA /RPLACD /RPLNODE /NCONC /NCONC1 /PUTPROP
+          /REMPROP /PUTD /SETTOPVAL /SETA))
  (RPAQQ HISTORYCOMS (HISTORY FUNCTIONS))
  (RPAQ HISTORYGENNR 2)
  (PRINT 'HISTORYVARS)
  (RPAQQ HISTORYVARS
-        (*HIST *HVALS IT LISPXMACROS (P (OR (BOUNDP '*HLIST) (RPAQ *HLIST)))))
+        (*HIST *HVALS IT LISPXMACROS (P (OR (BOUNDP '*HLIST) (RPAQ *HLIST)))
+          *UNDOLST *UNDOEV *UNDOHC LISPXHIST #UNDOSAVES LISPXFNS /FNS LISPX/MAPS
+          LISPX/EVALS
+          (P ((LAMBDA (HISTORYFNS)
+                        (MAPC '(ATTACH ADDPROP MOVD PUTDQ DEFINEQ DE DREMOVE DREVERSE DSUBST LCONC
+                                 TCONC MAPCONC MAPCON PUTASSOC RPLNODE2)
+                              '(LAMBDA (X)
+                                       (PUTD (CDR (ASSOC X LISPXFNS))
+                                             (SUBLIS (CDDDR LISPXFNS) (GETD X)))))
+                        (MOVD '/SETTOPVAL '/SETATOMVAL)
+                        (MOVD 'SAVESET '/SET))
+                NIL))))
  (RPAQQ *HIST NIL)
  (RPAQQ *HVALS NIL)
  (RPAQQ IT NIL)
  (RPAQQ LISPXMACROS NIL)
  (OR (BOUNDP '*HLIST) (RPAQ *HLIST))
+ (RPAQQ *UNDOLST NIL)
+ (RPAQQ *UNDOEV NIL)
+ (RPAQQ *UNDOHC NIL)
+ (RPAQQ LISPXHIST NIL)
+ (RPAQQ #UNDOSAVES -50)
+ (RPAQQ LISPXFNS
+        ((SET . SAVESET) (SETQ . SAVESETQ) (SETQQ . SAVESETQQ) (RPLACA . /RPLACA)
+          (RPLACD . /RPLACD) (RPLNODE . /RPLNODE) (RPLNODE2 . /RPLNODE2)
+          (NCONC . /NCONC) (NCONC1 . /NCONC1) (ATTACH . /ATTACH) (PUTPROP . /PUTPROP)
+          (ADDPROP . /ADDPROP) (REMPROP . /REMPROP) (PUTD . /PUTD) (PUTDQ . /PUTDQ)
+          (MOVD . /MOVD) (DEFINEQ . /DEFINEQ) (DE . /DE) (DREMOVE . /DREMOVE)
+          (DREVERSE . /DREVERSE) (DSUBST . /DSUBST) (LCONC . /LCONC) (TCONC . /TCONC)
+          (MAPCONC . /MAPCONC) (MAPCON . /MAPCON) (PUTASSOC . /PUTASSOC)
+          (SETA . /SETA) (SETTOPVAL . /SETTOPVAL) (SETATOMVAL . /SETATOMVAL)))
+ (RPAQQ /FNS
+        (/RPLACA /RPLACD /RPLNODE /RPLNODE2 /NCONC /NCONC1 /ATTACH /PUTPROP /ADDPROP
+          /REMPROP /PUTD /PUTDQ /MOVD /DEFINEQ /DE /DREMOVE /DREVERSE /DSUBST /LCONC
+          /TCONC /MAPCONC /MAPCON /PUTASSOC /SETA /SETTOPVAL /SETATOMVAL /SET))
+ (RPAQQ LISPX/MAPS
+        ((MAPC 2 3) (MAP 2 3) (MAPCAR 2 3) (MAPLIST 2 3) (MAPCONC 2 3) (MAPCON 2 3)
+          (EVERY 2 3) (SOME 2 3) (NOTANY 2 3) (NOTEVERY 2 3) (SUBSET 2) (APPLY 1)
+          (APPLY* 1) (SORT 2)))
+ (RPAQQ LISPX/EVALS (SETQ AND OR PROGN ERSETQ NLSETQ UNDONLSETQ RESETLST RPTQ))
+ ((LAMBDA (HISTORYFNS)
+            (MAPC '(ATTACH ADDPROP MOVD PUTDQ DEFINEQ DE DREMOVE DREVERSE DSUBST LCONC
+                     TCONC MAPCONC MAPCON PUTASSOC RPLNODE2)
+                  '(LAMBDA (X)
+                           (PUTD (CDR (ASSOC X LISPXFNS))
+                                 (SUBLIS (CDDDR LISPXFNS) (GETD X)))))
+            (MOVD '/SETTOPVAL '/SETATOMVAL)
+            (MOVD 'SAVESET '/SET))
+    NIL)
  STOP

@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 213   failed: 0   known failures: 0   unexpected passes: 0
+passed: 214   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -588,6 +588,10 @@ separator/break-set functions; it writes `w.tmp` and `e.tmp` in the work directo
 `EXTRACT`, `EMBED`, `LC`), `I`, `COMS`, `LP`, `ORR`, `IF`, `M`, `NTH`, `SW`, `(P n)`,
 `(_ pat)`, `$` patterns, the `F` variants and print-order search, `!NX`, `TTY:`, `(A e)`
 after the last element, and `EDITV`/`EDITE`/`EDITFNS`/`EDIT4E`/`EDITFINDP`/`ESUBST`.
+
+`u21-undo` covers `UNDO` (bare, by number, by pattern, `UNDO UNDO`), the `/` functions
+through typed input, `UNDONLSETQ`, `RESETUNDO`, `#UNDOSAVES`, `NEW/FN` and `LISPX/`, and
+that nothing is saved with history off. `p1-read-gc`'s float half now runs at `-p5200`.
 
 The compiled-in default sizes were doubled on 2026-12-04. A case that depends on how much
 room there is pins the old sizes (`-c100000 -a3000 -s1500 -p5000`): on its command line

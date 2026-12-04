@@ -33,7 +33,9 @@ cat > in.lsp <<'EOF2'
 (LIST 'LEN (LENGTH D) (CAR (LAST D)))
 (EXIT)
 EOF2
-run -c100000 -a3000 -s1500 -p5000
+#  -p5200, not 5000: the image's print names have grown, and at 5000 the
+#  shortage is of print-name space, so the collection is the other kind.
+run -c100000 -a3000 -s1500 -p5200
 st=$?
 [ "$st" -ne 0 ] && { echo "float file: exit status $st"; tail -8 out.txt; exit 1; }
 grep -q 'Big number GBC' out.txt || { echo "float file: no float collection happened -- the case no longer tests anything"; exit 1; }

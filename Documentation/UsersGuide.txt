@@ -1178,6 +1178,37 @@ More Interlisp functions (ilisp.lisp, part of basic.img)
                           of event n (-1 is the one before this one)
    LISPXMACROS            a list of (atom form):  typing the atom
                           evaluates the form
+
+   Undo (only with (HIST ON)):
+   UNDO                   undoes the side effects of the last event that
+                          had any.  UNDO n undoes event n (negative counts
+                          back), UNDO atom the last event containing the
+                          atom, UNDO UNDO the last UNDO.  The value is
+                          (fn UNDONE), (NOTHING SAVED) or (ALREADY UNDONE).
+                          What is typed is made undoable by replacing
+                          RPLACA, RPLACD, RPLNODE, NCONC, NCONC1, ATTACH,
+                          PUTPROP, ADDPROP, REMPROP, PUTD, PUTDQ, MOVD,
+                          DEFINEQ, DE, DREMOVE, DREVERSE, DSUBST, LCONC,
+                          TCONC, MAPCONC, MAPCON, PUTASSOC, SETA,
+                          SETTOPVAL, SET, SETQ and SETQQ by their undoable
+                          versions (LISPXFNS).  Functions called by what
+                          is typed are not changed.  An undoable event
+                          keeps the old values alive until 30 later ones
+                          have saved something or (HIST RESET).
+   /RPLACA /RPLACD ...    the undoable versions (the list is /FNS), for
+                          use in programs;  SAVESET, SAVESETQ, SAVESETQQ
+                          for SET, SETQ, SETQQ
+   (UNDOSAVE '(fn . args))  record that (APPLY fn args) undoes something
+   #UNDOSAVES             an event that saves more than this many changes
+                          is not undoable.  Negative (the default is
+                          -50): silently.  NIL: no limit.
+   (UNDONLSETQ form)      like NLSETQ, and on an error undoes what the /
+                          functions did in form
+   (RESETUNDO)            in (RESETLST (RESETSAVE (RESETUNDO)) . forms),
+                          undoes what the / functions did in forms
+   (NEW/FN 'fn)           after defining /fn:  typed calls of fn use it
+   (LISPX/ form)          the substitution itself
+   Not provided:  TESTMODE, UNSET, undo in a break or of EDITF.
    In a break, ARGS prints the argument names, and BREAKMACROS is a list
    of (atom command ...) defining new break commands.
 
