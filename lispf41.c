@@ -3464,6 +3464,14 @@ L12745:
     if ((n1 == 1 || n1 == 5) && ! f4_isopen(n2)) {
 	goto L25010;
     }
+/*   P18: ... NOR THE TERMINAL THE WRONG WAY ROUND.  (IOTAB 5 5) SELECTED    */
+/*   STANDARD INPUT FOR OUTPUT AND EVERY VALUE PRINTED AFTER IT VANISHED;    */
+/*   (IOTAB 1 6) READ AN END-OF-FILE FROM STANDARD OUTPUT.  THE SYSATOMS     */
+/*   UNIT IS NEITHER.                                                        */
+    if ((n1 == 1 && n2 == b_1.lunuts) || (n1 == 5 && n2 == b_1.lunins)
+	    || ((n1 == 1 || n1 == 5) && n2 == b_1.lunsys)) {
+	goto L25010;
+    }
     iotab[n1 - 1] = n2;
     if (n1 == 2) {
 	rdseek_();
