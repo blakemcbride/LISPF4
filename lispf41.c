@@ -152,7 +152,7 @@ static integer c__40 = 40;
     extern integer mknum_(integer *);
     extern /* Subroutine */ int fpush_(integer *);
     static integer local, iprev, iargs, k1;
-    static integer adim[3];
+    static integer adim[3], sbeg, send;
     extern /* Subroutine */ int shift_(integer *);
 /*   K1: NON-ZERO WHILE AN UNREAD CHARACTER OF THE CURRENT INPUT LINE IS     */
 /*   STILL IN RDBUFF.  DEFINED BESIDE RDA1 IN LISPF42.                       */
@@ -3775,7 +3775,11 @@ L15160:
     if (b_1.arg2 <= a_1.nfreet) {
 	goto L25030;
     }
-    b_1.arg2 = getnum_(&b_1.arg2);
+/*   N10: THE INDICES ARE KEPT IN C LOCALS, NOT IN ARG2/ARG3.  THOSE ARE GC */
+/*   ROOTS, AND GARB'S STEP 6 RELOCATES A ROOT BY NUMERIC RANGE: THE MATOM  */
+/*   BELOW CAN COLLECT, AND AN INDEX OF 3501 CAME BACK AS SOMETHING ELSE --  */
+/*   "BAD SUBSTRING" TODAY, A WILD READ OF PNAME IN THE SHIPPED BUILD.       */
+    sbeg = getnum_(&b_1.arg2);
 /*                                      ! M8: A NEGATIVE INDEX COUNTS BACK   */
 /*                                      ! FROM THE END, FOR BOTH ARGUMENTS.  */
 /*                                      ! 0 USED TO DO SO FOR THE START ONLY, */
@@ -3785,10 +3789,10 @@ L15160:
 /*                                      ! WAS NIL.  0 IS NOT A POSITION IN A  */
 /*                                      ! 1-BASED STRING: REFUSE IT, AS THE   */
 /*                                      ! END ARGUMENT ALREADY DID.           */
-    if (b_1.arg2 < 0) {
-	b_1.arg2 = ipl + 1 + b_1.arg2;
+    if (sbeg < 0) {
+	sbeg = ipl + 1 + sbeg;
     }
-    if (b_1.arg2 < 1 || b_1.arg2 > ipl + 1) {
+    if (sbeg < 1 || sbeg > ipl + 1) {
 	goto L3090;
     }
 /*                                      LOOK AT 3RD ARG */
@@ -3799,11 +3803,11 @@ L15160:
     if (b_1.arg3 <= a_1.nfreet) {
 	goto L25030;
     }
-    b_1.arg3 = getnum_(&b_1.arg3);
-    if (b_1.arg3 < 0) {
-	b_1.arg3 = ipl + 1 + b_1.arg3;
+    send = getnum_(&b_1.arg3);
+    if (send < 0) {
+	send = ipl + 1 + send;
     }
-    if (b_1.arg3 < b_1.arg2 - 1 || b_1.arg3 > ipl) {
+    if (send < sbeg - 1 || send > ipl) {
 	goto L3090;
     }
 /*                                      MAKE THE SUBSTRING */
@@ -3815,9 +3819,9 @@ L15160:
 /* *SETC*      CALL SETCAR(IRES, SUBSTR) */
     carcdr_1.car[*ires - 1] = b_1.substr;
 /* *SETC*      CALL SETCDR(IRES, CONS (MAIN, CONS */
-    i__3 = b_1.arg2 + jb - b_1.pnp[main - 1];
+    i__3 = sbeg + jb - b_1.pnp[main - 1];
     i__1 = mknum_(&i__3);
-    i__5 = b_1.arg3 + 1 - b_1.arg2;
+    i__5 = send + 1 - sbeg;
     i__4 = mknum_(&i__5);
     i__2 = cons_(&i__1, &i__4);
     carcdr_1.cdr[*ires - 1] = cons_(&main, &i__2);

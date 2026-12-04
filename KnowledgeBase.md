@@ -712,6 +712,11 @@ Critical one's root cause.  One commit per finding.
   `PRINT-C` return code already were.  The only raw integers left on the A-stack inside
   `prin1_` are the depth/length counters of its internal `NCHARS` walk (`L1500`), which
   only counts and never allocates.
+- **`SUBSTRING`'s indices (N10).** It converted its start and end into raw integers in
+  `ARG2`/`ARG3` and then called `matom_` for the new atom; a collection there changed
+  them, and the substring pointed at the wrong bytes -- "Bad substring. NIL printed" in the
+  ninth-pass build, a wild read of `PNAME` in the shipped one.  The indices now live in C
+  locals (`sbeg`, `send`); `ARG2`/`ARG3` keep the Lisp numbers they were given.
 
 ---
 
