@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 142   failed: 0   known failures: 0   unexpected passes: 0
+passed: 143   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -460,6 +460,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n31-history-read` | with `(HIST ON)`, a program's `(READ)` and a `LOAD`ed file's forms are not history; `(REDO 99)`/`(HFIX 7)` say `(INVALID PARAMETER)` | `(SOME DATA)` and `STOP` listed by `??`; `Undefined function INVALID` |
 | `n32-hist-reset` | after four entries, `(HIST RESET 2)` keeps the last two and `(HIST RESET 0)` empties the history, which then records afresh | `(K2 ('A2 'A3 'A4))`, `(K0 (('A4) 'A4))` |
 | `n33-in-alias` | `UNTRACE`/`TRACE` again, `UNADVISE`/`READVISE`, `UNBREAK`/`REBREAK` and `UNBREAK` of an advised `(F IN G)` all reach `G`'s calls | `(T1 T ...)`; `READVISE`/`REBREAK` leave `G` calling plain `F` |
+| `n34-advise-break` | `BREAK` then `ADVISE` (or `TRACE`) leaves the function broken; `UNBREAK` then keeps the advice and `UNADVISE` restores the definition | `(B1 PROG NIL)`, `(B3 PROG)` |
 
 ## Variance cases
 

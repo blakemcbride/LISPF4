@@ -35,7 +35,7 @@
                       [NEW (GETD (SETQ FN (ADDINNAME FN]
                       (TMP (GETPROP FN 'ADVISED)))
                 (OR NEW (RETURN NIL))
-                (OR L (RETURN NIL))
+                (OR L (PROGN (AND BR (REBREAK1 FN)) (RETURN NIL)))
                 (OR (GETPROP FN 'VIRGINFN)
                     (PUTPROP FN 'VIRGINFN NEW))
                 [OR TMP (PUTPROP FN 'ADVISED (SETQ TMP (CONS]
@@ -54,6 +54,7 @@
                         (CADDR NEW)))
                 (AND WHAT (NCONC1 TMP WHAT))
                 (SETQ ADVISEDFNS (ADDLIST FN ADVISEDFNS))
+                (AND BR (REBREAK1 FN))
                 (RETURN FN))))
   
 (ADVISE-BODY

@@ -1017,6 +1017,12 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   re-establishes the substitution when handed an alias whose `F` is no longer in `G`'s
   `NAMESCHANGED` (and returns the alias unchanged if `G` no longer calls `F`), and
   `UNBREAK1` keeps the substitution while `(CAR (GETPROP FN 'ADVISED))` is set.
+- **`ADVISE` keeps a break (N34).** `ADVISE1` binds `BR` to `(UNBREAK1 FN)` so that it
+  advises the real definition rather than the `BREAK1` wrapper, but never broke the
+  function again, so `(BREAK FOO)` then `(ADVISE FOO ...)` -- or `(TRACE FOO)`, which is
+  three `ADVISE1` calls -- silently left `FOO` unbroken.  `UNADVISE1` already re-breaks with
+  `REBREAK1`; `ADVISE1` now does the same on its normal exit and on the no-advice exit.  The
+  break then wraps the advised definition, so `UNBREAK` leaves the advice in force.
 
 ---
 
