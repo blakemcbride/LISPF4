@@ -7,21 +7,23 @@
 [PUTD 'FILEHEADER '(NLAMBDA (A) (PRINT (LIST 'FILEHEADER A]
 [PUTD 'READFILE
       '(LAMBDA (FILE)
-               (PROG (&&X LFN TEMP)
+               (PROG (LFN TEMP OK)
                      (OR (SETQ LFN (OPEN0 FILE T NIL))
                          (RETURN))
                      (SETQ TEMP (IOTAB 1 LFN))
-                LOOP (SELECTQ (SETQ &&X (READ))
-                              (STOP (GO DONE))
-                              (EVAL &&X))
-                     (GO LOOP)
-                ERRORSET
+                     (SETQ OK
+                           (PROG (&&X)
+                            LOOP (SELECTQ (SETQ &&X (READ))
+                                          (STOP (RETURN T))
+                                          (EVALA &&X NIL))
+                                 (GO LOOP)
+                            ERRORSET
+                                 (RETURN NIL)))
                      (IOTAB 1 TEMP)
                      (XCALL 2 LFN)
+                     (AND OK (RETURN LFN))
                      (PRIN1 FILE)
                      (PRIN1 " - ABANDONED")
                      (TERPRI)
-                     (RETURN)
-                DONE (XCALL 2 LFN)
-                     (RETURN (IOTAB 1 TEMP]
+                     (RETURN]
 (PUTD 'PRINT '(LAMBDA (A) (PRIN0 A T) (TERPRI) A))

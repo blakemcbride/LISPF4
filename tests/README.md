@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 109   failed: 0   known failures: 0   unexpected passes: 0
+passed: 110   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -427,6 +427,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | Case | What it pins down | How it fails pre-fix |
 |---|---|---|
 | `n1-array-gc` | `ARRAY`'s part sizes survive a collection inside its own `MATOM` -- a cell-range size (`(ARRAY 3001 0 0)` three times) and an atom-range one (after freed gensyms) | SIGSEGV on the first half; `(900 0 0)` for `(ARRAY 1000 0 0)` on the second |
+| `n2-readfile-locals` | a file that sets `TEMP`, `LFN`, `FILE` and `&&X` through `READFILE` sets the globals, and `READFILE` returns; a failing file is still `ABANDONED` | endless `IOTAB - 42` error loop (regression from K7 -- fails against the current pre-fix build; the shipped one breaks once instead) |
 
 ## Variance cases
 

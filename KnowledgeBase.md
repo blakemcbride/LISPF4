@@ -563,7 +563,8 @@ file.
   point. `LOAD` now runs its loop as `(ERRORSET '(LOAD-LOOP) NIL)` and cleans up on every
   exit. `READFILE` is defined in `basic1.lisp`, which is read before `debug1.lisp` defines
   `ERRORSET`, so it catches by hand: its `PROG` carries the label `ERRORSET`, which is
-  exactly what `SYSERROR`'s `(GO* ERRORSET)` looks for.
+  exactly what `SYSERROR`'s `(GO* ERRORSET)` looks for.  (The tenth pass, N2, moved that
+  label into an inner `PROG` of its own: a label must not cover the cleanup it guards.)
 - **`EQUAL` compared print names with no type test**, so `(EQUAL "AB" 'AB)` was `T` while
   `EQ` said `NIL`, and `MEMBER`/`SUBST`/`REMOVE` conflated a string with a literal atom.
   `GETPN` already returns the discriminator (0 litatom, 1 string or substring), so one
@@ -681,6 +682,18 @@ Critical one's root cause.  One commit per finding.
   900 (atom range, `HTAB`), and `arrutl_` action 4 -- which trusts its length -- wrote
   past the end of `PNAME`.  Three `(SETQ A (ARRAY 3001 0 0))` lines were a SIGSEGV at the
   default parameters.  The sizes now live in a C local (`adim[3]`) across `matom_`.
+- **An `ERRORSET` label must not cover its own cleanup (N2, regression from K7).**
+  `READFILE` put the label in the same `PROG` as the `IOTAB`/`XCALL` cleanup it guards, so
+  an error *in* the cleanup was caught by the same label and the cleanup ran again,
+  forever.  It was easy to reach because `READFILE` ran the file's forms with plain `EVAL`
+  inside that `PROG`: dynamic scope let a file's `(SETQ TEMP 42)` assign `READFILE`'s
+  local `TEMP` -- the saved input unit -- and `(IOTAB 1 42)` then failed on every lap,
+  about 40 MB of output a second.  The read loop now runs in an inner `PROG` that holds
+  the label and returns `T` or `NIL`; the outer `PROG` restores the unit and closes the
+  file exactly once, so an error there propagates instead of looping.  The forms go through
+  `(EVALA X NIL)`, as `LOAD`'s do, so a file's assignments reach the user's globals.
+  `READFILE` still returns the unit number on success, which the `(OR (GETD ...)
+  (READFILE ...) ...)` prerequisite lines rely on.
 
 ---
 
