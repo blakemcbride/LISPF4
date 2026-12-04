@@ -38,7 +38,7 @@ Scratch output lands in `tests/.work/` (gitignored) — `NAME.out` is the raw se
 ## Expected result today
 
 ```
-passed: 133   failed: 0   known failures: 0   unexpected passes: 0
+passed: 134   failed: 0   known failures: 0   unexpected passes: 0
 ```
 
 Everything found so far is fixed, so there are no `.bug` markers left. The driver exits 0
@@ -451,6 +451,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `n23-func1-reload` | `(LOAD "func1.lisp")` in a running image keeps `DEBUG2`'s `PUTD`, files new functions under `FUNC1` and leaves `CURFNS` alone | `(AFTER FUNC1 CURFNS NIL)`; `UNBREAK` restores the old `FOO` |
 | `n24-reset-cleanup` | a `(RESET)` inside `MAKEFILE`, `READFILE`, a nested `LOAD` and 95 `LOAD`s: settings restored, `.tmp` gone, every unit closed | `(AFTER NIL 1000000 10000 T)`, `rs.lisp.tmp` left, `CAN NOT OPEN` |
 | `n25-empty-or` | `(OR)` is `NIL`, at top level, through `EVAL` and in a function body; `AND`/`OR` otherwise unchanged | `Illegal argument (fsubr)  OR - NIL` |
+| `n26-rewind-reserved` | `(REWIND 4/5/6)` are refused, standard input is read once, and a user-opened unit still rewinds | the session replayed thousands of times until the timeout |
 
 ## Variance cases
 

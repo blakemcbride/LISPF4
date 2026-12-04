@@ -943,6 +943,13 @@ four Lows (N17-N26).
   so `(OR)` raised `Illegal argument (fsubr)  OR - NIL`.  It now returns at once when `ARG`
   is `NIL`; `ARG` is `IRES`, so the `NIL` is already the result.  Generated code -- `(CONS
   'OR clauses)` with no clauses -- is what hits it.
+- **`REWIND` refuses the reserved units (N26).** G6 and F10 made the other I/O builtins
+  refuse units 4 (`LUNSYS`, SYSATOMS), 5 (`LUNINS`) and 6 (`LUNUTS`), but `REWIND`
+  (`L11080`) was missed.  With standard input from a file, `(REWIND 5)` went back to its
+  start and replayed the whole session without end (thousands of times a second), and
+  `(REWIND 6)` overwrote redirected output from the top.  It now sends those three to the
+  `Illegal argument (subr1)` error before calling `rew_`; a unit the user opened still
+  rewinds (`MAKEFILE` rewinds its own).
 
 ---
 

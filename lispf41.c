@@ -1916,6 +1916,13 @@ L11080:
     if (*n < 1 || *n > b_1.maxlun) {
 	goto L25000;
     }
+/*   N26: G6 AND F10 REFUSED THE RESERVED UNITS IN THE OTHER I/O BUILTINS    */
+/*   AND REWIND WAS MISSED.  (REWIND 5) WITH STANDARD INPUT FROM A FILE      */
+/*   REPLAYED THE WHOLE SESSION FOREVER, AND (REWIND 6) OVERWROTE REDIRECTED */
+/*   OUTPUT FROM THE TOP.  REFUSE SYSATOMS, THE TERMINAL IN AND OUT.         */
+    if (*n == b_1.lunsys || *n == b_1.lunins || *n == b_1.lunuts) {
+	goto L25000;
+    }
 /*                                      ! FAILS IF THE UNIT IS NOT OPEN */
     if (rew_(n) != 0) {
 	goto L25000;
