@@ -131,7 +131,11 @@
 (MAKEF-VARSX
   [LAMBDA (L)
           (MAKEF-MAPC* L
-            '(LAMBDA (X) (MAKEF-OUT RPAQQ X (MAKEF-EVAL X])
+            '(LAMBDA (X V)
+                     (COND ((SETQ V (APPLYSTK 'ERRORSET (LIST X) AL))
+                             (MAKEF-OUT RPAQQ X (CAR V)))
+                           (T (OUTUNIT (OUTUNIT T)
+                                       (PRINTL-SP X "IS UNBOUND - NOT WRITTEN"])
   
 (MAKEFILE
   (LAMBDA (FILE XFILE OPT)

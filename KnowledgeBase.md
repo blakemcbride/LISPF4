@@ -1118,6 +1118,13 @@ four Lows (N17-N26), then the remaining Lows and Infos (N27-N45).
   `(QUOTE x)` is now copied as it is, unless `x` is a `LAMBDA` or `NLAMBDA` expression --
   code passed as data, as in `(MAPCAR L '(LAMBDA (Y) (IF ...)))` -- which is still compiled.
   An uncompiled `IF` still runs (it is an `NLAMBDA`), so the exception only keeps the speed.
+- **`MAKEFILE` leaves an unbound variable out (N43).** `MAKEF-VARSX` took a variable's
+  value through `MAKEF-EVAL`, whose `ERRORSET` turns "unbound" into `NIL`, so an unbound
+  package variable was written as `(RPAQQ X NIL)` -- loading the file bound a variable that
+  had no value -- and `MAKEFILE` said `COMPLETE.`.  It now calls the `ERRORSET` itself
+  (through `APPLYSTK` in `AL`, as before, so the lambda's own `X` and `V` are not what it
+  sees), writes nothing for an unbound variable and prints `X IS UNBOUND - NOT WRITTEN` on
+  the terminal.  The variable stays in `pkgVARS`, so the file still lists it.
 
 ---
 
