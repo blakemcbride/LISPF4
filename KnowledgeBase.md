@@ -1316,6 +1316,12 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   quotes owed to the next element, is set by UNKWOTE per element and only read by
   `prinat_`; the tail and the `---` mark reach `prinat_` at `L5160` without UNKWOTE.  It is
   zeroed there.  `tests/cases/p20-dotquote.lsp`.
+- **`ROLLIN` accepted more floats than the new `-a` can address (P22).** Float pointers are
+  `(NFREET, NFREET+NATOM]`, so a system holds at most `NATOM-3` floats whatever `-p` is.
+  `rollin_` now refuses an image whose float slots in use (`npnamo - numbpo + 1`) exceed
+  that; before, the excess was relocated into the cons-cell range.  `ROLLOUT` does not
+  compact floats, so the count can include garbage -- `(RECLAIM 2)` before `SYSOUT` if an
+  image must reload under a much smaller `-a`.  `tests/cases/p22-floatimg-small-a.sh`.
 
 ## File Structure
 

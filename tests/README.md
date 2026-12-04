@@ -490,6 +490,7 @@ and the GC section's "Roots are relocated by range" note gives the rule most of 
 | `p5-sysout-in-load` | an image saved by `SYSOUT` from inside a `LOAD`ed file, a `READFILE`d file and a `MAKEFILE` `E` command starts with an empty `*RESETLST` and no `ABANDONED` line, and leaves a `mk.lisp.tmp` in the directory alone; the saving session carries on with its own cleanup intact | `so.lisp - ABANDONED` at every start of the image; the `MAKEFILE` one deleted `mk.lisp.tmp` |
 | `p2-concat-gc` | `(CONCAT (MK 60))` 600 times, `UNPACK` and `PACK` of a 280-character string 600 times and `(CONCAT S3 S3)` 3000 times all equal the first result, with atom collections in between and no error; filling print-name space with kept results is still an error `ERRORSET` catches, and `CONCAT` works again afterwards | the 18th `CONCAT` returned 13510 characters for 831 and `Bignum/atom space almost exhausted` (`Atom space empty` in the shipped build) |
 | `p20-dotquote` | `(CONS (QUOTE (QUOTE A)) (QUOTE B))` prints `('A . B)`; a tail after one or two quoted elements, a string tail and the `---` mark carry no quote; quoted elements still do | `('A . 'B)`, `(A ''B . ''7)`, `('A 'B '---)` |
+| `p22-floatimg-small-a` | an image with 4000 live floats saved at `-a6000 -p20000` reloads intact at `-a6000`, `-a5000` and with a bigger `-c`/`-p`, and is refused (non-zero exit, nothing loaded) at `-a1500`, `-a3000` and `-a4000` | at `-a1500` it loaded with bignums = `-2504` and `(CAR FL)` a piece of a function body |
 
 ## Variance cases
 

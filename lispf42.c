@@ -1964,6 +1964,18 @@ integer rollin_(integer *lun)
     if ((*jbpo - 2) / a_1.bytes + 2 + *npnamo - *numbpo >= a_1.npname) {
 	goto L90;
     }
+/*   P22: ... AND THE FLOATS MUST BE ADDRESSABLE.  A FLOAT POINTER IS        */
+/*   NFREET + ITS SLOT, AND THE POINTER RANGE FOR FLOATS IS (NFREET, BIGNUM] */
+/*   WITH BIGNUM = NFREET + NATOM, SO A SYSTEM HOLDS AT MOST NATOM - 3 OF    */
+/*   THEM HOWEVER LARGE -P IS (MKREAL'S OWN LIMIT).  AN IMAGE SAVED UNDER A  */
+/*   BIGGER -A CAN HOLD MORE THAN THAT; IT USED TO LOAD, WITH THE EXCESS     */
+/*   RELOCATED INTO THE CONS-CELL RANGE -- (CAR FL) WAS A PIECE OF SOME      */
+/*   FUNCTION BODY -- AND A NEGATIVE BIGNUM COUNT IN THE BANNER.  THE COUNT  */
+/*   IS OF SLOTS IN USE; ROLLOUT DOES NOT COMPACT FLOATS, SO IT CAN INCLUDE  */
+/*   GARBAGE, AND REFUSING IS THE SAFE SIDE.                                 */
+    if (*npnamo - *numbpo + 1 > a_1.natom - 3) {
+	goto L90;
+    }
 /*               FREE STORAGE */
     if (*nfreto - *nfrepo >= a_1.nfreet - a_1.nfreeb) {
 	goto L90;

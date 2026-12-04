@@ -59,7 +59,8 @@ was at SYSOUT time, which the header does not carry, so `ROLLOUT` appends a two-
 trailer (`ROLLMAGIC`, `NATOM`); images written before that still load, and older
 interpreters ignore it. The one thing that cannot survive is a small integer larger than
 the new system's `ISMALL` — a bigger `-c` or `-a` means a smaller small-integer range, so
-such a value saturates. (`Documentation/README.txt` warns against mixing parameters; that
+such a value saturates. And an image holding more floats than the new `-a` can address
+(`-a` − 3, whatever `-p` is) is refused rather than loaded wrong. (`Documentation/README.txt` warns against mixing parameters; that
 predates these fixes. `tests/cases/d8-arrayimg.sh`, `e3-floatimg.sh`, `e3-negimg.sh` and
 `e3-oldimg.sh` cover the round trips.)
 
