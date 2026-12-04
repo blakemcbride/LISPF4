@@ -2771,8 +2771,12 @@ L12300:
 	goto L3090;
     }
     icar = b_1.stack[b_1.jp - 1];
-/* *SETC*      CALL SETCDR(ICAR,ARG) */
-    carcdr_1.cdr[icar - 1] = b_1.arg;
+/*   P11: THIS WAS SETCDR(ICAR,ARG), AND ARG IS WHATEVER STOPPED THE WALK:   */
+/*   THE ARGUMENT ITSELF WHEN IT WAS NOT A LIST -- (MAPCAR 'FOO 'CAR) WAS    */
+/*   FOO, (MAPCAR 5 'ADD1) WAS 5 -- OR A DOTTED TAIL, SO (MAPCAR '(1 2 . 3)  */
+/*   'ADD1) WAS (2 3 . 3).  THE RESULT OF MAPCAR AND MAPLIST IS A PROPER     */
+/*   LIST OF WHAT THE FUNCTION RETURNED, AS IN INTERLISP.                    */
+    carcdr_1.cdr[icar - 1] = b_1.nil;
     icar = b_1.stack[b_1.jp];
     *ires = carcdr_1.cdr[icar - 1];
     b_1.jp += 2;

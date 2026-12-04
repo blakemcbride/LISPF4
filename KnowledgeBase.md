@@ -1331,6 +1331,10 @@ Highs and three Mediums (P2, P3, P4, P5, P21), then the other six Mediums and fo
   list -- but for a plain `)` nothing gave it to the list (for `]`, `BRFLG` makes `ratom_`
   deliver virtual closes).  `L230` now sets `rd_reclose`, and `ratom_` delivers one more
   `)` at its next call.  `(A ')` is `(A (QUOTE NIL))`.  `tests/cases/p26-quote-paren.lsp`.
+- **`MAPCAR` and `MAPLIST` returned their argument when it was not a list (P11).** `L12300`
+  ended the result with `SETCDR(tail, ARG)`, and `ARG` is whatever stopped the walk: the
+  non-list argument itself, or a dotted tail.  It stores `NIL`.
+  `tests/cases/p11-mapcar-nonlist.lsp`.
 
 ## File Structure
 
