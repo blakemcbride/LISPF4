@@ -734,6 +734,16 @@ then the next ten Mediums (N5-N9, N12-N16).
   read the atom `BCDEFGHI`.  `rdseek_()` (`lispf42.c`) clears the flag and `IOTAB 2` calls
   it before re-priming `CHR`.  `RD_LINECUT` is left alone -- it describes the card, not the
   position in it.
+- **The read-back rule is for files, not for text-building builtins (N5, regression from
+  M2).** With `SYSFLAG 6` off, `prin1_` records a failure in `f4_prfail` and raises
+  `ERRTYP 9`, and only `PRIN0`'s entry turns that into a `SYSERROR`.  `NCHARS`, `PACK`,
+  `UNPACK` and `CONCAT` print through `nchars_` and never looked, so the failure stayed
+  pending: they returned a wrong value (`(0)`, `(NIL)`, `""`), the `ERRORSET` around them
+  reported success, and the error fired at the next `EVAL`, blamed on `SETQ`.  `nchars_`
+  now forces `DREG(6)` (`SYSFLAG 6`) on for its own `prin1_` calls and restores it, so these
+  four truncate as they did before M2 (`(NCHARS array)` is 4 again, `(PACK (LIST array))`
+  is `#nnn`).  Any new caller of `prin1_` other than `PRIN0` must either do the same or
+  consume `f4_prfail` itself.
 
 ---
 

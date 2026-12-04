@@ -5577,7 +5577,7 @@ integer nchars_(integer *s, integer *iflg)
     integer ret_val, i__1;
 
     /* Local variables */
-    static integer icar;
+    static integer icar, rbsave;
     extern integer cons_(integer *, integer *);
     extern /* Subroutine */ int prin1_(integer *);
     static integer i__;
@@ -5595,6 +5595,15 @@ integer nchars_(integer *s, integer *iflg)
     }
     i__ = b_1.dreg[4];
     b_1.dreg[4] = *iflg;
+/*   N5: M2 MADE PRIN1 FAIL, WHEN SYSFLAG 6 IS OFF, RATHER THAN DRAW A       */
+/*   TRUNCATION GRAPHIC -- THE READ-BACK RULE FOR FILES.  ONLY PRIN0 TURNS   */
+/*   THAT FAILURE INTO AN ERROR, SO HERE IT LEFT IBREAK PENDING: NCHARS,     */
+/*   PACK, UNPACK AND CONCAT RETURNED A WRONG VALUE, THE ERRORSET AROUND     */
+/*   THEM REPORTED SUCCESS, AND THE ERROR FIRED AT THE NEXT EVAL, BLAMING    */
+/*   SOMETHING ELSE.  THESE BUILD TEXT, NOT A FILE: HOLD THEM TO THE DISPLAY */
+/*   RULE, AS BEFORE M2.                                                    */
+    rbsave = b_1.dreg[5];
+    b_1.dreg[5] = b_1.t;
     b_1.iflg1 = a_1.numadd;
     b_1.prtpos = 1;
 L2:
@@ -5624,6 +5633,7 @@ L4:
     ret_val = mknum_(&i__1);
     b_1.iflg1 = b_1.nil;
     b_1.dreg[4] = i__;
+    b_1.dreg[5] = rbsave;
     return ret_val;
 /*             AFTER CALLING NCHARS, NCHARS=THE NUMBER OF CHARS IN S, */
 /*             PRBUFF=THE PRINTNAME OF S, BUFF=OLD PRBUFF. */
